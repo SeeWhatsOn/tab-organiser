@@ -1,9 +1,16 @@
 import { useRef } from 'react';
-import type { ReadLater } from './use-read-later';
+import { ExportMenu } from './ExportMenu';
+import type { ReadLater, ShowError } from './use-read-later';
 import './read-later.css';
 
-/** The saved list, with reopen and remove on each item. */
-export function ReadLaterPanel({ readLater }: { readLater: ReadLater }) {
+/** The saved list, with reopen and remove on each item, plus ways to export it. */
+export function ReadLaterPanel({
+  readLater,
+  showError,
+}: {
+  readLater: ReadLater;
+  showError: ShowError;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const items = readLater.items ?? [];
 
@@ -19,6 +26,7 @@ export function ReadLaterPanel({ readLater }: { readLater: ReadLater }) {
         Read later ({items.length})
       </h2>
       {readLater.items?.length === 0 && <p>Nothing saved yet.</p>}
+      {items.length > 0 && <ExportMenu items={items} showError={showError} />}
       <ul className="read-later-list">
         {items.map(({ url, title }) => (
           <li key={url} className="read-later-item">

@@ -74,7 +74,7 @@ function App() {
         ))}
       </ul>
 
-      <ReadLaterPanel readLater={readLater} />
+      <ReadLaterPanel readLater={readLater} showError={setError} />
 
       <h2>All tabs ({tabs.length})</h2>
       <ul className="tab-list">

@@ -37,7 +37,7 @@ Early development. Work is tracked as GitHub issues.
 | [#2](https://github.com/SeeWhatsOn/tab-organiser/issues/2) | Tab list popup with "last accessed" age, plus test runner | Built (manual Chrome check pending) |
 | [#3](https://github.com/SeeWhatsOn/tab-organiser/issues/3) | Stale and duplicate suggestions | Built (manual Chrome check pending) |
 | [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Built (manual Chrome check pending) |
-| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Not started |
+| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Built (manual Chrome check pending) |
 | [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Not started |
 | [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Not started |
 | [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Not started |
@@ -126,7 +126,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | Path | Purpose |
 |---|---|
 | `apps/extension/entrypoints/popup/` | React popup UI |
-| `apps/extension/read-later/` | Read-later list: saving, storage and its popup panel |
+| `apps/extension/read-later/` | Read-later list: saving, storage, exporters and its popup panel |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
