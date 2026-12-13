@@ -25,7 +25,7 @@ export async function chromeNanoStatus(): Promise<ModelStatus> {
         state: 'unavailable',
         message:
           "Chrome's built-in AI can't run on this computer. It needs at least 22 GB of free disk space, and either more than 4 GB of graphics memory or 16 GB of RAM.",
-        helpUrl: REQUIREMENTS_URL,
+        help: { label: 'See what Chrome needs', url: REQUIREMENTS_URL },
       };
   }
 }

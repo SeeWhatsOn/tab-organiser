@@ -14,13 +14,20 @@ It looks at your open tabs and **suggests** what to do with each one. It never a
 | **Park tabs for later** | Saves tabs to a "check later" list that survives restarts |
 | **Send them elsewhere** | Exports the list as Markdown or JSON, copies it, or saves it to a "Read later" bookmark folder |
 
-### Privacy: on-device AI only
+### Privacy: on-device AI by default
 
-Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, via the Prompt API). It runs on your machine. Your tab titles and URLs are never sent to a third-party AI.
+Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, via the Prompt API). It runs on your machine. You can switch to your own local server in **AI settings**.
 
-Local servers and opt-in cloud providers are planned ([#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13), [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14)). Nano stays the default, and nothing goes to a cloud provider unless you turn it on and accept a warning.
+| Choice | Where tab titles and URLs go |
+|---|---|
+| **Chrome's built-in AI** (default) | Stay on this computer |
+| **Local server** on this computer | Stay on this computer |
+| **Local server** on another computer | Sent to that computer, after you accept a warning |
+| **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 
-If Gemini Nano isn't available, the popup shows a setup message with the model download state. Age and exact-duplicate checks work without it.
+Cloud providers with your own key are planned ([#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14)). They will show the same warning.
+
+If the chosen AI isn't ready, the popup says what to fix. It never switches to another provider by itself. Age and exact-duplicate checks work without it.
 
 ### Safety rules
 
@@ -45,7 +52,7 @@ Early development. Work is tracked as GitHub issues.
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
 | [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
-| [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Not started |
+| [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
 | [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
 
@@ -61,6 +68,9 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-13 | Patch `@browser-ai/core`, the SDK provider for Chrome's Nano | It includes an embedding feature that downloads scripts, which Chrome extensions must not do. We don't use it, so `packages/models/patches/` removes it |
 | 2026-12-13 | Keep non-AI features in `apps/extension`, and AI code in packages | The read-later list, exports and bookmarks are part of the core extension |
 | 2026-12-13 | Put provider code in `packages/models`, and keep `packages/advisor` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
+| 2026-12-13 | Put AI settings on a full page, not in the popup | Chrome's permission prompt can close a popup and lose the answer |
+| 2026-12-13 | Check a local server by listing its models, then sending an empty chat request | Ollama lets extensions list models but refuses their prompts. Naming a model in the check would make LM Studio load it |
+| 2026-12-13 | Warn about Ollama cloud models, even on `localhost` | Ollama passes those prompts on to its cloud service |
 
 ## Development
 
@@ -90,6 +100,26 @@ Use this to try a build in your normal Chrome profile.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick `apps/extension/.output/chrome-mv3`.
 
+### Use a local model
+
+1. Start your server. In LM Studio, turn it on in the Developer tab or run `lms server start`.
+2. In the popup, click **AI settings**, then **Local server**.
+3. Enter the address and click **Connect**. Chrome asks for access to that address only.
+4. Choose a model and click **Save**.
+
+| Server | Usual address | Extra setup |
+|---|---|---|
+| Ollama | `http://localhost:11434/v1` | Allow the extension with `OLLAMA_ORIGINS` (below) |
+| LM Studio | `http://localhost:1234/v1` | None |
+
+Ollama refuses prompts from extensions until you allow them. The settings page shows your extension's exact address. On a Mac, run this, then quit and reopen Ollama:
+
+```bash
+launchctl setenv OLLAMA_ORIGINS "chrome-extension://<your extension id>"
+```
+
+For Windows and Linux, see [Ollama's guide](https://docs.ollama.com/faq#how-do-i-configure-ollama-server).
+
 ### Test and typecheck
 
 ```bash
@@ -100,7 +130,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON) and `apps/extension/read-later` (the saved list, exports and bookmarks). They use a fake model, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON), `packages/models` (server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Git hooks
 
@@ -129,7 +159,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `dev` | Dev server with hot reload, opens Chrome |
 | `build` | Production build to `apps/extension/.output/chrome-mv3` |
 | `zip` | Production build plus a zip for the store |
-| `test` | Run Vitest once, against the advisor and extension packages |
+| `test` | Run Vitest once, against the advisor, models and extension packages |
 | `compile` | `tsc --noEmit` in each workspace |
 | `lint` | Find likely bugs with oxlint. Rules are in `.oxlintrc.json` |
 | `format` | Format the code with oxfmt. Markdown is left alone. `format:check` only reports |
@@ -140,12 +170,14 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | Path | Purpose |
 |---|---|
 | `apps/extension/entrypoints/popup/` | React popup UI |
+| `apps/extension/entrypoints/options/` | Settings page |
+| `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
-| `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Also reports if the model is ready. Gemini Nano only for now |
+| `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano and local servers |
 | `packages/evals/` | Bun script and JSON cases that call the on-device model |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
@@ -156,5 +188,6 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | #8 |
-| `storage` | Keep the read-later list. Settings come later (#11) | Now |
+| `storage` | Keep the read-later list and your AI provider choice | Now |
 | `bookmarks` | Save the list to a "Read later" folder | Now |
+| Access to one server address (optional) | Send prompts to the server you pick. Access to other addresses is given up when you save | When you click **Connect** |
