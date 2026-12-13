@@ -98,7 +98,7 @@ bun run compile   # TypeScript check, no output files
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON). They use a fake model. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON) and `apps/extension/read-later` (the saved list, exports and bookmarks). They use a fake model, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Build for production
 
@@ -118,7 +118,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `dev` | Dev server with hot reload, opens Chrome |
 | `build` | Production build to `apps/extension/.output/chrome-mv3` |
 | `zip` | Production build plus a zip for the store |
-| `test` | Run Vitest once, against the advisor package |
+| `test` | Run Vitest once, against the advisor and extension packages |
 | `compile` | `tsc --noEmit` in each workspace |
 | `eval` | Build the extension and score `packages/evals/cases` against Gemini Nano |
 
