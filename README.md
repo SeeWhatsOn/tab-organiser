@@ -44,7 +44,7 @@ Early development. Work is tracked as GitHub issues.
 | [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
-| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Not started |
+| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Move Gemini Nano into `packages/models` | Built (on a branch, not merged) |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Not started |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
 | [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
@@ -58,7 +58,7 @@ Early development. Work is tracked as GitHub issues.
 |---|---|---|
 | 2026-12-13 | Move from on-device AI only to a choice of provider: Nano (default), local servers, or cloud with your own key | Nano is small and not on every device. Cloud stays opt-in to protect privacy |
 | 2026-12-13 | Use the Vercel AI SDK for local and cloud providers | One interface for many providers, so we don't write each one |
-| 2026-12-13 | Call Gemini Nano directly, not through the AI SDK | Its SDK provider (`@browser-ai/core`) puts remote script URLs in the build, which Chrome extensions must not load. It also nearly tripled the build size |
+| 2026-12-13 | Call Gemini Nano directly, not through the AI SDK | Its SDK provider (`@browser-ai/core`) puts remote script URLs in the build, which Chrome extensions must not load. |
 | 2026-12-13 | Put provider code in `packages/models`, and keep `packages/advisor` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
 
 ## Development
