@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  downloadModel,
-  getModelStatus,
-  type ModelSettings,
-  type ModelStatus,
-} from '@tab-organiser/models';
-import { hasServerAccess } from '../ai-provider/server-access';
+import { downloadModel, type ModelSettings, type ModelStatus } from '@tab-organiser/models';
+import { getProviderStatus } from '../ai-provider/provider-status';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
 
@@ -36,7 +31,7 @@ export function useModelStatus(
     const current = settings;
     let isCurrent = true;
     function check() {
-      readStatus(current).then((next) => {
+      getProviderStatus(current).then((next) => {
         if (isCurrent) setChecked({ settings: current, status: next });
       });
     }
@@ -45,9 +40,12 @@ export function useModelStatus(
     // With a percentage, this popup is already following the download and will hear when it ends.
     const isUnfollowed = status?.state === 'downloading' && percent === undefined;
     const timer = isUnfollowed ? setInterval(check, DOWNLOAD_CHECK_MS) : undefined;
+    // The user may have just left to start or fix their server, so check again when they return.
+    if (status?.state === 'unavailable') window.addEventListener('focus', check);
     return () => {
       isCurrent = false;
       clearInterval(timer);
+      window.removeEventListener('focus', check);
     };
   }, [settings, status, percent]);
 
@@ -64,27 +62,9 @@ export function useModelStatus(
     downloadModel(settings, (next) => update({ status: { state: 'downloading' }, percent: next }))
       .catch((e: unknown) => showError(`The AI download failed: ${errorMessage(e)}`))
       // After a failure, the fresh status brings the download button back.
-      .then(() => readStatus(settings))
+      .then(() => getProviderStatus(settings))
       .then((next) => update({ status: next }));
   }
 
   return { status, percent, download };
-}
-
-async function readStatus(settings: ModelSettings): Promise<ModelStatus> {
-  try {
-    // Without access, a request fails just like a stopped server, so check this first.
-    if (settings.provider === 'local-server' && !(await hasServerAccess(settings.baseUrl))) {
-      return {
-        state: 'unavailable',
-        message: `Chrome isn't allowing access to ${settings.baseUrl}. Open AI settings and connect again.`,
-      };
-    }
-    return await getModelStatus(settings);
-  } catch (e: unknown) {
-    return {
-      state: 'unavailable',
-      message: `Could not check the AI model: ${errorMessage(e)}`,
-    };
-  }
 }

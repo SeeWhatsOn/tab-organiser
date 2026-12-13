@@ -22,20 +22,20 @@ type Reply = { status: number; body: string };
 /** A server that answers the model list (GET) and chat (POST) as given, and records chat bodies. */
 function fakeServer({ models, chat }: { models: Reply; chat?: Reply }) {
   const chatBodies: unknown[] = [];
-  const fetchFn: typeof fetch = async (_url, init) => {
+  async function fetchFn(_url: unknown, init?: RequestInit): Promise<Response> {
     if (init?.method === 'POST') {
       chatBodies.push(init.body);
       if (!chat) throw new Error('unexpected chat request');
       return new Response(chat.body, { status: chat.status });
     }
     return new Response(models.body, { status: models.status });
-  };
+  }
   return { fetchFn, chatBodies };
 }
 
-const stoppedServer: typeof fetch = async () => {
+async function stoppedServer(): Promise<Response> {
   throw new TypeError('Failed to fetch');
-};
+}
 
 describe('localServerStatus', () => {
   it('is ready when the server has the model and accepts prompts', async () => {
@@ -104,6 +104,16 @@ describe('localServerStatus', () => {
       state: 'unavailable',
       message: expect.stringContaining('/v1'),
     });
+  });
+
+  it.each([
+    [401, /sign-in|key/],
+    [500, /error 500/],
+  ])('does not blame the address for error %i', async (status, expected) => {
+    const { fetchFn } = fakeServer({ models: { status, body: '' } });
+    const result = await localServerStatus(ollama, EXTENSION, fetchFn);
+    expect(result).toMatchObject({ message: expect.stringMatching(expected) });
+    expect(result).not.toMatchObject({ message: expect.stringContaining('usually ends in') });
   });
 
   it('reports a server error on the prompt check', async () => {

@@ -17,7 +17,7 @@ export async function localServerStatus(
   if (!found.models.includes(model)) {
     return {
       state: 'unavailable',
-      message: `The server doesn't have the model "${model}". Download it there, or choose another in AI settings.`,
+      message: `The server isn't offering the model "${model}". Download or load it there, or choose another in AI settings.`,
     };
   }
 
@@ -31,10 +31,7 @@ export async function localServerStatus(
   if (!reply) return { state: 'unavailable', ...notRunning(baseUrl) };
   if (reply.status === 403) return { state: 'unavailable', ...blocked(extensionOrigin) };
   if (!reply.ok && reply.status !== 400 && reply.status !== 422) {
-    return {
-      state: 'unavailable',
-      message: `The server at ${baseUrl} can't take prompts (error ${reply.status}).`,
-    };
+    return { state: 'unavailable', ...serverError(baseUrl, reply.status) };
   }
   return { state: 'ready' };
 }
@@ -48,7 +45,9 @@ export async function listLocalModels(
   const reply = await send(fetchFn, `${baseUrl}/models`);
   if (!reply) return { problem: notRunning(baseUrl) };
   if (reply.status === 403) return { problem: blocked(extensionOrigin) };
-  const body: unknown = reply.ok ? await reply.json().catch(() => undefined) : undefined;
+  // A 404 means the address is wrong, which the message below covers.
+  if (!reply.ok && reply.status !== 404) return { problem: serverError(baseUrl, reply.status) };
+  const body: unknown = await reply.json().catch(() => undefined);
   const models = parseModelNames(body);
   if (!models) {
     return {
@@ -84,6 +83,15 @@ function parseModelNames(body: unknown): string[] | undefined {
 
 function notRunning(baseUrl: string): ModelProblem {
   return { message: `Can't reach ${baseUrl}. Check that the server is running.` };
+}
+
+function serverError(baseUrl: string, status: number): ModelProblem {
+  if (status === 401) {
+    return {
+      message: `${baseUrl} asks for an API key, which isn't supported yet. Turn that off in the server's settings.`,
+    };
+  }
+  return { message: `The server at ${baseUrl} has a problem (error ${status}).` };
 }
 
 function blocked(extensionOrigin: string): ModelProblem {

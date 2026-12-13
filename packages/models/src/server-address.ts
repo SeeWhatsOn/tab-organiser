@@ -8,6 +8,8 @@ export function parseServerAddress(typed: string): string | undefined {
   const url = new URL(withScheme);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
   if (url.username || url.password) return undefined;
+  // Chrome would read `*` as a wildcard and ask for access to every matching site.
+  if (url.hostname.includes('*')) return undefined;
   const path = url.pathname.replace(/\/+$/, '');
   return `${url.origin}${path || '/v1'}`;
 }
@@ -18,12 +20,12 @@ export function staysOnThisComputer(settings: ModelSettings): boolean {
     case 'chrome-nano':
       return true;
     case 'local-server':
-      return isLoopback(settings.baseUrl) && !isOllamaCloudModel(settings.model);
+      return isOnThisComputer(settings.baseUrl) && !isOllamaCloudModel(settings.model);
   }
 }
 
-// Other machines on the home network count as leaving this computer.
-function isLoopback(address: string): boolean {
+/** Whether a server address is this computer. Others on the home network don't count. */
+export function isOnThisComputer(address: string): boolean {
   if (!URL.canParse(address)) return false;
   // `URL` has already lower-cased the name and put IP addresses in their standard form.
   const { hostname } = new URL(address);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseServerAddress, staysOnThisComputer } from './server-address';
+import { isOnThisComputer, parseServerAddress, staysOnThisComputer } from './server-address';
 
 function staysHere(baseUrl: string, model = 'qwen3.5:9b') {
   return staysOnThisComputer({ provider: 'local-server', baseUrl, model });
@@ -47,6 +47,13 @@ describe('staysOnThisComputer', () => {
   });
 });
 
+describe('isOnThisComputer', () => {
+  it('judges the address alone', () => {
+    expect(isOnThisComputer('http://localhost:11434/v1')).toBe(true);
+    expect(isOnThisComputer('http://192.168.1.20:11434/v1')).toBe(false);
+  });
+});
+
 describe('parseServerAddress', () => {
   it.each([
     ['http://localhost:11434', 'http://localhost:11434/v1'],
@@ -58,10 +65,17 @@ describe('parseServerAddress', () => {
     expect(parseServerAddress(typed)).toBe(expected);
   });
 
-  it.each(['', '   ', 'http://', 'ftp://localhost', 'file:///etc', 'http://me:secret@localhost'])(
-    'rejects %j',
-    (typed) => {
-      expect(parseServerAddress(typed)).toBeUndefined();
-    },
-  );
+  // Chrome reads `*` as a wildcard, so it would ask for access to every site.
+  it.each([
+    '*',
+    '*.example.com',
+    '',
+    '   ',
+    'http://',
+    'ftp://localhost',
+    'file:///etc',
+    'http://me:secret@localhost',
+  ])('rejects %j', (typed) => {
+    expect(parseServerAddress(typed)).toBeUndefined();
+  });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  isOnThisComputer,
   listLocalModels,
   parseServerAddress,
   staysOnThisComputer,
@@ -165,6 +166,5 @@ export function LocalServerFields({
 
 // A server on this computer only needs the warning when its model runs in Ollama's cloud.
 function recipientName({ baseUrl }: LocalServerSettings): string {
-  const isServerHere = staysOnThisComputer({ provider: 'local-server', baseUrl, model: '' });
-  return isServerHere ? "Ollama's cloud service" : new URL(baseUrl).host;
+  return isOnThisComputer(baseUrl) ? "Ollama's cloud service" : new URL(baseUrl).host;
 }

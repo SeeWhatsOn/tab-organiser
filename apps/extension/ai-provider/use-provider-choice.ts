@@ -29,7 +29,9 @@ export function useProviderChoice(showError: ShowError): {
       .save(next)
       .then(() => {
         setSettings(next);
-        return dropOtherServerAccess(next.provider === 'local-server' ? next.baseUrl : undefined);
+        dropOtherServerAccess(next.provider === 'local-server' ? next.baseUrl : undefined).catch(
+          (e: unknown) => showError(`Could not remove old server access: ${errorMessage(e)}`),
+        );
       })
       .catch((e: unknown) => showError(`Could not save your AI settings: ${errorMessage(e)}`));
   }
