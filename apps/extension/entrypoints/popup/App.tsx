@@ -5,7 +5,7 @@ import {
   formatTabAge,
   type TabSnapshot,
 } from '@tab-organiser/advisor';
-import type { ModelSettings } from '@tab-organiser/models';
+import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
 import { errorMessage } from '../../read-later/error-message';
@@ -13,9 +13,6 @@ import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
 import './App.css';
-
-// The only choice until the provider settings in #13.
-const modelSettings: ModelSettings = { provider: 'chrome-nano' };
 
 function tabTitle(tab: Browser.tabs.Tab): string {
   return tab.title || '(untitled)';
@@ -38,7 +35,8 @@ function App() {
   const [error, setError] = useState<string>();
   const [now] = useState(() => Date.now());
   const readLater = useReadLater(setError);
-  const modelSetup = useModelStatus(modelSettings, setError);
+  const { settings } = useProviderChoice(setError);
+  const modelSetup = useModelStatus(settings, setError);
 
   useEffect(() => {
     browser.tabs
@@ -64,6 +62,12 @@ function App() {
       .catch((e: unknown) => setError(`Could not close tab: ${errorMessage(e)}`));
   }
 
+  function openSettings() {
+    browser.runtime
+      .openOptionsPage()
+      .catch((e: unknown) => setError(`Could not open settings: ${errorMessage(e)}`));
+  }
+
   return (
     <>
       {error && (
@@ -72,6 +76,7 @@ function App() {
         </p>
       )}
 
+      <button onClick={openSettings}>AI settings</button>
       <AiSetupMessage setup={modelSetup} />
 
       <h2>Suggested to close ({suggestions.length})</h2>

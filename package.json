@@ -12,7 +12,7 @@
     "build:firefox": "bun run --filter @tab-organiser/extension build:firefox",
     "zip": "bun run --filter @tab-organiser/extension zip",
     "zip:firefox": "bun run --filter @tab-organiser/extension zip:firefox",
-    "test": "bun run --filter @tab-organiser/advisor --filter @tab-organiser/extension test",
+    "test": "bun run --filter @tab-organiser/advisor --filter @tab-organiser/models --filter @tab-organiser/extension test",
     "compile": "bun run --filter '*' compile",
     "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval",
     "lint": "oxlint",

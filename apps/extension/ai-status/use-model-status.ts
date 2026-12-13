@@ -5,6 +5,7 @@ import {
   type ModelSettings,
   type ModelStatus,
 } from '@tab-organiser/models';
+import { hasServerAccess } from '../ai-provider/server-access';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
 
@@ -19,16 +20,24 @@ export type ModelSetup = {
   download(): void;
 };
 
-/** Checks the chosen model when the popup opens, and follows a download until it finishes. */
-export function useModelStatus(settings: ModelSettings, showError: ShowError): ModelSetup {
-  const [status, setStatus] = useState<ModelStatus>();
-  const [percent, setPercent] = useState<number>();
+/** A status and the settings it belongs to, so a late answer can't describe another model. */
+type Checked = { settings: ModelSettings; status: ModelStatus; percent?: number };
+
+/** Checks the chosen model when it is loaded or changed, and follows a download until it ends. */
+export function useModelStatus(
+  settings: ModelSettings | undefined,
+  showError: ShowError,
+): ModelSetup {
+  const [checked, setChecked] = useState<Checked>();
+  const { status, percent } = checked && checked.settings === settings ? checked : {};
 
   useEffect(() => {
+    if (!settings) return undefined;
+    const current = settings;
     let isCurrent = true;
     function check() {
-      readStatus(settings).then((next) => {
-        if (isCurrent) setStatus(next);
+      readStatus(current).then((next) => {
+        if (isCurrent) setChecked({ settings: current, status: next });
       });
     }
     if (!status) check();
@@ -43,25 +52,39 @@ export function useModelStatus(settings: ModelSettings, showError: ShowError): M
   }, [settings, status, percent]);
 
   function download() {
+    if (!settings) return;
+    // Ignores news about this download once the user has switched to another model.
+    function update(next: Omit<Checked, 'settings'>) {
+      setChecked((latest) =>
+        latest && latest.settings === settings ? { settings, ...next } : latest,
+      );
+    }
     showError();
-    setStatus({ state: 'downloading' });
-    setPercent(0);
-    downloadModel(settings, setPercent)
+    update({ status: { state: 'downloading' }, percent: 0 });
+    downloadModel(settings, (next) => update({ status: { state: 'downloading' }, percent: next }))
       .catch((e: unknown) => showError(`The AI download failed: ${errorMessage(e)}`))
       // After a failure, the fresh status brings the download button back.
       .then(() => readStatus(settings))
-      .then((next) => {
-        setStatus(next);
-        setPercent(undefined);
-      });
+      .then((next) => update({ status: next }));
   }
 
   return { status, percent, download };
 }
 
-function readStatus(settings: ModelSettings): Promise<ModelStatus> {
-  return getModelStatus(settings).catch((e: unknown) => ({
-    state: 'unavailable',
-    message: `Could not check the AI model: ${errorMessage(e)}`,
-  }));
+async function readStatus(settings: ModelSettings): Promise<ModelStatus> {
+  try {
+    // Without access, a request fails just like a stopped server, so check this first.
+    if (settings.provider === 'local-server' && !(await hasServerAccess(settings.baseUrl))) {
+      return {
+        state: 'unavailable',
+        message: `Chrome isn't allowing access to ${settings.baseUrl}. Open AI settings and connect again.`,
+      };
+    }
+    return await getModelStatus(settings);
+  } catch (e: unknown) {
+    return {
+      state: 'unavailable',
+      message: `Could not check the AI model: ${errorMessage(e)}`,
+    };
+  }
 }

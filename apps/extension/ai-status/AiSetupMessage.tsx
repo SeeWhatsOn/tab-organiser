@@ -8,7 +8,7 @@ export function AiSetupMessage({ setup }: { setup: ModelSetup }) {
     <section className="ai-setup" aria-labelledby="ai-setup-heading">
       <h2 id="ai-setup-heading">AI suggestions are off</h2>
       <SetupStep setup={setup} />
-      <p className="ai-setup-note">Everything else on this page still works.</p>
+      <p className="ai-setup-note">Everything else still works.</p>
     </section>
   );
 }
@@ -41,9 +41,9 @@ function SetupStep({ setup: { status, percent, download } }: { setup: ModelSetup
       return (
         <>
           <p role="status">{status.message}</p>
-          {status.helpUrl && (
-            <a href={status.helpUrl} target="_blank" rel="noreferrer">
-              See what Chrome needs
+          {status.help && (
+            <a href={status.help.url} target="_blank" rel="noreferrer">
+              {status.help.label}
             </a>
           )}
         </>

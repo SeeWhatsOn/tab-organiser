@@ -1,0 +1,13 @@
+body {
+  display: block;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+main h1 {
+  font-size: 1.8rem;
+}

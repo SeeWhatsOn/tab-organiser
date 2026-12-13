@@ -1,0 +1,45 @@
+.provider-list {
+  margin: 0 0 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 8px;
+}
+
+.provider-list label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+}
+
+.provider-list small {
+  display: block;
+  opacity: 0.7;
+}
+
+.provider-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.provider-field label {
+  flex-basis: 100%;
+}
+
+.provider-field input,
+.provider-field select {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6em;
+  font: inherit;
+}
+
+.sharing-warning {
+  margin-bottom: 1rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  border: 2px solid #c77700;
+  border-radius: 8px;
+}
