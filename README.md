@@ -56,7 +56,7 @@ Built with [WXT](https://wxt.dev), React 19 and TypeScript. Uses [Bun](https://b
 bun install
 ```
 
-`postinstall` runs `wxt prepare`, which generates the `.wxt/` types.
+The extension package's `postinstall` runs `wxt prepare`, which generates `apps/extension/.wxt/` types.
 
 ### Run in dev mode
 
@@ -72,22 +72,23 @@ Use this to try a build in your normal Chrome profile.
 
 1. `bun run build`
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick `.output/chrome-mv3`.
+3. Click **Load unpacked** and pick `apps/extension/.output/chrome-mv3`.
 
 ### Test and typecheck
 
 ```bash
 bun run test      # Vitest, runs once
 bun run compile   # TypeScript check, no output files
+bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic (for example `utils/tab-age.ts`). The popup and the Chrome API wrappers are checked by hand in a real browser.
+Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON). They use a fake model. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Build for production
 
 ```bash
-bun run build     # unpacked extension in .output/chrome-mv3
-bun run zip       # store-ready zip in .output/
+bun run build     # unpacked extension in apps/extension/.output/chrome-mv3
+bun run zip       # store-ready zip in apps/extension/.output/
 ```
 
 Upload the zip to the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole).
@@ -99,20 +100,22 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | Script | What it does |
 |---|---|
 | `dev` | Dev server with hot reload, opens Chrome |
-| `build` | Production build to `.output/chrome-mv3` |
+| `build` | Production build to `apps/extension/.output/chrome-mv3` |
 | `zip` | Production build plus a zip for the store |
-| `test` | Run Vitest once |
-| `compile` | `tsc --noEmit` |
+| `test` | Run Vitest once, against the advisor package |
+| `compile` | `tsc --noEmit` in each workspace |
+| `eval` | Build the extension and score `packages/evals/cases` against Gemini Nano |
 
 ### Project layout
 
 | Path | Purpose |
 |---|---|
-| `entrypoints/popup/` | React popup UI |
-| `entrypoints/background.ts` | Background service worker |
-| `entrypoints/content.ts` | Content script |
-| `utils/` | Pure logic and its tests |
-| `wxt.config.ts` | WXT config and manifest permissions |
+| `apps/extension/entrypoints/popup/` | React popup UI |
+| `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
+| `apps/extension/entrypoints/background.ts` | Background service worker |
+| `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
+| `packages/evals/` | Bun script and JSON cases that call the on-device model |
+| `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 
 ### Permissions
 

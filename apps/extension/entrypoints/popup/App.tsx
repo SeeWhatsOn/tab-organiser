@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { advise, DEFAULT_STALE_AFTER_MS, type TabSnapshot } from '@/utils/tab-advisor';
-import { formatTabAge } from '@/utils/tab-age';
+import { advise, DEFAULT_STALE_AFTER_MS, formatTabAge, type TabSnapshot } from '@tab-organiser/advisor';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
