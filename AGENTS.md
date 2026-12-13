@@ -1,12 +1,51 @@
+# Tab Organiser
+
+Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Opt-in local (#13) and cloud (#14) providers are planned.
+
+- **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
+
+## Stack and commands
+
+WXT + React 19 + TypeScript. Use `bun`, not `npm`, `yarn` or `pnpm`.
+
+```bash
+bun run dev       # dev server, opens Chrome
+bun run test      # Vitest, runs once
+bun run compile   # tsc --noEmit
+bun run lint      # oxlint
+bun run format    # oxfmt, rewrites files in place (format:check only reports)
+bun run build     # production build to apps/extension/.output/chrome-mv3
+bun run eval      # build the extension and score group prompts against Gemini Nano
+```
+
+Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Git hooks in `.githooks/` format staged files on commit, and block a push if lint or type checks fail. Don't skip them with `--no-verify`.
+
+## Conventions
+
+- **On-device by default.** Tab titles and URLs go to a cloud provider only after the user picks one and accepts a warning. Never fall back to a cloud provider on its own.
+- **Always pass the AI SDK a provider instance**, never a string model id. String ids go through Vercel's AI Gateway, which is a third party.
+- **API keys** belong to the user. Never commit, log or export them.
+- **Suggest only.** Nothing closes, groups or merges without a user click.
+- **Never suggest closing** pinned tabs or tabs playing audio.
+- **Logic is pure and lives in `packages/advisor/`.** It takes plain data in and returns plain data out. No `browser.*` calls there.
+- **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, get an `Ai` function from `packages/models`, and apply accepted suggestions. No decision logic.
+- **Model calls live in `packages/models/`.** `createAi(settings)` returns the `Ai` function (prompt in, text out). Every provider goes through the AI SDK. Nano uses `@browser-ai/core`, pinned and patched in `packages/models/patches/` to remove code that downloads scripts. If you upgrade it, redo the patch and check the build for `mediapipe` and `r2.dev`.
+- **Non-AI features live in the extension,** in feature folders such as `apps/extension/read-later/`. Packages are for the AI parts.
+- **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the advisor package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
+- **Test at the seams only:** `TabAdvisor` (`packages/advisor/src/tab-advisor.ts`) and `ReadLaterList`. Use fixed timestamps and a fake `ai` function. The popup is checked by hand.
+- **TDD:** write the failing test first, then the minimum code to pass it.
+- **Add permissions only when a ticket needs them** (`tabGroups`, `storage`, `bookmarks`).
+- **No Claude or Claude Code attribution** in commits or PRs. This is set in `.claude/settings.json`.
+
 ## Docs
 
-- **`README.md` is the only documentation file.** It holds how the project works and the decisions behind it. Don't add a `docs/` folder, a second README, a glossary file or ADR files.
+- **`README.md` is the only documentation file.** It holds how the project works and the decisions behind it. Keep its ticket status and decisions tables current. Don't add a `docs/` folder, a second README, a glossary file or ADR files.
 - **Decisions:** read the "Decisions" table in the README before changing design. If your work contradicts one, say so rather than overriding it. Add a row when a lasting decision is made.
 - **Plans, specs and tickets** live in GitHub issues, not in the repo.
 
 ## Issue tracker
 
-Issues and specs live as GitHub issues on `SeeWhatsOn/tab-organiser`. Use the `gh` CLI. PRs are not a triage surface.
+Issues and specs live as GitHub issues on `SeeWhatsOn/tab-organiser`. Use the `gh` CLI. PRs are not a triage surface. Work from GitHub issues. Tick the acceptance boxes in the issue as work lands. Close an issue only once every box is ticked.
 
 | Task | Command |
 |---|---|
