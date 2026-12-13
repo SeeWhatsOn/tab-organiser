@@ -1,6 +1,6 @@
 # Tab Organiser
 
-Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Opt-in local (#13) and cloud (#14) providers are planned.
+Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Local servers (Ollama, LM Studio) are opt-in. Cloud providers (#14) are planned.
 
 - **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
 
@@ -32,7 +32,7 @@ Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Gi
 - **Model calls live in `packages/models/`.** `createAi(settings)` returns the `Ai` function (prompt in, text out). Every provider goes through the AI SDK. Nano uses `@browser-ai/core`, pinned and patched in `packages/models/patches/` to remove code that downloads scripts. If you upgrade it, redo the patch and check the build for `mediapipe` and `r2.dev`.
 - **Non-AI features live in the extension,** in feature folders such as `apps/extension/read-later/`. Packages are for the AI parts.
 - **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the advisor package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
-- **Test at the seams only:** `TabAdvisor` (`packages/advisor/src/tab-advisor.ts`) and `ReadLaterList`. Use fixed timestamps and a fake `ai` function. The popup is checked by hand.
+- **Test at the seams only:** `TabAdvisor` (`packages/advisor/src/tab-advisor.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), and server addresses and local server status (`packages/models/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
 - **TDD:** write the failing test first, then the minimum code to pass it.
 - **Add permissions only when a ticket needs them** (`tabGroups`, `storage`, `bookmarks`).
 - **No Claude or Claude Code attribution** in commits or PRs. This is set in `.claude/settings.json`.
