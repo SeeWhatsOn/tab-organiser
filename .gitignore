@@ -25,3 +25,7 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+# Local agent and editor state
+.cursor/
+.claude/worktrees/
