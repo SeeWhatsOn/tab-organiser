@@ -2,7 +2,7 @@
 
 # Tab Organiser
 
-Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) today. It is moving to the Vercel AI SDK (#12), with Nano as the default and opt-in local (#13) and cloud (#14) providers.
+Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. Opt-in local (#13) and cloud (#14) providers are planned, using the Vercel AI SDK.
 
 - **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
 - **Work from GitHub issues.** Tick the acceptance boxes in the issue as work lands. Close an issue only once every box is ticked.
@@ -30,7 +30,8 @@ Run `bun run compile` and `bun run test` before every commit.
 - **Suggest only.** Nothing closes, groups or merges without a user click.
 - **Never suggest closing** pinned tabs or tabs playing audio.
 - **Logic is pure and lives in `packages/advisor/`.** It takes plain data in and returns plain data out. No `browser.*` calls there.
-- **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, call the Prompt API, and apply accepted suggestions. No decision logic.
+- **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, get an `Ai` function from `packages/models`, and apply accepted suggestions. No decision logic.
+- **Model calls live in `packages/models/`.** `createAi(settings)` returns the `Ai` function (prompt in, text out). Nano calls the Prompt API directly. Don't add `@browser-ai/core`: it puts remote script URLs in the build.
 - **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the advisor package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
 - **Test at the seams only:** `TabAdvisor` (`packages/advisor/src/tab-advisor.ts`) and `ReadLaterList`. Use fixed timestamps and a fake `ai` function. The popup is checked by hand.
 - **TDD:** write the failing test first, then the minimum code to pass it.

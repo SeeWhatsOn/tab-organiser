@@ -57,7 +57,8 @@ Early development. Work is tracked as GitHub issues.
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-13 | Move from on-device AI only to a choice of provider: Nano (default), local servers, or cloud with your own key | Nano is small and not on every device. Cloud stays opt-in to protect privacy |
-| 2026-12-13 | Use the Vercel AI SDK | One interface for every provider. Not worth it for Nano alone |
+| 2026-12-13 | Use the Vercel AI SDK for local and cloud providers | One interface for many providers, so we don't write each one |
+| 2026-12-13 | Call Gemini Nano directly, not through the AI SDK | Its SDK provider (`@browser-ai/core`) puts remote script URLs in the build, which Chrome extensions must not load. It also nearly tripled the build size |
 | 2026-12-13 | Put provider code in `packages/models`, and keep `packages/advisor` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
 
 ## Development
@@ -128,6 +129,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
+| `packages/models/` | Turns model settings into the `Ai` function the advisor uses. Gemini Nano only for now |
 | `packages/evals/` | Bun script and JSON cases that call the on-device model |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 

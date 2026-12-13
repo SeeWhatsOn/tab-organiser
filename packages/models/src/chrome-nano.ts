@@ -40,7 +40,13 @@ function languageModel(): LanguageModelNamespace | undefined {
   return (globalThis as { LanguageModel?: LanguageModelNamespace }).LanguageModel;
 }
 
-export async function promptWithLanguageModel(prompt: string): Promise<string> {
+/**
+ * Sends one prompt to Chrome's on-device Gemini Nano and returns its text reply.
+ *
+ * Calls the Prompt API directly instead of going through the AI SDK. The SDK provider for it,
+ * `@browser-ai/core`, puts CDN script URLs in the build, and extensions must not load remote code.
+ */
+export async function promptChromeNano(prompt: string): Promise<string> {
   const model = languageModel();
   if (!model) {
     throw new Error('Prompt API is not in this page. Use Chrome 148 or newer.');

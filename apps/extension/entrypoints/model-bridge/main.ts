@@ -1,5 +1,5 @@
 import type { Ai } from '@tab-organiser/advisor';
-import { promptWithLanguageModel } from './prompt-model';
+import { createAi } from '@tab-organiser/models';
 
 declare global {
   interface Window {
@@ -7,4 +7,4 @@ declare global {
   }
 }
 
-window.__runPrompt = promptWithLanguageModel;
+window.__runPrompt = createAi({ provider: 'chrome-nano' });
