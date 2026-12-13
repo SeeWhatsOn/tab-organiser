@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { saveToBookmarks } from './bookmarks';
+import { errorMessage } from './error-message';
+import type { ReadLaterItem } from './read-later-list';
+import type { ShowError } from './use-read-later';
+
+/** Saves the whole list into the "Read later" bookmark folder in one click. */
+export function SaveToBookmarksButton({
+  items,
+  showError,
+}: {
+  items: readonly ReadLaterItem[];
+  showError: ShowError;
+}) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [status, setStatus] = useState('');
+
+  function save() {
+    // A second click mid-save could create the folder or bookmarks twice.
+    if (isSaving) return;
+    setIsSaving(true);
+    setStatus('');
+    showError();
+    saveToBookmarks(items, browser.bookmarks)
+      .then(({ added, skipped }) => setStatus(`Added ${added}, already there ${skipped}.`))
+      .catch((e: unknown) => showError(`Could not save to bookmarks: ${errorMessage(e)}`))
+      .finally(() => setIsSaving(false));
+  }
+
+  return (
+    <div className="read-later-actions">
+      <button aria-disabled={isSaving} onClick={save}>
+        Save list to bookmarks
+      </button>
+      <span role="status">{status}</span>
+    </div>
+  );
+}

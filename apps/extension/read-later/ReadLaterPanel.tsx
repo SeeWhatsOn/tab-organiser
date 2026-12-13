@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ExportMenu } from './ExportMenu';
+import { SaveToBookmarksButton } from './SaveToBookmarksButton';
 import type { ReadLater, ShowError } from './use-read-later';
 import './read-later.css';
 
@@ -26,7 +27,12 @@ export function ReadLaterPanel({
         Read later ({items.length})
       </h2>
       {readLater.items?.length === 0 && <p>Nothing saved yet.</p>}
-      {items.length > 0 && <ExportMenu items={items} showError={showError} />}
+      {items.length > 0 && (
+        <>
+          <SaveToBookmarksButton items={items} showError={showError} />
+          <ExportMenu items={items} showError={showError} />
+        </>
+      )}
       <ul className="read-later-list">
         {items.map(({ url, title }) => (
           <li key={url} className="read-later-item">
