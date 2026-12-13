@@ -63,8 +63,14 @@ describe('advise: duplicate tabs', () => {
       tab({ id: 3, url, lastAccessed: NOW - 2 * DAY }),
     ]);
     expect(suggestions).toEqual([
-      expect.objectContaining({ tabId: 1, reason: expect.stringContaining('Duplicate of "Tab 2"') }),
-      expect.objectContaining({ tabId: 3, reason: expect.stringContaining('Duplicate of "Tab 2"') }),
+      expect.objectContaining({
+        tabId: 1,
+        reason: expect.stringContaining('Duplicate of "Tab 2"'),
+      }),
+      expect.objectContaining({
+        tabId: 3,
+        reason: expect.stringContaining('Duplicate of "Tab 2"'),
+      }),
     ]);
   });
 
@@ -74,15 +80,15 @@ describe('advise: duplicate tabs', () => {
       tab({ id: 2, url, lastAccessed: NOW - 1 * DAY }),
     ]);
     expect(suggestions).toEqual([
-      expect.objectContaining({ tabId: 2, reason: expect.stringContaining('Duplicate of "Tab 1"') }),
+      expect.objectContaining({
+        tabId: 2,
+        reason: expect.stringContaining('Duplicate of "Tab 1"'),
+      }),
     ]);
   });
 
   it('never suggests closing a pinned duplicate', () => {
-    const suggestions = run([
-      tab({ id: 1, url, pinned: true }),
-      tab({ id: 2, url, pinned: true }),
-    ]);
+    const suggestions = run([tab({ id: 1, url, pinned: true }), tab({ id: 2, url, pinned: true })]);
     expect(suggestions).toEqual([]);
   });
 
@@ -92,7 +98,10 @@ describe('advise: duplicate tabs', () => {
       tab({ id: 2, url, lastAccessed: NOW - 30 * DAY }),
     ]);
     expect(suggestions).toHaveLength(1);
-    expect(suggestions[0]).toMatchObject({ tabId: 2, reason: expect.stringContaining('Duplicate of "Tab 1"') });
+    expect(suggestions[0]).toMatchObject({
+      tabId: 2,
+      reason: expect.stringContaining('Duplicate of "Tab 1"'),
+    });
   });
 
   it('keeps an audible copy even when a silent copy is newer', () => {

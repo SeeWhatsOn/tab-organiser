@@ -16,11 +16,13 @@ WXT + React 19 + TypeScript. Use `bun`, not `npm`, `yarn` or `pnpm`.
 bun run dev       # dev server, opens Chrome
 bun run test      # Vitest, runs once
 bun run compile   # tsc --noEmit
+bun run lint      # oxlint
+bun run format    # oxfmt, rewrites files in place (format:check only reports)
 bun run build     # production build to apps/extension/.output/chrome-mv3
 bun run eval      # build the extension and score group prompts against Gemini Nano
 ```
 
-Run `bun run compile` and `bun run test` before every commit.
+Run `bun run format`, `bun run lint`, `bun run compile` and `bun run test` before every commit.
 
 ## Conventions
 

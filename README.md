@@ -95,6 +95,8 @@ Use this to try a build in your normal Chrome profile.
 ```bash
 bun run test      # Vitest, runs once
 bun run compile   # TypeScript check, no output files
+bun run lint      # oxlint, finds likely bugs
+bun run format    # oxfmt, formats the code
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
@@ -120,6 +122,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `zip` | Production build plus a zip for the store |
 | `test` | Run Vitest once, against the advisor and extension packages |
 | `compile` | `tsc --noEmit` in each workspace |
+| `lint` | Find likely bugs with oxlint. Rules are in `.oxlintrc.json` |
+| `format` | Format the code with oxfmt. Markdown is left alone. `format:check` only reports |
 | `eval` | Build the extension and score `packages/evals/cases` against Gemini Nano |
 
 ### Project layout

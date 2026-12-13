@@ -18,7 +18,7 @@ interface EvalCase {
 const extensionDir = path.resolve(import.meta.dir, '../../../apps/extension/.output/chrome-mv3');
 const casesDir = path.resolve(import.meta.dir, '../cases');
 
-const caseFiles = (await readdir(casesDir)).filter((file) => file.endsWith('.json')).sort();
+const caseFiles = (await readdir(casesDir)).filter((file) => file.endsWith('.json')).toSorted();
 const cases: EvalCase[] = [];
 for (const file of caseFiles) {
   cases.push(JSON.parse(await Bun.file(path.join(casesDir, file)).text()) as EvalCase);

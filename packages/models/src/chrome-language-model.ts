@@ -6,7 +6,10 @@ interface DownloadProgressEvent extends Event {
 }
 
 interface CreateMonitor {
-  addEventListener(type: 'downloadprogress', listener: (event: DownloadProgressEvent) => void): void;
+  addEventListener(
+    type: 'downloadprogress',
+    listener: (event: DownloadProgressEvent) => void,
+  ): void;
 }
 
 type TextOptions = typeof textOptions;

@@ -1,7 +1,10 @@
 {
   "name": "tab-organiser",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "bun run --filter @tab-organiser/extension dev",
     "dev:firefox": "bun run --filter @tab-organiser/extension dev:firefox",
@@ -11,7 +14,14 @@
     "zip:firefox": "bun run --filter @tab-organiser/extension zip:firefox",
     "test": "bun run --filter @tab-organiser/advisor --filter @tab-organiser/extension test",
     "compile": "bun run --filter '*' compile",
-    "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval"
+    "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "oxfmt": "0.82.0",
+    "oxlint": "^1.97.0"
   },
   "patchedDependencies": {
     "@browser-ai/core@3.0.4": "packages/models/patches/@browser-ai%2Fcore@3.0.4.patch"

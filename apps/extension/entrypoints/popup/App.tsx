@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { advise, DEFAULT_STALE_AFTER_MS, formatTabAge, type TabSnapshot } from '@tab-organiser/advisor';
+import {
+  advise,
+  DEFAULT_STALE_AFTER_MS,
+  formatTabAge,
+  type TabSnapshot,
+} from '@tab-organiser/advisor';
 import type { ModelSettings } from '@tab-organiser/models';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
