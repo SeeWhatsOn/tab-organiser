@@ -1,0 +1,23 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+index e809ef356b4f4f11f1a21214301e65354b6492b4..bed7af3bc044ccce8638072f93a1d6048c9aeabd 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1855,7 +1855,8 @@ var BrowserAIChatLanguageModel = class {
+ };
+ 
+ // src/embedding/browser-ai-embedding-model.ts
+-import { TextEmbedder } from "@mediapipe/tasks-text";
++// Patched: MediaPipe removed. It loads scripts at runtime, so embeddings do not work here.
++var TextEmbedder;
+ var BrowserAIEmbeddingModel = class {
+   constructor(settings = {}) {
+     this.specificationVersion = "v4";
+@@ -1953,7 +1954,7 @@ function createBrowserAI(options = {}) {
+   };
+   return provider;
+ }
+-var browserAI = createBrowserAI();
++var browserAI = /* @__PURE__ */ createBrowserAI();
+ export {
+   BrowserAIChatLanguageModel,
+   BrowserAIEmbeddingModel,
