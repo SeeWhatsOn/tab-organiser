@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { advise, DEFAULT_STALE_AFTER_MS, formatTabAge, type TabSnapshot } from '@tab-organiser/advisor';
+import { errorMessage } from '../../read-later/error-message';
+import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
+import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
+import { useReadLater } from '../../read-later/use-read-later';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
@@ -18,14 +22,11 @@ function toSnapshot(tab: Browser.tabs.Tab): TabSnapshot | undefined {
   };
 }
 
-function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
-}
-
 function App() {
   const [tabs, setTabs] = useState<Browser.tabs.Tab[]>([]);
   const [error, setError] = useState<string>();
   const [now] = useState(() => Date.now());
+  const readLater = useReadLater(setError);
 
   useEffect(() => {
     browser.tabs
@@ -53,7 +54,11 @@ function App() {
 
   return (
     <>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="app-error">
+          {error}
+        </p>
+      )}
 
       <h2>Suggested to close ({suggestions.length})</h2>
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
@@ -69,13 +74,20 @@ function App() {
         ))}
       </ul>
 
+      <ReadLaterPanel readLater={readLater} />
+
       <h2>All tabs ({tabs.length})</h2>
       <ul className="tab-list">
         {tabs.map((tab, index) => (
-          <li key={tab.id ?? `no-id-${index}`} className="tab-row">
-            <div className="tab-title">{tabTitle(tab)}</div>
-            <div className="tab-url">{tab.url || '(no URL)'}</div>
-            <div className="tab-age">{formatTabAge(tab.lastAccessed, now)}</div>
+          <li key={tab.id ?? `no-id-${index}`} className="tab-row suggestion-row">
+            <div className="suggestion-text">
+              <div className="tab-title">{tabTitle(tab)}</div>
+              <div className="tab-url">{tab.url || '(no URL)'}</div>
+              <div className="tab-age">{formatTabAge(tab.lastAccessed, now)}</div>
+            </div>
+            {tab.url && (
+              <SaveForLaterButton url={tab.url} title={tabTitle(tab)} readLater={readLater} />
+            )}
           </li>
         ))}
       </ul>
