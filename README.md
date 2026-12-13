@@ -36,15 +36,15 @@ Early development. Work is tracked as GitHub issues.
 |---|---|---|
 | [#2](https://github.com/SeeWhatsOn/tab-organiser/issues/2) | Tab list popup with "last accessed" age, plus test runner | Built (manual Chrome check pending) |
 | [#3](https://github.com/SeeWhatsOn/tab-organiser/issues/3) | Stale and duplicate suggestions | Built (manual Chrome check pending) |
-| [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Built (manual Chrome check pending) |
-| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Built (manual Chrome check pending) |
+| [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Done |
+| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Done |
 | [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Built (manual Chrome check pending) |
-| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Not started |
+| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Built |
 | [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Not started |
 | [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
-| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Built (on a branch, not merged) |
+| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Not started |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
 | [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
@@ -128,10 +128,11 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|
 | `apps/extension/entrypoints/popup/` | React popup UI |
 | `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
+| `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
-| `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Gemini Nano only for now |
+| `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Also reports if the model is ready. Gemini Nano only for now |
 | `packages/evals/` | Bun script and JSON cases that call the on-device model |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 

@@ -1,0 +1,20 @@
+.ai-setup {
+  margin-bottom: 1rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  border-radius: 8px;
+}
+
+.ai-setup h2 {
+  font-size: 1.1rem;
+}
+
+.ai-setup progress {
+  width: 100%;
+}
+
+.ai-setup-note {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
