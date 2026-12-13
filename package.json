@@ -12,5 +12,8 @@
     "test": "bun run --filter @tab-organiser/advisor --filter @tab-organiser/extension test",
     "compile": "bun run --filter '*' compile",
     "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval"
+  },
+  "patchedDependencies": {
+    "@browser-ai/core@3.0.4": "packages/models/patches/@browser-ai%2Fcore@3.0.4.patch"
   }
 }
