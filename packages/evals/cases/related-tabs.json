@@ -1,0 +1,27 @@
+{
+  "name": "groups the two tab-organiser pages and leaves the news tab out",
+  "tabs": [
+    {
+      "id": 1,
+      "url": "https://github.com/SeeWhatsOn/tab-organiser/issues",
+      "title": "Issues · SeeWhatsOn/tab-organiser",
+      "pinned": false,
+      "audible": false
+    },
+    {
+      "id": 2,
+      "url": "https://github.com/SeeWhatsOn/tab-organiser/pulls",
+      "title": "Pull requests · SeeWhatsOn/tab-organiser",
+      "pinned": false,
+      "audible": false
+    },
+    {
+      "id": 3,
+      "url": "https://www.bbc.co.uk/news",
+      "title": "BBC News - Home",
+      "pinned": false,
+      "audible": false
+    }
+  ],
+  "expect": [{ "tabIds": [1, 2] }]
+}

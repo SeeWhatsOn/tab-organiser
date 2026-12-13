@@ -18,6 +18,8 @@ It looks at your open tabs and **suggests** what to do with each one. It never a
 
 Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, via the Prompt API). It runs on your machine. Your tab titles and URLs are never sent to a third-party AI.
 
+Local servers and opt-in cloud providers are planned ([#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13), [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14)). Nano stays the default, and nothing goes to a cloud provider unless you turn it on and accept a warning.
+
 If Gemini Nano isn't available, the popup shows a setup message with the model download state. Age and exact-duplicate checks work without it.
 
 ### Safety rules
@@ -34,17 +36,31 @@ Early development. Work is tracked as GitHub issues.
 |---|---|---|
 | [#2](https://github.com/SeeWhatsOn/tab-organiser/issues/2) | Tab list popup with "last accessed" age, plus test runner | Built (manual Chrome check pending) |
 | [#3](https://github.com/SeeWhatsOn/tab-organiser/issues/3) | Stale and duplicate suggestions | Built (manual Chrome check pending) |
-| [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Not started |
-| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Not started |
-| [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Not started |
-| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | Gemini Nano check and setup message | Not started |
+| [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Built (manual Chrome check pending) |
+| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Built (manual Chrome check pending) |
+| [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Built (manual Chrome check pending) |
+| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Not started |
 | [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Not started |
 | [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
+| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Built (on a branch, not merged) |
+| [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Not started |
+| [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
+| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
 
 - **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
-- **Tickets:** [#2 to #11](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
+- **Tickets:** [#2 to #15](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
+
+## Decisions
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-13 | Move from on-device AI only to a choice of provider: Nano (default), local servers, or cloud with your own key | Nano is small and not on every device. Cloud stays opt-in to protect privacy |
+| 2026-12-13 | Use the Vercel AI SDK for every model, including Chrome's built-in Nano | One interface, so every provider works the same way |
+| 2026-12-13 | Patch `@browser-ai/core`, the SDK provider for Chrome's Nano | It includes an embedding feature that downloads scripts, which Chrome extensions must not do. We don't use it, so `packages/models/patches/` removes it |
+| 2026-12-13 | Keep non-AI features in `apps/extension`, and AI code in packages | The read-later list, exports and bookmarks are part of the core extension |
+| 2026-12-13 | Put provider code in `packages/models`, and keep `packages/advisor` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
 
 ## Development
 
@@ -56,7 +72,7 @@ Built with [WXT](https://wxt.dev), React 19 and TypeScript. Uses [Bun](https://b
 bun install
 ```
 
-`postinstall` runs `wxt prepare`, which generates the `.wxt/` types.
+The extension package's `postinstall` runs `wxt prepare`, which generates `apps/extension/.wxt/` types.
 
 ### Run in dev mode
 
@@ -72,22 +88,23 @@ Use this to try a build in your normal Chrome profile.
 
 1. `bun run build`
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick `.output/chrome-mv3`.
+3. Click **Load unpacked** and pick `apps/extension/.output/chrome-mv3`.
 
 ### Test and typecheck
 
 ```bash
 bun run test      # Vitest, runs once
 bun run compile   # TypeScript check, no output files
+bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic (for example `utils/tab-age.ts`). The popup and the Chrome API wrappers are checked by hand in a real browser.
+Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON) and `apps/extension/read-later` (the saved list, exports and bookmarks). They use a fake model, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Build for production
 
 ```bash
-bun run build     # unpacked extension in .output/chrome-mv3
-bun run zip       # store-ready zip in .output/
+bun run build     # unpacked extension in apps/extension/.output/chrome-mv3
+bun run zip       # store-ready zip in apps/extension/.output/
 ```
 
 Upload the zip to the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole).
@@ -99,20 +116,24 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | Script | What it does |
 |---|---|
 | `dev` | Dev server with hot reload, opens Chrome |
-| `build` | Production build to `.output/chrome-mv3` |
+| `build` | Production build to `apps/extension/.output/chrome-mv3` |
 | `zip` | Production build plus a zip for the store |
-| `test` | Run Vitest once |
-| `compile` | `tsc --noEmit` |
+| `test` | Run Vitest once, against the advisor and extension packages |
+| `compile` | `tsc --noEmit` in each workspace |
+| `eval` | Build the extension and score `packages/evals/cases` against Gemini Nano |
 
 ### Project layout
 
 | Path | Purpose |
 |---|---|
-| `entrypoints/popup/` | React popup UI |
-| `entrypoints/background.ts` | Background service worker |
-| `entrypoints/content.ts` | Content script |
-| `utils/` | Pure logic and its tests |
-| `wxt.config.ts` | WXT config and manifest permissions |
+| `apps/extension/entrypoints/popup/` | React popup UI |
+| `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
+| `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
+| `apps/extension/entrypoints/background.ts` | Background service worker |
+| `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
+| `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Gemini Nano only for now |
+| `packages/evals/` | Bun script and JSON cases that call the on-device model |
+| `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 
 ### Permissions
 
@@ -120,5 +141,5 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | #8 |
-| `storage` | Keep the read-later list and settings | #4, #11 |
-| `bookmarks` | Save the list to a "Read later" folder | #6 |
+| `storage` | Keep the read-later list. Settings come later (#11) | Now |
+| `bookmarks` | Save the list to a "Read later" folder | Now |

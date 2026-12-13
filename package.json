@@ -1,31 +1,19 @@
 {
   "name": "tab-organiser",
-  "description": "manifest.json description",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "dev": "wxt",
-    "dev:firefox": "wxt -b firefox",
-    "build": "wxt build",
-    "build:firefox": "wxt build -b firefox",
-    "zip": "wxt zip",
-    "zip:firefox": "wxt zip -b firefox",
-    "compile": "tsc --noEmit",
-    "test": "vitest run",
-    "postinstall": "wxt prepare"
+    "dev": "bun run --filter @tab-organiser/extension dev",
+    "dev:firefox": "bun run --filter @tab-organiser/extension dev:firefox",
+    "build": "bun run --filter @tab-organiser/extension build",
+    "build:firefox": "bun run --filter @tab-organiser/extension build:firefox",
+    "zip": "bun run --filter @tab-organiser/extension zip",
+    "zip:firefox": "bun run --filter @tab-organiser/extension zip:firefox",
+    "test": "bun run --filter @tab-organiser/advisor --filter @tab-organiser/extension test",
+    "compile": "bun run --filter '*' compile",
+    "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval"
   },
-  "dependencies": {
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
-  },
-  "devDependencies": {
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "@wxt-dev/module-react": "^1.1.5",
-    "typescript": "^5.9.3",
-    "vitest": "^5.0.3",
-    "web-ext": "^10.5.0",
-    "wxt": "^0.21.3"
+  "patchedDependencies": {
+    "@browser-ai/core@3.0.4": "packages/models/patches/@browser-ai%2Fcore@3.0.4.patch"
   }
 }

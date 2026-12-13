@@ -12,6 +12,7 @@ node_modules
 stats.html
 stats-*.json
 .wxt
+packages/evals/.chrome-profile
 web-ext.config.ts
 
 # Editor directories and files
@@ -24,3 +25,7 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+# Local agent and editor state
+.cursor/
+.claude/worktrees/

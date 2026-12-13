@@ -6,6 +6,16 @@
   text-align: left;
 }
 
+/* Stays in view, because the failed button can be far down the list. */
+.app-error {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 0.5rem 0;
+  background: Canvas;
+  color: CanvasText;
+}
+
 .tab-list {
   list-style: none;
   margin: 0;
