@@ -102,6 +102,15 @@ bun run eval      # build, then score group prompts against Gemini Nano in Chrom
 
 Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON) and `apps/extension/read-later` (the saved list, exports and bookmarks). They use a fake model, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
+### Git hooks
+
+`bun install` turns these on. They live in `.githooks/`.
+
+| When | What happens |
+|---|---|
+| Commit | Formats the files you're committing. Skips a file if only part of it is staged |
+| Push | Runs lint and type checks, and stops the push if either fails |
+
 ### Build for production
 
 ```bash
@@ -138,6 +147,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
 | `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Also reports if the model is ready. Gemini Nano only for now |
 | `packages/evals/` | Bun script and JSON cases that call the on-device model |
+| `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 
 ### Permissions

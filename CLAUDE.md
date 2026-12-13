@@ -22,7 +22,7 @@ bun run build     # production build to apps/extension/.output/chrome-mv3
 bun run eval      # build the extension and score group prompts against Gemini Nano
 ```
 
-Run `bun run format`, `bun run lint`, `bun run compile` and `bun run test` before every commit.
+Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Git hooks in `.githooks/` format staged files on commit, and block a push if lint or type checks fail. Don't skip them with `--no-verify`.
 
 ## Conventions
 

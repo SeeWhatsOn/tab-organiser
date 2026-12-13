@@ -17,7 +17,8 @@
     "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval",
     "lint": "oxlint",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "oxfmt": "0.82.0",
