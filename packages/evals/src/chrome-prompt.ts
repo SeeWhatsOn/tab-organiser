@@ -20,7 +20,10 @@ interface CdpMessage {
   params?: { args?: { value?: unknown; description?: string }[] };
 }
 
-export async function withModel(extensionDir: string, run: (model: Ai) => Promise<void>): Promise<void> {
+export async function withModel(
+  extensionDir: string,
+  run: (model: Ai) => Promise<void>,
+): Promise<void> {
   if (!(await Bun.file(path.join(extensionDir, 'manifest.json')).exists())) {
     throw new Error(`Extension build not found at ${extensionDir}. Run bun run build first.`);
   }
@@ -79,11 +82,15 @@ async function runInChrome(
 
   const cdp = new Cdp(proc);
   try {
-    const loaded = (await cdp.send('Extensions.loadUnpacked', { path: extensionDir })) as { id?: string };
+    const loaded = (await cdp.send('Extensions.loadUnpacked', { path: extensionDir })) as {
+      id?: string;
+    };
     if (!loaded.id) throw new Error('Chrome did not return an extension id.');
     const pageUrl = `chrome-extension://${loaded.id}/model-bridge.html`;
     console.log(`model page: ${pageUrl}`);
-    const created = (await cdp.send('Target.createTarget', { url: pageUrl })) as { targetId: string };
+    const created = (await cdp.send('Target.createTarget', { url: pageUrl })) as {
+      targetId: string;
+    };
     const attached = (await cdp.send('Target.attachToTarget', {
       targetId: created.targetId,
       flatten: true,
@@ -104,7 +111,10 @@ async function runInChrome(
 class Cdp {
   private next = 0;
   private buffer = '';
-  private readonly pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  private readonly pending = new Map<
+    number,
+    { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  >();
   private readonly outgoing: NodeJS.WritableStream;
 
   constructor(proc: ChildProcess) {
@@ -119,7 +129,12 @@ class Cdp {
     readable.on('data', (chunk: string) => this.receive(chunk));
   }
 
-  send(method: string, params: object = {}, sessionId?: string, timeoutMs = 30_000): Promise<unknown> {
+  send(
+    method: string,
+    params: object = {},
+    sessionId?: string,
+    timeoutMs = 30_000,
+  ): Promise<unknown> {
     const id = ++this.next;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -154,7 +169,9 @@ class Cdp {
       if (!raw) continue;
       const message = JSON.parse(raw) as CdpMessage;
       if (message.method === 'Runtime.consoleAPICalled') {
-        const line = (message.params?.args ?? []).map((arg) => arg.value ?? arg.description ?? '').join(' ');
+        const line = (message.params?.args ?? [])
+          .map((arg) => arg.value ?? arg.description ?? '')
+          .join(' ');
         if (line) console.log(`chrome: ${line}`);
       }
       if (message.id === undefined) continue;
@@ -200,12 +217,16 @@ async function waitForBridge(cdp: Cdp, sessionId: string): Promise<void> {
     const evaluated = (await cdp.send(
       'Runtime.evaluate',
       {
-        expression: 'JSON.stringify({ href: location.href, kind: typeof window.__runPrompt, text: document.body?.innerText ?? "" })',
+        expression:
+          'JSON.stringify({ href: location.href, kind: typeof window.__runPrompt, text: document.body?.innerText ?? "" })',
         returnByValue: true,
       },
       sessionId,
     )) as EvaluateResult;
-    last = typeof evaluated.result.value === 'string' ? evaluated.result.value : JSON.stringify(evaluated);
+    last =
+      typeof evaluated.result.value === 'string'
+        ? evaluated.result.value
+        : JSON.stringify(evaluated);
     if (evaluated.result.value && typeof evaluated.result.value === 'string') {
       const page = JSON.parse(evaluated.result.value) as { kind?: string };
       if (page.kind === 'function') return;

@@ -90,9 +90,12 @@ describe('createReadLaterList', () => {
     expect(await list.add(video, NOW)).toEqual([{ ...video, savedAt: NOW }]);
   });
 
-  it.each([null, 'text', 42, { items: [] }])('treats stored %j as an empty list', async (stored) => {
-    expect(await createReadLaterList(fakeStore(stored).store).list()).toEqual([]);
-  });
+  it.each([null, 'text', 42, { items: [] }])(
+    'treats stored %j as an empty list',
+    async (stored) => {
+      expect(await createReadLaterList(fakeStore(stored).store).list()).toEqual([]);
+    },
+  );
 
   it('drops invalid and repeated stored items and keeps valid ones', async () => {
     const valid = { ...article, savedAt: NOW };
