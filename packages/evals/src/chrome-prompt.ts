@@ -93,7 +93,7 @@ async function runInChrome(
     await run((prompt) => evaluatePrompt(cdp, attached.sessionId, prompt));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (stderr.trim()) throw new Error(`${message}\n${stderr.trim()}`);
+    if (stderr.trim()) throw new Error(`${message}\n${stderr.trim()}`, { cause: error });
     throw error;
   } finally {
     cdp.close();

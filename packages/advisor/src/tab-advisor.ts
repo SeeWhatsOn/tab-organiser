@@ -32,7 +32,7 @@ function isProtected(tab: TabSnapshot): boolean {
 
 /** Protected tabs win, then the most recently used, then the lowest id. `copies` must be non-empty. */
 function pickKeeper(copies: TabSnapshot[]): TabSnapshot {
-  return [...copies].sort(
+  return copies.toSorted(
     (a, b) =>
       Number(isProtected(b)) - Number(isProtected(a)) ||
       (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0) ||
