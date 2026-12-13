@@ -18,6 +18,8 @@ It looks at your open tabs and **suggests** what to do with each one. It never a
 
 Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, via the Prompt API). It runs on your machine. Your tab titles and URLs are never sent to a third-party AI.
 
+Local servers and opt-in cloud providers are planned ([#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13), [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14)). Nano stays the default, and nothing goes to a cloud provider unless you turn it on and accept a warning.
+
 If Gemini Nano isn't available, the popup shows a setup message with the model download state. Age and exact-duplicate checks work without it.
 
 ### Safety rules
@@ -37,14 +39,26 @@ Early development. Work is tracked as GitHub issues.
 | [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Not started |
 | [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Not started |
 | [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Not started |
-| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | Gemini Nano check and setup message | Not started |
+| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Not started |
 | [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Not started |
 | [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
+| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Not started |
+| [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Not started |
+| [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
+| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
 
 - **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
-- **Tickets:** [#2 to #11](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
+- **Tickets:** [#2 to #15](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
+
+## Decisions
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-13 | Move from on-device AI only to a choice of provider: Nano (default), local servers, or cloud with your own key | Nano is small and not on every device. Cloud stays opt-in to protect privacy |
+| 2026-12-13 | Use the Vercel AI SDK | One interface for every provider. Not worth it for Nano alone |
+| 2026-12-13 | Put provider code in `packages/models`, and keep `packages/advisor` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
 
 ## Development
 

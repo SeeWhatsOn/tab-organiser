@@ -2,11 +2,11 @@
 
 # Tab Organiser
 
-Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API), on-device only. No third-party AI calls.
+Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) today. It is moving to the Vercel AI SDK (#12), with Nano as the default and opt-in local (#13) and cloud (#14) providers.
 
-- **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #11), with native blocked-by links.
+- **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
 - **Work from GitHub issues.** Tick the acceptance boxes in the issue as work lands. Close an issue only once every box is ticked.
-- **README:** keep the ticket status table in `README.md` current.
+- **README:** the only docs file. Keep its ticket status and decisions tables current.
 
 ## Stack and commands
 
@@ -24,6 +24,9 @@ Run `bun run compile` and `bun run test` before every commit.
 
 ## Conventions
 
+- **On-device by default.** Tab titles and URLs go to a cloud provider only after the user picks one and accepts a warning. Never fall back to a cloud provider on its own.
+- **Always pass the AI SDK a provider instance**, never a string model id. String ids go through Vercel's AI Gateway, which is a third party.
+- **API keys** belong to the user. Never commit, log or export them.
 - **Suggest only.** Nothing closes, groups or merges without a user click.
 - **Never suggest closing** pinned tabs or tabs playing audio.
 - **Logic is pure and lives in `packages/advisor/`.** It takes plain data in and returns plain data out. No `browser.*` calls there.
