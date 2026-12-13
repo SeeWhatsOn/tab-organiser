@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Formats the files being committed, then stages the result.
+set -euo pipefail
+# Git apps such as GitHub Desktop don't load the shell profile, so bun may not be on the PATH.
+export PATH="$PATH:$HOME/.bun/bin:$HOME/.local/share/vite-plus/bin:/opt/homebrew/bin:/usr/local/bin"
+
+whole=()
+partial=()
+while IFS= read -r -d '' file; do
+  if git diff --quiet -- "$file"; then whole+=("$file"); else partial+=("$file"); fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ ${#whole[@]} -gt 0 ]; then
+  bunx oxfmt --no-error-on-unmatched-pattern "${whole[@]}"
+  git add -- "${whole[@]}"
+fi
+
+# Formatting these would also commit the changes that were left out on purpose.
+if [ ${#partial[@]} -gt 0 ]; then
+  echo "Not formatted, because only part of each file is staged:"
+  printf '  %s\n' "${partial[@]}"
+fi

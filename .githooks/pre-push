@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Stops the push if linting or type checking fails.
+set -euo pipefail
+# Git apps such as GitHub Desktop don't load the shell profile, so bun may not be on the PATH.
+export PATH="$PATH:$HOME/.bun/bin:$HOME/.local/share/vite-plus/bin:/opt/homebrew/bin:/usr/local/bin"
+
+bun run lint
+bun run compile
