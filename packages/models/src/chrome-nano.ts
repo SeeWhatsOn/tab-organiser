@@ -3,29 +3,11 @@
 // `patches/` removes that feature from the build. Recheck the build if you upgrade the package.
 import { BrowserAIChatLanguageModel } from '@browser-ai/core';
 import { generateText } from 'ai';
-
-interface DownloadProgressEvent extends Event {
-  loaded: number;
-  total: number;
-}
-
-interface CreateMonitor {
-  addEventListener(type: 'downloadprogress', listener: (event: DownloadProgressEvent) => void): void;
-}
-
-/** The part of Chrome's `LanguageModel` global that the AI SDK provider doesn't cover. */
-interface LanguageModelGlobal {
-  params?: () => Promise<{ defaultTopK: number }>;
-}
-
-const textOptions = {
-  expectedInputs: [{ type: 'text' as const, languages: ['en'] }],
-  expectedOutputs: [{ type: 'text' as const, languages: ['en'] }],
-};
+import { chromeLanguageModel, monitorDownload, textOptions } from './chrome-language-model';
 
 /** Sends one prompt to Chrome's built-in Gemini Nano, through the AI SDK, and returns its reply. */
 export async function promptChromeNano(prompt: string): Promise<string> {
-  const chromeModel = (globalThis as { LanguageModel?: LanguageModelGlobal }).LanguageModel;
+  const chromeModel = chromeLanguageModel();
   if (!chromeModel) {
     // The eval runner looks for this wording to decide whether to open a Chrome window.
     throw new Error('Prompt API is not in this page. Use Chrome 148 or newer.');
@@ -38,7 +20,7 @@ export async function promptChromeNano(prompt: string): Promise<string> {
   const model = new BrowserAIChatLanguageModel('text', {
     ...textOptions,
     ...(params ? { temperature: 0, topK: params.defaultTopK } : {}),
-    monitor: logDownloadProgress,
+    monitor: monitorDownload((percent) => console.log(`model download: ${percent}%`)),
   });
 
   const availability: string = await model.availability();
@@ -60,14 +42,4 @@ export async function promptChromeNano(prompt: string): Promise<string> {
   } finally {
     session.abort();
   }
-}
-
-function logDownloadProgress(download: CreateMonitor): void {
-  let lastPercent = -1;
-  download.addEventListener('downloadprogress', (event) => {
-    const percent = event.total ? Math.round((event.loaded / event.total) * 100) : 0;
-    if (percent === lastPercent) return;
-    lastPercent = percent;
-    console.log(`model download: ${percent}%`);
-  });
 }
