@@ -7,7 +7,7 @@ const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const SECOND = 1000;
 const HOUR = 60 * 60 * SECOND;
 const PAGE = 'https://example.com/page';
-const SETTINGS = { maxTabs: 30, protectedSites: [], nudges: true };
+const SETTINGS = { maxTabs: 30, maxTopics: 8, protectedSites: [], nudges: true };
 
 function tab(overrides: Partial<OpenTab> & { id: number }): OpenTab {
   return {

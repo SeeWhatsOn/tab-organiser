@@ -8,6 +8,7 @@ import { AutopilotSettings } from '../../autopilot/AutopilotSettings';
 import { ParkSettings } from '../../park-list/ParkSettings';
 import { BudgetSettingsForm } from '../../tab-budget/BudgetSettingsForm';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
+import { TopicSettings } from '../../tab-groups/TopicSettings';
 import { WeeklyRecapSetting } from '../../weekly-recap/WeeklyRecapSetting';
 import './options.css';
 
@@ -34,6 +35,7 @@ export function OptionsPage() {
       {settingsToEdit && (
         <BudgetSettingsForm settings={settingsToEdit} onSave={saveBudgetSettings} />
       )}
+      <TopicSettings showError={setError} />
       <AutopilotSettings showError={setError} />
       <ParkSettings showError={setError} />
       <WeeklyRecapSetting showError={setError} />

@@ -6,15 +6,26 @@ export const NUDGE = { overBudget: 'over-budget', duplicate: 'duplicate-tab' } a
 // Notifications can show on a lock screen, so they never name a page.
 
 /** Says the user is over budget, and offers to park the oldest tabs. */
-export async function showOverBudget({ over, parkIds }: ParkOffer): Promise<void> {
+export async function showOverBudget({ over, topicsOver, parkIds }: ParkOffer): Promise<void> {
   const count = parkIds.length;
   await show(NUDGE.overBudget, {
-    title: `${over} ${over === 1 ? 'tab' : 'tabs'} over your budget`,
-    message: `Park the ${count === 1 ? 'oldest tab' : `${count} oldest`}?`,
+    title: `${describeOver(over, topicsOver)} over your budget`,
+    message:
+      topicsOver > 0
+        ? `Park ${count === 1 ? '1 tab' : `${count} tabs`}, starting with the topics you used longest ago?`
+        : `Park the ${count === 1 ? 'oldest tab' : `${count} oldest`}?`,
     buttons: [{ title: `Park ${count}` }, { title: 'Not now' }],
     // Shown a few times a day at most, so it can wait for an answer.
     requireInteraction: true,
   });
+}
+
+function describeOver(tabs: number, topics: number): string {
+  const parts = [
+    ...(tabs > 0 ? [`${tabs} ${tabs === 1 ? 'tab' : 'tabs'}`] : []),
+    ...(topics > 0 ? [`${topics} ${topics === 1 ? 'topic' : 'topics'}`] : []),
+  ];
+  return parts.join(' and ');
 }
 
 /** Offers the tab that already has the page. */

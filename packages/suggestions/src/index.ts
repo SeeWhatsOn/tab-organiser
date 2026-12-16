@@ -17,3 +17,4 @@ export type { BudgetUse, TabBudget } from './tab-budget';
 export { parseSite } from './protected-sites';
 export { applySavedTopics, sortTopics } from './sort-topics';
 export type { SavedTopics, SortTopicsInput, TopicSort } from './sort-topics';
+export { pageKey } from './same-page';

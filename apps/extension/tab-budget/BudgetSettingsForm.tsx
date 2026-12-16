@@ -1,8 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { MAX_TABS, MIN_TABS, parseSiteLines, type BudgetSettings } from './budget-settings';
+import {
+  MAX_TABS,
+  MAX_TOPICS,
+  MIN_TABS,
+  MIN_TOPICS,
+  parseSiteLines,
+  type BudgetSettings,
+} from './budget-settings';
 import './tab-budget.css';
 
-/** Lets the user set the most tabs to keep open and the sites to leave alone. */
+/** Lets the user set the most tabs and topics to keep open, and the sites to leave alone. */
 export function BudgetSettingsForm({
   settings,
   onSave,
@@ -12,6 +19,7 @@ export function BudgetSettingsForm({
   onSave(settings: BudgetSettings): Promise<boolean>;
 }) {
   const [maxTabs, setMaxTabs] = useState(String(settings.maxTabs));
+  const [maxTopics, setMaxTopics] = useState(String(settings.maxTopics));
   const [siteText, setSiteText] = useState(settings.protectedSites.join('\n'));
   const [nudges, setNudges] = useState(settings.nudges);
   const [message, setMessage] = useState<string>();
@@ -24,7 +32,8 @@ export function BudgetSettingsForm({
       setMessage(`Not saved. These are not site addresses: ${unreadable.join(', ')}`);
       return;
     }
-    if (await onSave({ maxTabs: Number(maxTabs), protectedSites: sites, nudges })) {
+    const numbers = { maxTabs: Number(maxTabs), maxTopics: Number(maxTopics) };
+    if (await onSave({ ...numbers, protectedSites: sites, nudges })) {
       setSiteText(sites.join('\n'));
       setMessage('Saved.');
     }
@@ -44,6 +53,21 @@ export function BudgetSettingsForm({
           onChange={(event) => setMaxTabs(event.target.value)}
         />
       </label>
+      <label>
+        Most topics to keep open
+        <input
+          type="number"
+          required
+          min={MIN_TOPICS}
+          max={MAX_TOPICS}
+          value={maxTopics}
+          aria-describedby="max-topics-help"
+          onChange={(event) => setMaxTopics(event.target.value)}
+        />
+      </label>
+      <small id="max-topics-help">
+        Your named tab groups count as topics, and so do the topics the AI finds.
+      </small>
       <label>
         Protected sites, one per line
         <textarea

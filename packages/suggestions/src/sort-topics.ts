@@ -38,27 +38,34 @@ export type TopicSort = {
  */
 export async function sortTopics({ tabs, saved, ai }: SortTopicsInput): Promise<TopicSort> {
   const found = new Map<string, string | null>();
-  const known = () => applySavedTopics(tabs, new Map([...saved, ...found]));
-  let outcome: AiOutcome = { state: ai ? 'done' : 'off' };
-
-  const unsorted = ai ? findUnsorted(tabs, saved) : [];
-  try {
-    // One at a time, so each request can reuse the topics found by the last.
-    for (let start = 0; ai && start < unsorted.length; start += TABS_PER_REQUEST) {
-      const part = unsorted.slice(start, start + TABS_PER_REQUEST);
-      const openTopics = modelTopics(tabs, new Map([...saved, ...found]));
-      for (const [key, topic] of await askAbout(ai, part, openTopics)) found.set(key, topic);
-    }
-  } catch (e: unknown) {
-    outcome = { state: 'failed', message: messageOf(e) };
-  }
-
-  const sorted = known();
+  const outcome: AiOutcome = ai ? await findTopics(ai, tabs, saved, found) : { state: 'off' };
+  const sorted = applySavedTopics(tabs, new Map([...saved, ...found]));
   const groups = [...groupByTopic(sorted)].map(([name, topicTabs]) => ({
     name,
     tabIds: topicTabs.map(({ id }) => id),
   }));
   return { tabs: sorted, groups: keepGroupable(groups, tabs), found, ai: outcome };
+}
+
+/** Asks about the pages without a topic, and adds the answers to `found` as they come in. */
+async function findTopics(
+  ai: Ai,
+  tabs: TabSnapshot[],
+  saved: SavedTopics,
+  found: Map<string, string | null>,
+): Promise<AiOutcome> {
+  const unsorted = findUnsorted(tabs, saved);
+  try {
+    // One at a time, so each request can reuse the topics found by the last.
+    for (let start = 0; start < unsorted.length; start += TABS_PER_REQUEST) {
+      const part = unsorted.slice(start, start + TABS_PER_REQUEST);
+      const openTopics = modelTopics(tabs, new Map([...saved, ...found]));
+      for (const [key, topic] of await askAbout(ai, part, openTopics)) found.set(key, topic);
+    }
+    return { state: 'done' };
+  } catch (e: unknown) {
+    return { state: 'failed', message: messageOf(e) };
+  }
 }
 
 /** Gives each tab its saved topic, unless it already has one. Never asks a model. */
