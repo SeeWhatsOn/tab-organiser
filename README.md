@@ -121,6 +121,21 @@ Nudges are system notifications, so they work with the popup closed. They never 
 - While Autopilot is on, the over-budget nudge doesn't show, because Autopilot parks those tabs. It comes back while Autopilot is paused.
 - If nothing appears, allow notifications for Chrome in your computer's settings.
 
+### Weekly recap
+
+Once a week is over, the popup sums it up: "Last week: parked 12, restored 3, peak tabs 48." Peak tabs is the most you had open at once.
+
+| | How it works |
+|---|---|
+| **A week** | Monday to Sunday, in local time |
+| **When it shows** | From the next Monday, until you dismiss it or a newer week takes its place. If you don't open the popup for several weeks, you only see the latest finished one |
+| **Part of a week** | After installing, or turning it back on, it says which day counting began |
+| **Nothing to tell** | No recap shows if nothing was parked, restored or slept |
+| **What counts** | Tabs you park or restore yourself, and those Autopilot parks or you undo. A tab that stays open doesn't count as parked |
+| **What is kept** | Only the numbers, for this week and last week, on this computer. Never addresses or titles. Dismissing a recap deletes its numbers |
+
+It's on by default. Turn it off on the settings page (**Settings** in the popup), which also stops the counting and deletes the numbers. Slept tabs join the recap once sleeping is built ([#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29)).
+
 ## Status
 
 Early development. Work is tracked as GitHub issues.
@@ -140,7 +155,7 @@ Early development. Work is tracked as GitHub issues.
 | [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Built (check with real keys pending) |
-| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Nano and local servers built. Cloud not started |
+| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Built (run with real cloud keys pending) |
 | [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
@@ -150,7 +165,7 @@ Early development. Work is tracked as GitHub issues.
 | [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Not started |
 | [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Jev as an opt-in provider | Not started |
 | [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Not started |
-| [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Not started |
+| [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Built (manual Chrome check pending). The slept count needs #29 |
 
 - **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
 - **Tickets:** [#2 to #15](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
@@ -186,6 +201,9 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Show nudges as system notifications | They work with the popup closed and need no access to the pages you visit. The cost is the `notifications` permission |
 | 2026-12-16 | Treat a damaged protected-sites list as unreadable, not as empty | Reading it as empty would let tabs on those sites be closed or parked |
 | 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
+| 2026-12-16 | Number eval tabs 1, 2, 3 in the case files, but send the model long ids like Chrome's | Real tab ids have about 10 digits. On the same 5 cases, Gemini Nano averaged 79% with short ids and 60% with long ones. Scores from before this change can't be compared with later ones |
+| 2026-12-16 | The weekly recap covers the last full week, Monday to Sunday, and stays until dismissed | A week still in progress would show small numbers. The popup closes too easily for a message that shows only once |
+| 2026-12-16 | Note a tab's id before parking closes it, and let the service worker finish the count | Parking the tab in view closes the popup, which stops its code before it can count |
 
 ## Development
 
@@ -254,7 +272,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/autopilot` (the timer, pausing, what a run parks, the log and undo) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/autopilot` (the timer, pausing, what a run parks, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -264,15 +282,23 @@ Evals send made-up tab lists to a real model, through the same `suggestTabs` cal
 bun run eval                                                # Gemini Nano, in Chrome
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
+bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
+bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-Leave out `--model` to see what the server offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+
+**Cloud runs** use credit on your account and send the made-up tab lists to that provider. The script says which provider and model it's about to use. It takes your key only from the environment variable, never from the command line. To set it for this terminal without it showing or being saved in your shell history:
+
+```bash
+read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press Enter
+```
 
 **The score** is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. The command only fails if a case gets no usable answer.
 
 **To add a case:**
 
-1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public.
+1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before the model sees them.
 2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
 3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
 
@@ -330,6 +356,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/autopilot/` | Autopilot: the timer, pause, choosing what to park, the activity log and undo, with its popup panel and settings |
+| `apps/extension/weekly-recap/` | Weekly recap: counting parked, restored and slept tabs and the peak, with its popup panel and setting |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring |
 | `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic |
@@ -343,7 +370,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, when the over-budget nudge may show again, and Autopilot's state and activity log. Until you quit Chrome, also the last closed tabs and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, when the over-budget nudge may show again, Autopilot's state and activity log, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, and end a pause on time | Now |
