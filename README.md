@@ -109,7 +109,7 @@ Click **Snooze** on a tab in the popup. It shows on the parked list with the tim
 - It opens in the background, so it doesn't interrupt you. If the page is already open, no second copy opens.
 - If Chrome was closed or the computer asleep, it opens when you are back. If Chrome has no window open, it waits for one.
 - If it won't open, it stays on the list and is tried again every 5 minutes.
-- Pausing Autopilot or starting a focus doesn't stop it. Snoozing a tab again, or restoring or removing it, replaces or cancels the snooze.
+- Pausing Autopilot or starting a focus doesn't stop it. Snoozing a tab again, or restoring or removing it, replaces or cancels the snooze. Parking the page again keeps it.
 - Protected tabs can't be snoozed, because they can't be parked.
 
 ### Tab budget and protected sites
@@ -133,7 +133,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 | **What it sleeps** | Nothing, until you tick **Let Autopilot put idle tabs to sleep**. Then, after parking, the idle tabs that are left |
 | **What it leaves alone** | Protected tabs, the tab in view in each window, tabs used in the last 10 minutes, incognito tabs and pages that aren't on the web |
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
-| **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up |
+| **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up. It also waits while you focus |
 | **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |
 | **Undo** | The popup lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away. Sleeping has no undo button: click a tab to wake it. The next run still applies your budget, so pause Autopilot to keep extra tabs open |
 
@@ -166,7 +166,7 @@ Nudges are system notifications, so they work with the popup closed. They never 
 - **Park** picks the oldest tabs again when you click, and never parks more than the nudge said. Tabs in view stay open. If fewer are parked, a notification says so.
 - Tabs opened in Chrome's first minute are treated as restored, and don't cause nudges.
 - Incognito tabs count towards the budget, but are never offered for parking or switching.
-- While Autopilot is on, the over-budget nudge doesn't show, because Autopilot parks those tabs. It comes back while Autopilot is paused.
+- While Autopilot is on, the over-budget nudge doesn't show, because Autopilot parks those tabs. It comes back while Autopilot is paused. It doesn't show during a focus either.
 - If nothing appears, allow notifications for Chrome in your computer's settings.
 
 ### Weekly recap
