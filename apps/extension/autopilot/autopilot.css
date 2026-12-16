@@ -1,0 +1,27 @@
+.autopilot-actions,
+.autopilot-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.autopilot-actions button,
+.autopilot-log button {
+  padding: 0.4em 0.7em;
+}
+
+.autopilot-note {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.autopilot label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.autopilot-log ul {
+  padding-left: 1rem;
+  overflow-wrap: anywhere;
+}

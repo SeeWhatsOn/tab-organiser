@@ -4,6 +4,7 @@ import { ProviderForm } from '../../ai-provider/ProviderForm';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
+import { AutopilotSettings } from '../../autopilot/AutopilotSettings';
 import { ParkSettings } from '../../park-list/ParkSettings';
 import { BudgetSettingsForm } from '../../tab-budget/BudgetSettingsForm';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
@@ -32,6 +33,7 @@ export function OptionsPage() {
       {settingsToEdit && (
         <BudgetSettingsForm settings={settingsToEdit} onSave={saveBudgetSettings} />
       )}
+      <AutopilotSettings showError={setError} />
       <ParkSettings showError={setError} />
     </main>
   );
