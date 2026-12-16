@@ -23,6 +23,8 @@ export type ParkingApi = Omit<TabCloser, 'readTab'> & {
   readTab(id: number): Promise<OpenTab>;
   /** Copies pages to bookmarks, if the user has turned that on. */
   backUp(pages: { url: string; title: string }[]): Promise<void>;
+  /** Told which tabs are about to close, for counting them. The park goes on if it fails. */
+  noteClosing(tabIds: number[]): Promise<void>;
 };
 
 /** What happened to one tab. Only `parked` tabs closed. A `waiting` tab may still close. */
@@ -82,6 +84,7 @@ export async function parkTabs(
   const { entries, replaced } = await saveEntries(tabs, list, now);
   // Before closing, because closing the tab in view can close the popup running this code.
   const backUpError = await api.backUp(entries).then(() => undefined, errorMessage);
+  await api.noteClosing(tabs.map(({ id }) => id)).catch(() => undefined);
 
   const outcomes = await Promise.all(
     tabs.map(({ id, url }) => {

@@ -26,6 +26,7 @@ import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
 import { hoursToMs } from '../../tab-cleanup/age-threshold';
 import { AgeThresholdSetting } from '../../tab-cleanup/AgeThresholdSetting';
 import { useAgeThreshold } from '../../tab-cleanup/use-age-threshold';
+import { WeeklyRecapPanel } from '../../weekly-recap/WeeklyRecapPanel';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
@@ -113,6 +114,11 @@ function App() {
     noticeLine.current?.focus({ preventScroll: true });
   }
 
+  function recapDismissed(message: string) {
+    setNotice(message);
+    noticeLine.current?.focus({ preventScroll: true });
+  }
+
   function toggleSelected(tabId: number) {
     setSelectedIds((ids) =>
       ids.includes(tabId) ? ids.filter((id) => id !== tabId) : [...ids, tabId],
@@ -136,6 +142,8 @@ function App() {
 
       <button onClick={openSettings}>Settings</button>
       <AiSetupMessage setup={modelSetup} />
+
+      <WeeklyRecapPanel now={now} showError={setError} onDismissed={recapDismissed} />
 
       <AutopilotPanel
         onTabsChanged={loadTabs}

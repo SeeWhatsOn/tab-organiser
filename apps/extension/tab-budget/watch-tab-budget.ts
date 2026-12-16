@@ -2,7 +2,8 @@ import { checkTabs } from '@tab-organiser/suggestions';
 import { isActive } from '../autopilot/autopilot-state';
 import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-store';
 import { errorMessage } from '../read-later/error-message';
-import { parkOpenTabs } from '../park-list/park-open-tabs';
+import { countParkedTabs, parkOpenTabs } from '../park-list/park-open-tabs';
+import { countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { createBrowserStart } from './browser-start';
 import { createBudgetSettings } from './budget-settings';
 import { BUDGET_SETTINGS_KEY, chromeBudgetSettingsStore } from './chrome-budget-settings-store';
@@ -83,10 +84,13 @@ async function noteBrowserStart(): Promise<void> {
 }
 
 async function updateBadge(): Promise<void> {
+  const openTabs = await readOpenTabs();
+  await countQuietly(weeklyRecap.recordPeak(openTabs.length, Date.now()));
+  await countParkedTabs();
   // The count needs no protected sites, so it still shows when those are damaged.
   const { settings } = await budgetSettings.loadForEditing();
   const { tabs: use } = checkTabs({
-    tabs: await readOpenTabs(),
+    tabs: openTabs,
     now: Date.now(),
     budget: { maxTabs: settings.maxTabs },
   });

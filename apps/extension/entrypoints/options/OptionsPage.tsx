@@ -8,6 +8,7 @@ import { AutopilotSettings } from '../../autopilot/AutopilotSettings';
 import { ParkSettings } from '../../park-list/ParkSettings';
 import { BudgetSettingsForm } from '../../tab-budget/BudgetSettingsForm';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
+import { WeeklyRecapSetting } from '../../weekly-recap/WeeklyRecapSetting';
 import './options.css';
 
 /** The settings page: pick an AI provider, see whether it works, and set the tab budget. */
@@ -35,6 +36,7 @@ export function OptionsPage() {
       )}
       <AutopilotSettings showError={setError} />
       <ParkSettings showError={setError} />
+      <WeeklyRecapSetting showError={setError} />
     </main>
   );
 }

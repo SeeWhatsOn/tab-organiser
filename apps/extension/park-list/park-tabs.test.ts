@@ -47,6 +47,7 @@ function setUp(tabs: Record<number, OpenTab>, stored?: unknown) {
     backUp: async (pages) => {
       backedUp.push(...pages.map(({ url }) => url));
     },
+    noteClosing: async () => undefined,
   };
   return {
     api,
@@ -67,6 +68,25 @@ const asksToLeave = async () => 'waiting' as const;
 const none = { parked: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
 
 describe('parkTabs', () => {
+  it('notes only the tabs it is about to close, while they are still open', async () => {
+    const { api, list, open, openIds } = setUp({ 1: tab(1), 2: tab(2, { pinned: true }) });
+    const noted: unknown[] = [];
+    api.noteClosing = async (tabIds) => {
+      noted.push({ tabIds, openIds: openIds() });
+    };
+    await parkTabs([1, 2], list, api, { now: NOW });
+    expect(noted).toEqual([{ tabIds: [1], openIds: [1, 2] }]);
+    expect([...open.keys()]).toEqual([2]);
+  });
+
+  it('still parks when the note fails', async () => {
+    const { api, list, openIds } = setUp({ 1: tab(1) });
+    api.noteClosing = failsWith('Storage is full');
+    const { counts } = await parkTabs([1], list, api, { now: NOW });
+    expect(counts).toEqual({ ...none, parked: 1 });
+    expect(openIds()).toEqual([]);
+  });
+
   it('saves a selection, then closes it', async () => {
     const { api, list, openIds } = setUp({ 1: tab(1), 2: tab(2), 3: tab(3) });
     const result = await parkTabs([1, 2], list, api, { now: NOW });

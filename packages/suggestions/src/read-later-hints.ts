@@ -1,5 +1,6 @@
 import { pickKeeper } from './duplicate-tabs';
-import { asId, isFilledText, isRecord, readReplyList } from './model-reply';
+import { isFilledText, isRecord, readReplyList } from './model-reply';
+import type { NumberedTabs } from './numbered-tabs';
 import { identifyPage } from './same-page';
 import type { TabSnapshot } from './tab-snapshot';
 
@@ -30,7 +31,7 @@ export function findReadable(tabs: TabSnapshot[], protectedIds: Set<number>): Ta
 }
 
 /** Asks which tabs are something to read, rather than a tool or a home page. */
-export function buildReadLaterPrompt(tabs: TabSnapshot[]): string {
+export function buildReadLaterPrompt(tabs: NumberedTabs): string {
   return [
     'Pick the browser tabs that are worth saving to read later. Reply with JSON only.',
     `Shape: ${SCHEMA}`,
@@ -38,19 +39,19 @@ export function buildReadLaterPrompt(tabs: TabSnapshot[]): string {
     'Leave out home pages, inboxes, search results, shops, dashboards, apps, code and videos.',
     'Use only the tab ids listed below. In the reason, say in a few words what the page is.',
     '',
-    'id\ttitle\turl',
-    ...tabs.map((tab) => `${tab.id}\t${tab.title}\t${tab.url}`),
+    tabs.table,
   ].join('\n');
 }
 
 /** Reads the model's picks, leaving out unknown tabs, repeats and picks without a reason. */
-export function parseReadLaterHints(text: string, tabs: TabSnapshot[]): ReadLaterHint[] {
-  const unused = new Map(tabs.map((tab) => [tab.id, tab]));
+export function parseReadLaterHints(text: string, tabs: NumberedTabs): ReadLaterHint[] {
+  const used = new Set<TabSnapshot>();
   return readReplyList(text, 'readLater').flatMap((value) => {
     if (!isRecord(value) || !isFilledText(value.reason)) return [];
-    const tab = unused.get(asId(value.tabId) ?? -1);
-    if (!tab) return [];
-    unused.delete(tab.id);
-    return [{ tabId: tab.id, title: tab.title, url: tab.url, reason: value.reason }];
+    const tab = tabs.find(value.tabId);
+    if (!tab || used.has(tab)) return [];
+    used.add(tab);
+    const reason = tabs.withoutNumbers(value.reason);
+    return [{ tabId: tab.id, title: tab.title, url: tab.url, reason }];
   });
 }
