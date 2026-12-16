@@ -1,4 +1,6 @@
 import { checkTabs } from '@tab-organiser/suggestions';
+import { isActive } from '../autopilot/autopilot-state';
+import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-store';
 import { errorMessage } from '../read-later/error-message';
 import { parkOpenTabs } from '../park-list/park-open-tabs';
 import { createBrowserStart } from './browser-start';
@@ -8,9 +10,9 @@ import { chromeSavedValue } from './chrome-saved-value';
 import { drawBadge } from './draw-badge';
 import { createDuplicateCatch } from './duplicate-catch';
 import { NUDGE, showDuplicate, showOverBudget, showParkResult } from './nudge-notifications';
-import type { OpenTab } from './open-tab';
 import { createOverBudgetNudge } from './over-budget-nudge';
 import { describeShortfall } from './park-shortfall';
+import { readOpenTabs } from './read-open-tabs';
 
 /** Waits for a burst to finish, such as a folder of bookmarks opening, so it counts every tab. */
 const BADGE_PAUSE_MS = 100;
@@ -40,7 +42,7 @@ export function watchTabBudget(): void {
   refreshBadge();
 
   browser.storage.local.onChanged.addListener((changes) => {
-    if (BUDGET_SETTINGS_KEY in changes) refreshBadge();
+    if (BUDGET_SETTINGS_KEY in changes || AUTOPILOT_KEY in changes) refreshBadge();
   });
 
   browser.tabs.onCreated.addListener((tab) => {
@@ -88,12 +90,16 @@ async function updateBadge(): Promise<void> {
     now: Date.now(),
     budget: { maxTabs: settings.maxTabs },
   });
-  await drawBadge(use);
-  if (use.over === 0 || !settings.nudges) await browser.notifications.clear(NUDGE.overBudget);
+  const autopilot = await autopilotState.load();
+  await drawBadge(use, autopilot, Date.now());
+  const isOfferOver = use.over === 0 || !settings.nudges || isActive(autopilot, Date.now());
+  if (isOfferOver) await browser.notifications.clear(NUDGE.overBudget);
   if (!settings.nudges) await browser.notifications.clear(NUDGE.duplicate);
 }
 
 async function offerToPark(): Promise<void> {
+  // Autopilot parks them itself. While it's off or paused, the user is asked as usual.
+  if (isActive(await autopilotState.load(), Date.now())) return;
   const offer = await overBudget.offer(
     await readOpenTabs(),
     await budgetSettings.load(),
@@ -141,16 +147,6 @@ async function switchToOpenTab(): Promise<void> {
   if (!tab) return;
   await browser.tabs.update(tab.id, { active: true });
   if (tab.windowId !== undefined) await browser.windows.update(tab.windowId, { focused: true });
-}
-
-async function readOpenTabs(): Promise<OpenTab[]> {
-  const tabs = await browser.tabs.query({});
-  return tabs.flatMap((tab) => {
-    if (tab.id === undefined) return [];
-    const { id, url = '', title = '', lastAccessed, pinned, audible = false, windowId } = tab;
-    const { active, incognito } = tab;
-    return { id, url, title, lastAccessed, pinned, audible, windowId, active, incognito };
-  });
 }
 
 let lastTask: Promise<void> = Promise.resolve();

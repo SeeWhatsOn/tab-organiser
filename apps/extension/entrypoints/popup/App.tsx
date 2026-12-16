@@ -8,6 +8,7 @@ import {
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
+import { AutopilotPanel } from '../../autopilot/AutopilotPanel';
 import { canPark, ParkButton, ParkManyBar } from '../../park-list/ParkControls';
 import { ParkListPanel } from '../../park-list/ParkListPanel';
 import { useParkList } from '../../park-list/use-park-list';
@@ -128,6 +129,13 @@ function App() {
 
       <button onClick={openSettings}>Settings</button>
       <AiSetupMessage setup={modelSetup} />
+
+      <AutopilotPanel
+        onTabsChanged={loadTabs}
+        onOpenSettings={openSettings}
+        showError={setError}
+        showNotice={setNotice}
+      />
 
       <TabGroupsPanel
         ai={ai}

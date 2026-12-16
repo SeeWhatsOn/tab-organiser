@@ -1,0 +1,25 @@
+import type { ParkedTab } from '../park-list/park-list';
+import type { RestoreCounts } from '../park-list/restore-tabs';
+import type { LoggedRun } from './activity-log';
+
+/** How an undo went. `gone` tabs were already restored, removed or expired, or never closed. */
+export type UndoCounts = RestoreCounts & { gone: number };
+
+/** The pages of a run that undo would bring back: those still parked since that run. */
+export function whatIsLeft({ at, pages }: LoggedRun, parkedTabs: readonly ParkedTab[]): string[] {
+  // A page parked again since then belongs to that later park, so it stays.
+  const parkedThen = new Set(
+    parkedTabs.filter(({ parkedAt }) => parkedAt === at).map(({ url }) => url),
+  );
+  return pages.map(({ url }) => url).filter((url) => parkedThen.has(url));
+}
+
+/** Undoes one run, by restoring the tabs from it that are still parked. */
+export async function undoRun(
+  run: LoggedRun,
+  readParkedTabs: () => Promise<ParkedTab[]>,
+  restore: (urls: string[]) => Promise<RestoreCounts>,
+): Promise<UndoCounts> {
+  const urls = whatIsLeft(run, await readParkedTabs());
+  return { ...(await restore(urls)), gone: run.pages.length - urls.length };
+}
