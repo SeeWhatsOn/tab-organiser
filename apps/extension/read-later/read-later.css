@@ -24,7 +24,8 @@
   white-space: nowrap;
 }
 
-.read-later-url {
+.read-later-url,
+.read-later-reason {
   font-size: 0.8rem;
   opacity: 0.7;
 }

@@ -1,0 +1,42 @@
+.merge-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.merge {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.merge h3,
+.merge-reason,
+.merge dl,
+.merge dd {
+  margin: 0;
+}
+
+.merge h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.merge-reason {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.merge dl {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.merge dt {
+  font-weight: bold;
+}
+
+/* Shown in full, because the end of the address is what differs. */
+.merge dd {
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}

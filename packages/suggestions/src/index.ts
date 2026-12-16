@@ -1,7 +1,10 @@
 export { suggestTabs } from './suggest-tabs';
-export type { AiOutcome, SuggestTabsInput, TabSuggestions } from './suggest-tabs';
+export type { AiKind, AiOutcome, SuggestTabsInput, TabSuggestions } from './suggest-tabs';
 export type { CloseSuggestion } from './close-suggestions';
 export type { GroupSuggestion } from './group-suggestions';
+export { recheckMerge } from './merge-suggestions';
+export type { MergeSuggestion, MergeTab } from './merge-suggestions';
+export type { ReadLaterHint } from './read-later-hints';
 export { keepGroupable } from './groupable-tabs';
 export type { TabSnapshot } from './tab-snapshot';
 export { formatTabAge } from './tab-age';

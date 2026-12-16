@@ -32,6 +32,7 @@ async function runWithReplies(...replies: string[]) {
   const result = await suggestTabs({
     tabs,
     now: NOW,
+    aiKinds: ['groups'],
     ai: async (prompt) => {
       prompts.push(prompt);
       return replies[prompts.length - 1] ?? '';
@@ -84,9 +85,16 @@ describe('suggestTabs: groups from the AI', () => {
     const result = await suggestTabs({
       tabs: tabs.slice(0, 1),
       now: NOW,
+      aiKinds: ['groups'],
       ai: () => Promise.reject(new Error('should not be called')),
     });
-    expect(result).toEqual({ close: [], groups: [], ai: { state: 'done' } });
+    expect(result).toEqual({
+      close: [],
+      groups: [],
+      merges: [],
+      readLater: [],
+      ai: { state: 'done' },
+    });
   });
 });
 
@@ -124,6 +132,7 @@ describe('suggestTabs: when the AI goes wrong', () => {
     const result = await suggestTabs({
       tabs,
       now: NOW,
+      aiKinds: ['groups'],
       ai: () => {
         calls += 1;
         return Promise.reject(new Error('Server stopped'));
@@ -132,6 +141,8 @@ describe('suggestTabs: when the AI goes wrong', () => {
     expect(result).toEqual({
       close: [expect.objectContaining({ tabId: 3 })],
       groups: [],
+      merges: [],
+      readLater: [],
       ai: { state: 'failed', message: 'Server stopped' },
     });
     expect(calls).toBe(1);
@@ -143,8 +154,14 @@ async function groupAll(...open: TabSnapshot[]) {
   const reply = {
     groups: [{ name: 'Work', tabIds: open.map(({ id }) => id), reason: 'Same job' }],
   };
-  return (await suggestTabs({ tabs: open, now: NOW, ai: async () => JSON.stringify(reply) }))
-    .groups;
+  return (
+    await suggestTabs({
+      tabs: open,
+      now: NOW,
+      aiKinds: ['groups'],
+      ai: async () => JSON.stringify(reply),
+    })
+  ).groups;
 }
 
 describe('suggestTabs: groups that are safe to create', () => {
@@ -179,6 +196,7 @@ describe('suggestTabs: groups that are safe to create', () => {
     await suggestTabs({
       tabs: [tab(1, 'A'), tab(2, 'B'), { ...tab(3, 'My grouped tab'), isGrouped: true }],
       now: NOW,
+      aiKinds: ['groups'],
       ai: async (prompt) => {
         prompts.push(prompt);
         return GOOD_REPLY;
