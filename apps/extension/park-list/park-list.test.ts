@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest';
+import { createParkList, type ParkListStore } from './park-list';
+import { groupParkedTabs } from './group-parked-tabs';
+
+// Local time, because days are shown in the user's time zone.
+const NOW = new Date(2026, 9, 6, 12).getTime();
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+
+const article = { url: 'https://example.com/article', title: 'Article', parkedAt: NOW };
+const video = { url: 'https://example.com/video', title: 'Video', parkedAt: NOW };
+
+/** Acts like chrome.storage: copies values, and one lock covers every list on the store. */
+function fakeStore(initial?: unknown) {
+  let value = initial;
+  let last: Promise<unknown> = Promise.resolve();
+  const store: ParkListStore = {
+    get: async () => value,
+    set: async (next) => {
+      value = JSON.parse(JSON.stringify(next));
+    },
+    inTurn: (change) => {
+      const result = last.then(change);
+      last = result.catch(() => undefined);
+      return result;
+    },
+  };
+  return store;
+}
+
+describe('createParkList', () => {
+  it('starts empty when nothing is stored', async () => {
+    expect(await createParkList(fakeStore()).list([])).toEqual([]);
+  });
+
+  it.each([null, 'text', 42, { items: [] }])('treats stored %j as empty', async (stored) => {
+    expect(await createParkList(fakeStore(stored)).list([])).toEqual([]);
+  });
+
+  it('drops damaged and repeated tabs and keeps the rest', async () => {
+    const stored = [
+      null,
+      { url: 'not a url', title: 'Bad', parkedAt: NOW },
+      { url: video.url, title: 'No date' },
+      { ...article, topic: 'Work', starred: true, extra: 1 },
+      { ...article, title: 'Repeat' },
+      { ...video, topic: 7, starred: 'yes', closingTabIds: 'x' },
+    ];
+    expect(await createParkList(fakeStore(stored)).list([])).toEqual([
+      { ...article, topic: 'Work', starred: true },
+      video,
+    ]);
+  });
+
+  it('removes one tab and leaves the rest', async () => {
+    const list = createParkList(fakeStore([article, video]));
+    await list.remove(article.url);
+    expect(await list.list([])).toEqual([video]);
+  });
+
+  it('stars a tab, and takes the star off again', async () => {
+    const list = createParkList(fakeStore([article, video]));
+    await list.setStarred(video.url, true);
+    expect(await list.list([])).toEqual([article, { ...video, starred: true }]);
+    await list.setStarred(video.url, false);
+    expect(await list.list([])).toEqual([article, video]);
+  });
+
+  it('keeps changes made at once by the popup and the background worker', async () => {
+    const store = fakeStore([article, video]);
+    await Promise.all([
+      createParkList(store).setStarred(article.url, true),
+      createParkList(store).remove(video.url),
+    ]);
+    expect(await createParkList(store).list([])).toEqual([{ ...article, starred: true }]);
+  });
+
+  it('reports a failed write and still accepts later changes', async () => {
+    const store = fakeStore([article, video]);
+    let failNext = true;
+    const list = createParkList({
+      ...store,
+      set: async (tabs) => {
+        if (failNext) {
+          failNext = false;
+          throw new Error('quota exceeded');
+        }
+        await store.set(tabs);
+      },
+    });
+    await expect(list.remove(article.url)).rejects.toThrow('quota exceeded');
+    await list.remove(video.url);
+    expect(await list.list([])).toEqual([article]);
+  });
+
+  it('leaves out a tab that is still open because closing it never finished', async () => {
+    const list = createParkList(fakeStore([{ ...article, closingTabIds: [5] }, video]));
+    expect(await list.list([{ id: 5, url: article.url }])).toEqual([video]);
+    // Closed since, or the id now belongs to another page after a restart.
+    expect(await list.list([])).toHaveLength(2);
+    expect(await list.list([{ id: 5, url: video.url }])).toHaveLength(2);
+  });
+});
+
+describe('expiry', () => {
+  it('deletes tabs once they have been parked for the chosen days, and says which', async () => {
+    const justInTime = { ...video, parkedAt: NOW - 30 * DAY + 1 };
+    const expired = { ...article, parkedAt: NOW - 30 * DAY };
+    const list = createParkList(fakeStore([justInTime, expired]));
+    expect(await list.removeExpired(NOW, 30)).toEqual([expired]);
+    expect(await list.list([])).toEqual([justInTime]);
+  });
+
+  it('never deletes a starred tab', async () => {
+    const old = { ...article, parkedAt: NOW - 400 * DAY, starred: true };
+    const list = createParkList(fakeStore([old]));
+    expect(await list.removeExpired(NOW, 30)).toEqual([]);
+    expect(await list.list([])).toEqual([old]);
+  });
+
+  it('counts what a shorter time would delete, without deleting it', async () => {
+    const list = createParkList(fakeStore([video, { ...article, parkedAt: NOW - 8 * DAY }]));
+    expect(await list.countExpired(NOW, 7)).toBe(1);
+    expect(await list.list([])).toHaveLength(2);
+  });
+});
+
+describe('groupParkedTabs', () => {
+  const tabs = [
+    { ...article, topic: 'Work', parkedAt: NOW - DAY },
+    { ...video, parkedAt: NOW - HOUR },
+    { url: 'https://docs.test/plan', title: 'Plan', topic: 'Work', parkedAt: NOW },
+    { url: 'https://docs.test/old', title: 'Old', topic: 'Work', parkedAt: NOW - DAY - HOUR },
+  ];
+
+  async function grouped(search: string) {
+    const parked = await createParkList(fakeStore(tabs)).list([]);
+    return groupParkedTabs(parked, search).map(({ topic, days }) => ({
+      topic,
+      days: days.map((day) => [
+        new Date(day.startsAt).getDate(),
+        day.tabs.map(({ title }) => title),
+      ]),
+    }));
+  }
+
+  it('groups by topic, then by day, newest first, with no topic last', async () => {
+    expect(await grouped('')).toEqual([
+      {
+        topic: 'Work',
+        days: [
+          [6, ['Plan']],
+          [5, ['Article', 'Old']],
+        ],
+      },
+      { topic: undefined, days: [[6, ['Video']]] },
+    ]);
+  });
+
+  it.each([
+    ['a title in any case', 'VIDEO', ['Video']],
+    ['part of an address', 'docs.test', ['Plan', 'Old']],
+    ['a topic', 'work', ['Plan', 'Article', 'Old']],
+    ['words in any order, across fields', 'plan  work', ['Plan']],
+    ['nothing', 'missing', []],
+  ])('finds tabs by %s', async (_name, search, titles) => {
+    const parked = await createParkList(fakeStore(tabs)).list([]);
+    const found = groupParkedTabs(parked, search).flatMap(({ days }) =>
+      days.flatMap((day) => day.tabs.map(({ title }) => title)),
+    );
+    expect(found).toEqual(titles);
+  });
+});

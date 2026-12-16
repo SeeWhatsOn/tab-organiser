@@ -1,0 +1,167 @@
+import { errorMessage } from '../read-later/error-message';
+import {
+  closeUnlessProtected,
+  isProtected,
+  loadProtectedSites,
+  type CloseOutcome,
+  type LiveTab,
+  type TabCloser,
+} from '../tab-cleanup/last-close';
+import type { ParkedTab, ParkList } from './park-list';
+
+/** An open tab, as it is right now. */
+export type OpenTab = LiveTab & {
+  title: string;
+  /** Whether it is the tab in view in its window. */
+  active: boolean;
+  incognito: boolean;
+  topic?: string;
+};
+
+/** The Chrome and settings calls that parking needs, so tests can pass a fake. */
+export type ParkingApi = Omit<TabCloser, 'readTab'> & {
+  readTab(id: number): Promise<OpenTab>;
+  /** Copies pages to bookmarks, if the user has turned that on. */
+  backUp(pages: { url: string; title: string }[]): Promise<void>;
+};
+
+/** What happened to one tab. Only `parked` tabs closed. A `waiting` tab may still close. */
+export type ParkOutcome = Exclude<CloseOutcome, 'closed'> | 'parked' | 'unsupported';
+
+/** What a park did. */
+export type ParkResult = {
+  /** How many tabs ended each way. */
+  counts: Record<ParkOutcome, number>;
+  /** The pages that were parked. Restore these to undo the park. */
+  parkedUrls: string[];
+  /** Why the pages could not be copied to bookmarks. They are still parked. */
+  backUpError?: string;
+};
+
+export type ParkOptions = {
+  now: number;
+  /** Treats the tab in view in each window as protected. Use it when nobody clicked. */
+  keepActive?: boolean;
+};
+
+type TabToPark = { id: number; url: string; title: string; topic?: string };
+
+/**
+ * Saves tabs to the park list, then closes them. Each tab is checked again right before it closes.
+ * Tabs that stay open don't stay on the list. Throws, with nothing closed, if saving fails or the
+ * protected sites can't be read. Doesn't change what **Undo close** brings back.
+ */
+export async function parkTabs(
+  tabIds: readonly number[],
+  list: ParkList,
+  api: ParkingApi,
+  { now, keepActive = false }: ParkOptions,
+): Promise<ParkResult> {
+  const counts = { parked: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
+  const protectedSites = await loadProtectedSites(api);
+
+  async function readTab(id: number): Promise<OpenTab> {
+    const tab = await api.readTab(id);
+    return keepActive && tab.active ? { ...tab, pinned: true } : tab;
+  }
+
+  const tabs: TabToPark[] = [];
+  const found = await Promise.all(
+    [...new Set(tabIds)].map(async (id) => ({ id, tab: await readTab(id).catch(() => undefined) })),
+  );
+  for (const { id, tab } of found) {
+    if (!tab) counts.failed += 1;
+    else if (isProtected(tab, protectedSites)) counts.protected += 1;
+    else if (!canReopen(tab)) counts.unsupported += 1;
+    else tabs.push({ id, url: pageOf(tab), title: tab.title, topic: tab.topic });
+  }
+  if (tabs.length === 0) return { counts, parkedUrls: [] };
+
+  const { entries, replaced } = await saveEntries(tabs, list, now);
+  // Before closing, because closing the tab in view can close the popup running this code.
+  const backUpError = await api.backUp(entries).then(() => undefined, errorMessage);
+
+  const outcomes = await Promise.all(
+    tabs.map(({ id, url }) => {
+      const closer: TabCloser = {
+        ...api,
+        async readTab() {
+          const tab = await readTab(id);
+          if (pageOf(tab) !== url) throw new Error('The tab has moved to another page.');
+          return tab;
+        },
+      };
+      return closeUnlessProtected(id, closer, protectedSites).catch((): CloseOutcome => 'failed');
+    }),
+  );
+  for (const outcome of outcomes) counts[outcome === 'closed' ? 'parked' : outcome] += 1;
+
+  const urlsThat = (outcome: CloseOutcome) =>
+    new Set(tabs.filter((_, index) => outcomes[index] === outcome).map(({ url }) => url));
+  const closed = urlsThat('closed');
+  const waiting = urlsThat('waiting');
+
+  // If this fails, `closingTabIds` still keeps tabs that stayed open off the list.
+  await list
+    .change((current) =>
+      current.flatMap((entry) => {
+        const wasSavedHere = entries.some(
+          ({ url, parkedAt }) => url === entry.url && parkedAt === entry.parkedAt,
+        );
+        if (!wasSavedHere || !entry.closingTabIds) return entry;
+        if (closed.has(entry.url)) return withoutClosing(entry);
+        if (waiting.has(entry.url)) return entry;
+        return replaced.find(({ url }) => url === entry.url) ?? [];
+      }),
+    )
+    .catch(() => undefined);
+
+  return { counts, parkedUrls: [...closed], ...(backUpError !== undefined && { backUpError }) };
+}
+
+/** Puts the tabs at the top of the list. `replaced` holds any earlier entries for the same pages. */
+async function saveEntries(
+  tabs: TabToPark[],
+  list: ParkList,
+  now: number,
+): Promise<{ entries: ParkedTab[]; replaced: ParkedTab[] }> {
+  let entries: ParkedTab[] = [];
+  let replaced: ParkedTab[] = [];
+  await list.change((current) => {
+    const byUrl = new Map<string, ParkedTab>();
+    for (const { id, url, title, topic } of tabs) {
+      const earlier = byUrl.get(url) ?? current.find((entry) => entry.url === url);
+      const newTopic = topic ?? earlier?.topic;
+      byUrl.set(url, {
+        url,
+        title,
+        parkedAt: now,
+        ...(newTopic && { topic: newTopic }),
+        ...(earlier?.starred && { starred: true }),
+        closingTabIds: [...(byUrl.get(url)?.closingTabIds ?? []), id],
+      });
+    }
+    entries = [...byUrl.values()];
+    replaced = current.filter((entry) => byUrl.has(entry.url));
+    return [...entries, ...current.filter((entry) => !byUrl.has(entry.url))];
+  });
+  return { entries, replaced };
+}
+
+/**
+ * Whether the tab can be saved and opened again later. Chrome limits which other addresses an
+ * extension can open, and saving an incognito tab would leave a trace of it.
+ */
+export function canReopen(tab: Pick<OpenTab, 'url' | 'pendingUrl' | 'incognito'>): boolean {
+  return !tab.incognito && /^https?:/.test(pageOf(tab));
+}
+
+/** The page the tab is on, or the one it is loading. */
+function pageOf({ url, pendingUrl }: Pick<OpenTab, 'url' | 'pendingUrl'>): string {
+  return pendingUrl || url;
+}
+
+function withoutClosing(entry: ParkedTab): ParkedTab {
+  const { closingTabIds: _, ...rest } = entry;
+  return rest;
+}

@@ -14,7 +14,7 @@ export type BookmarksApi = {
 
 /** Saves items into the "Read later" folder, creating it if missing and skipping URLs in it. */
 export async function saveToBookmarks(
-  items: readonly ReadLaterItem[],
+  items: readonly Pick<ReadLaterItem, 'title' | 'url'>[],
   bookmarks: BookmarksApi,
 ): Promise<{ added: number; skipped: number }> {
   const folder = await findOrCreateFolder(bookmarks);

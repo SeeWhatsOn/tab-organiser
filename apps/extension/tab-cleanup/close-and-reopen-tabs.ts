@@ -15,7 +15,8 @@ const CLOSE_WAIT_MS = 2000;
 const lastClose = createLastClose(chromeLastCloseStore);
 const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 
-const chromeTabCloser: TabCloser = {
+/** Closes tabs through Chrome. Parking uses it too, so both check tabs the same way. */
+export const chromeTabCloser: TabCloser = {
   loadProtectedSites: async () => (await budgetSettings.load()).protectedSites,
   async readTab(id) {
     const { url = '', pendingUrl, pinned, audible = false } = await browser.tabs.get(id);
