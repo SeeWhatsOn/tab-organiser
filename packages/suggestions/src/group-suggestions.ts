@@ -4,7 +4,8 @@ import type { NumberedTabs } from './numbered-tabs';
 export interface GroupSuggestion {
   name: string;
   tabIds: number[];
-  reason: string;
+  /** Left out for groups made from topics. */
+  reason?: string;
   /** The window that all the tabs are in, if the snapshots said. */
   windowId?: number;
 }

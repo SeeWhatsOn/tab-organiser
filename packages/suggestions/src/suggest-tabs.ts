@@ -1,4 +1,5 @@
 import type { Ai } from '@tab-organiser/ai/ai-function';
+import { askTwice, messageOf } from './ask-twice';
 import { checkTabs } from './check-tabs';
 import { suggestClosing, type CloseSuggestion } from './close-suggestions';
 import { buildGroupPrompt, parseGroupSuggestions, type GroupSuggestion } from './group-suggestions';
@@ -115,19 +116,4 @@ async function askFor(
       return { readLater };
     }
   }
-}
-
-/** Sends a prompt, and sends it once more if the reply can't be read. A failed call isn't retried. */
-async function askTwice<T>(ai: Ai, prompt: string, parse: (reply: string) => T): Promise<T> {
-  const reply = await ai(prompt);
-  try {
-    return parse(reply);
-  } catch (e: unknown) {
-    // Models run at temperature 0, so the same prompt would usually get the same bad reply.
-    return parse(await ai(`${prompt}\n\nYour last reply could not be used. ${messageOf(e)}`));
-  }
-}
-
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }

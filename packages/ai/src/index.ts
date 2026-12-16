@@ -1,4 +1,4 @@
-export type { Ai } from './ai-function';
+export type { Ai, AiOptions, ReplySchema } from './ai-function';
 export { downloadModel, getModelStatus } from './check-model';
 export { cloudProviders } from './cloud-providers';
 export { createAi } from './create-ai';
