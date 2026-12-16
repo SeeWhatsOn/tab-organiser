@@ -12,6 +12,7 @@ import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
+import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import { hoursToMs } from '../../tab-cleanup/age-threshold';
 import { AgeThresholdSetting } from '../../tab-cleanup/AgeThresholdSetting';
 import { useAgeThreshold } from '../../tab-cleanup/use-age-threshold';
@@ -41,6 +42,7 @@ function App() {
   const readLater = useReadLater(setError);
   const { settings } = useProviderChoice(setError);
   const { staleAfterHours, saveStaleAfterHours } = useAgeThreshold(setError);
+  const { budgetSettings } = useBudgetSettings(setError);
   const modelSetup = useModelStatus(settings, setError);
 
   useEffect(() => {
@@ -51,14 +53,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    // Wait for the saved threshold, so the list doesn't flash suggestions made with the default.
-    if (staleAfterHours === undefined) return;
+    // Wait for the saved settings, so the list doesn't flash suggestions made with the defaults.
+    if (staleAfterHours === undefined || !budgetSettings) return;
     let isCurrent = true;
     // No `ai` yet, so nothing is sent to a model. The popup can't show groups until #8.
     suggestTabs({
       tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
       now,
       staleAfterMs: hoursToMs(staleAfterHours),
+      protectedSites: budgetSettings.protectedSites,
     })
       .then(({ close }) => {
         if (isCurrent) setSuggestions(close);
@@ -67,7 +70,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [tabs, now, staleAfterHours]);
+  }, [tabs, now, staleAfterHours, budgetSettings]);
 
   function closeTab(tabId: number) {
     browser.tabs

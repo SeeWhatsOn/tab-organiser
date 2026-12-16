@@ -32,8 +32,19 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 ### Safety rules
 
 - Nothing is closed, grouped or merged until you click. An opt-in Autopilot is planned ([#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28)). Closing a tab without parking it will still need a click.
-- Pinned tabs and tabs playing audio are never suggested for closing.
+- Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing.
 - The last close can be undone.
+
+### Tab budget and protected sites
+
+Set both on the settings page (**AI settings** in the popup). The rules are ready, but nothing shows or acts on the budget until [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26). Protected sites already work.
+
+| Rule | How it works |
+|---|---|
+| Budget | 30 tabs and 8 topics by default. Topics can't be changed yet and only count once tabs are sorted into them ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)) |
+| What counts | Every open tab, including protected ones |
+| Parked first | Just enough tabs to get back within budget, the longest unseen first. Over the topic budget, whole topics go, the longest unseen first |
+| Protected sites | `example.com` also covers `www.example.com` and `docs.example.com`. `docs.example.com` covers only itself and its own subdomains. Paths and ports are ignored |
 
 ## Status
 
@@ -56,7 +67,7 @@ Early development. Work is tracked as GitHub issues.
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
 | [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
 | [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
-| [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Not started |
+| [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Not started |
 | [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry | Not started |
 | [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Not started |
@@ -85,6 +96,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Keep the hand-written JSON parsing for now, with at most one retry. AI SDK structured output works on Nano and could replace most of it later | Tested on Gemini Nano with 4 made-up tab lists (3 to 41 tabs). `@browser-ai/core` passes the schema to Chrome: every reply had the right shape, 1.5 to 2.6 times faster. Plain prompts got the shape wrong once, at 41 tabs, and the retry fixed it. They also made a wrong group from 3 unrelated tabs, which the schema runs did not. A schema can't check that tab ids are real, and it still gave one-tab groups, so those checks stay. Local servers weren't tested, and their SDK provider has it off by default |
 | 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. Not built yet (#28) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
 | 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL. Not built yet (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
+| 2026-12-16 | One rules engine, `checkTabs`, decides what is stale, duplicate, protected or over budget. `suggestTabs` uses it too. Its lists of tabs to act on never include a protected tab | One set of rules, so parking, sleeping and closing can't disagree about what is safe |
 
 ## Development
 
@@ -144,7 +156,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks), `apps/extension/tab-cleanup` (the saved tab age setting) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks), `apps/extension/tab-cleanup` (the saved tab age setting), `apps/extension/tab-budget` (the saved budget and protected sites) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Git hooks
 
@@ -188,10 +200,11 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
 | `apps/extension/tab-cleanup/` | Closing old tabs: the tab age setting and where it is saved |
+| `apps/extension/tab-budget/` | Tab budget and protected sites: the settings form and where they are saved |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
-| `packages/suggestions/` | Pure logic behind `suggestTabs`: close rules, group prompts, reading replies, scoring |
+| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, group prompts, reading replies, scoring |
 | `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano and local servers |
 | `packages/evals/` | Bun script and JSON cases that call the on-device model |
 | `.githooks/` | Format on commit, lint and type check on push |
@@ -203,6 +216,6 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | #8 |
-| `storage` | Keep the read-later list, your AI provider choice and your tab age setting | Now |
+| `storage` | Keep the read-later list, your AI provider choice, your tab age setting, your tab budget and protected sites | Now |
 | `bookmarks` | Save the list to a "Read later" folder | Now |
 | Access to one server address (optional) | Send prompts to the server you pick. Access to other addresses is given up when you save | When you click **Connect** |

@@ -3,14 +3,14 @@ import { suggestClosing, type CloseSuggestion } from './close-suggestions';
 import { buildGroupPrompt, parseGroupSuggestions, type GroupSuggestion } from './group-suggestions';
 import type { TabSnapshot } from './tab-snapshot';
 
-const DEFAULT_STALE_AFTER_MS = 7 * 24 * 60 * 60_000;
-
 /** What `suggestTabs` needs. Without `ai`, only the rule-based suggestions are made. */
 export type SuggestTabsInput = {
   tabs: TabSnapshot[];
   now: number;
   /** How long a tab can go unused before it counts as stale. Seven days if left out. */
   staleAfterMs?: number;
+  /** Sites whose tabs are never suggested for closing, such as `example.com`. */
+  protectedSites?: string[];
   ai?: Ai;
 };
 
@@ -28,10 +28,11 @@ export type TabSuggestions = {
 export async function suggestTabs({
   tabs,
   now,
-  staleAfterMs = DEFAULT_STALE_AFTER_MS,
+  staleAfterMs,
+  protectedSites,
   ai,
 }: SuggestTabsInput): Promise<TabSuggestions> {
-  const close = suggestClosing(tabs, now, staleAfterMs);
+  const close = suggestClosing({ tabs, now, staleAfterMs, protectedSites });
   if (!ai) return { close, groups: [], ai: { state: 'off' } };
   try {
     return { close, groups: await askForGroups(ai, tabs), ai: { state: 'done' } };

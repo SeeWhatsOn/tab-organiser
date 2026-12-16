@@ -6,4 +6,6 @@ export interface TabSnapshot {
   lastAccessed?: number;
   pinned: boolean;
   audible: boolean;
+  /** What the tab is about, if it has been sorted into a topic. */
+  topic?: string;
 }
