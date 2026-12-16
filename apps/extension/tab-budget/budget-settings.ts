@@ -7,6 +7,8 @@ export const MAX_TABS = 1000;
 export type BudgetSettings = {
   maxTabs: number;
   protectedSites: string[];
+  /** Whether to mention being over budget and pages that are already open. */
+  nudges: boolean;
 };
 
 /** Where the settings are kept. Reads are `unknown` because stored data can be old or damaged. */
@@ -65,9 +67,9 @@ export function parseSiteLines(text: string): { sites: string[]; unreadable: str
 // reading them as "none" would leave those tabs unprotected.
 function parseSettings(stored: unknown): EditableBudgetSettings {
   if (stored === undefined) {
-    return { settings: { maxTabs: DEFAULT_BUDGET.maxTabs, protectedSites: [] } };
+    return { settings: { maxTabs: DEFAULT_BUDGET.maxTabs, protectedSites: [], nudges: true } };
   }
-  const { maxTabs, protectedSites }: Record<string, unknown> =
+  const { maxTabs, protectedSites, nudges }: Record<string, unknown> =
     typeof stored === 'object' && stored !== null ? { ...stored } : {};
   const entries: unknown[] = Array.isArray(protectedSites) ? protectedSites : [];
   const sites = entries.filter(isSite);
@@ -76,6 +78,7 @@ function parseSettings(stored: unknown): EditableBudgetSettings {
     settings: {
       maxTabs: isTabMaximum(maxTabs) ? maxTabs : DEFAULT_BUDGET.maxTabs,
       protectedSites: sites,
+      nudges: nudges !== false,
     },
     ...(isDamaged && { problem: DAMAGED_SITES }),
   };
