@@ -120,7 +120,10 @@ export function createLastClose(store: LastCloseStore): LastClose {
   };
 }
 
-async function loadProtectedSites(closer: TabCloser): Promise<string[]> {
+/** Reads the protected sites, or throws an error that says nothing was closed. */
+export async function loadProtectedSites(
+  closer: Pick<TabCloser, 'loadProtectedSites'>,
+): Promise<string[]> {
   try {
     return await closer.loadProtectedSites();
   } catch (e: unknown) {
@@ -131,21 +134,30 @@ async function loadProtectedSites(closer: TabCloser): Promise<string[]> {
   }
 }
 
-async function closeUnlessProtected(
+/** Checks a tab as it is right now, and closes it unless it is protected. */
+export async function closeUnlessProtected(
   id: number,
   closer: TabCloser,
   protectedSites: string[],
 ): Promise<CloseOutcome> {
   // Read right before closing, as the tab may have changed since it was suggested.
-  const { url, pendingUrl, pinned, audible } = await closer.readTab(id);
+  const tab = await closer.readTab(id);
+  return isProtected(tab, protectedSites) ? 'protected' : closer.removeTab(id);
+}
+
+/** Whether the rules protect a tab from being parked or closed. */
+export function isProtected(
+  { url, pendingUrl, pinned, audible }: LiveTab,
+  protectedSites: string[],
+): boolean {
   // A tab that is loading counts as being on both pages.
   const pages = pendingUrl ? [url, pendingUrl] : [url];
   const { protectedIds } = checkTabs({
-    tabs: pages.map((page) => ({ id, url: page, title: '', pinned, audible })),
+    tabs: pages.map((page, id) => ({ id, url: page, title: '', pinned, audible })),
     now: 0,
     protectedSites,
   });
-  return protectedIds.length > 0 ? 'protected' : closer.removeTab(id);
+  return protectedIds.length > 0;
 }
 
 function parseTabs(stored: unknown): ClosedTab[] {

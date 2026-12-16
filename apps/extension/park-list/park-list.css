@@ -1,0 +1,68 @@
+.park-actions,
+.park-topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.park-topic h3 {
+  flex: 1;
+  margin: 0;
+}
+
+.park-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.park-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.park-actions button,
+.park-topic button,
+.park-list button,
+.park-row button {
+  padding: 0.4em 0.7em;
+}
+
+.park-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.park-text div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.park-detail,
+.park-note {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.park-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5em;
+  font: inherit;
+}
+
+.park-settings label,
+.park-settings small {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.park-settings small {
+  opacity: 0.7;
+}

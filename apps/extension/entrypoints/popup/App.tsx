@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   formatTabAge,
   suggestTabs,
@@ -8,6 +8,9 @@ import {
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
+import { canPark, ParkButton, ParkManyBar } from '../../park-list/ParkControls';
+import { ParkListPanel } from '../../park-list/ParkListPanel';
+import { useParkList } from '../../park-list/use-park-list';
 import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
@@ -48,8 +51,11 @@ function App() {
   const [tabs, setTabs] = useState<Browser.tabs.Tab[]>([]);
   const [suggestions, setSuggestions] = useState<CloseSuggestion[]>([]);
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState('');
+  const noticeLine = useRef<HTMLParagraphElement>(null);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [now] = useState(() => Date.now());
-  const readLater = useReadLater(setError);
+  const readLater = useReadLater(setError, setNotice);
   const { settings } = useProviderChoice(setError);
   const { staleAfterHours, saveStaleAfterHours } = useAgeThreshold(setError);
   const { budgetSettings } = useBudgetSettings(setError);
@@ -67,6 +73,11 @@ function App() {
 
   useEffect(loadTabs, [loadTabs]);
   const tabCleanup = useTabCleanup(loadTabs, setError);
+  const parking = useParkList(loadTabs, setError, setNotice);
+  const parkableTabs = tabs.filter((tab) => canPark(tab, budgetSettings?.protectedSites));
+  const selectedToPark = parkableTabs
+    .flatMap(({ id }) => id ?? [])
+    .filter((id) => selectedIds.includes(id));
 
   useEffect(() => {
     // Wait for the saved settings, so the list doesn't flash suggestions made with the defaults.
@@ -88,6 +99,18 @@ function App() {
     };
   }, [tabs, now, staleAfterHours, budgetSettings]);
 
+  function park(tabIds: number[]) {
+    parking.park(tabIds);
+    // The clicked button is about to disappear, so give keyboard focus a place to go.
+    noticeLine.current?.focus({ preventScroll: true });
+  }
+
+  function toggleSelected(tabId: number) {
+    setSelectedIds((ids) =>
+      ids.includes(tabId) ? ids.filter((id) => id !== tabId) : [...ids, tabId],
+    );
+  }
+
   function openSettings() {
     browser.runtime
       .openOptionsPage()
@@ -96,11 +119,12 @@ function App() {
 
   return (
     <>
-      {error && (
-        <p role="alert" className="app-error">
-          {error}
+      <div className="app-messages">
+        {error && <p role="alert">{error}</p>}
+        <p role="status" ref={noticeLine} tabIndex={-1}>
+          {notice}
         </p>
-      )}
+      </div>
 
       <button onClick={openSettings}>Settings</button>
       <AiSetupMessage setup={modelSetup} />
@@ -119,22 +143,46 @@ function App() {
       <CloseAllPanel tabIds={suggestions.map(({ tabId }) => tabId)} cleanup={tabCleanup} />
       <ul className="tab-list">
         {suggestions.map((suggestion) => (
-          <li key={suggestion.tabId} className="tab-row suggestion-row">
+          <li key={suggestion.tabId} className="tab-row suggestion-row park-row">
             <div className="suggestion-text">
               <div className="tab-title">{suggestion.title}</div>
               <div className="suggestion-reason">{suggestion.reason}</div>
             </div>
+            {parkableTabs.some(({ id }) => id === suggestion.tabId) && (
+              <ParkButton
+                title={suggestion.title}
+                isBusy={parking.isBusy}
+                onPark={() => park([suggestion.tabId])}
+              />
+            )}
             <button onClick={() => tabCleanup.close([suggestion.tabId])}>Close</button>
           </li>
         ))}
       </ul>
 
+      <ParkListPanel parking={parking} now={now} />
+
       <ReadLaterPanel readLater={readLater} showError={setError} />
 
       <h2>All tabs ({tabs.length})</h2>
+      <ParkManyBar
+        tabs={tabs}
+        selectedIds={selectedToPark}
+        isBusy={parking.isBusy}
+        onPark={park}
+        showError={setError}
+      />
       <ul className="tab-list">
         {tabs.map((tab, index) => (
-          <li key={tab.id ?? `no-id-${index}`} className="tab-row suggestion-row">
+          <li key={tab.id ?? `no-id-${index}`} className="tab-row suggestion-row park-row">
+            {tab.id !== undefined && parkableTabs.includes(tab) && (
+              <input
+                type="checkbox"
+                aria-label={`Select: ${tabTitle(tab)}`}
+                checked={selectedIds.includes(tab.id)}
+                onChange={() => tab.id !== undefined && toggleSelected(tab.id)}
+              />
+            )}
             <div className="suggestion-text">
               <div className="tab-title">{tabTitle(tab)}</div>
               <div className="tab-url">{tab.url || '(no URL)'}</div>
@@ -142,6 +190,13 @@ function App() {
             </div>
             {tab.url && (
               <SaveForLaterButton url={tab.url} title={tabTitle(tab)} readLater={readLater} />
+            )}
+            {tab.id !== undefined && parkableTabs.includes(tab) && (
+              <ParkButton
+                title={tabTitle(tab)}
+                isBusy={parking.isBusy}
+                onPark={() => tab.id !== undefined && park([tab.id])}
+              />
             )}
           </li>
         ))}
