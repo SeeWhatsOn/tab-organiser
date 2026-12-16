@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { downloadModel, type ModelSettings, type ModelStatus } from '@tab-organiser/models';
+import { downloadModel, type ModelSettings, type ModelStatus } from '@tab-organiser/ai';
 import { getProviderStatus } from '../ai-provider/provider-status';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';

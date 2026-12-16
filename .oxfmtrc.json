@@ -3,5 +3,5 @@
   "printWidth": 100,
   "singleQuote": true,
   "sortPackageJson": false,
-  "ignorePatterns": [".claude/**", "**/*.md", "skills-lock.json", "packages/models/patches/**"]
+  "ignorePatterns": [".claude/**", "**/*.md", "skills-lock.json", "packages/ai/patches/**"]
 }

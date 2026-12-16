@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/models';
+import type { ModelSettings } from '@tab-organiser/ai';
 import { LocalServerFields } from './LocalServerFields';
 import './ai-provider.css';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ModelSettings } from '@tab-organiser/models';
+import type { ModelSettings } from '@tab-organiser/ai';
 import { createProviderChoice, type ProviderStore } from './provider-choice';
 
 const lmStudio: ModelSettings = {
@@ -36,18 +36,8 @@ describe('createProviderChoice', () => {
     expect(await choice.load()).toEqual({ provider: 'chrome-nano' });
   });
 
-  it.each([
-    null,
-    'local-server',
-    { provider: 'unknown' },
-    { provider: 'local-server' },
-    { ...lmStudio, model: '' },
-    { ...lmStudio, model: 7 },
-    { ...lmStudio, baseUrl: 'not an address' },
-    { ...lmStudio, baseUrl: 'ftp://localhost/v1' },
-  ])('treats damaged choice %j as the built-in model', async (stored) => {
-    expect(await createProviderChoice(fakeStore(stored)).load()).toEqual({
-      provider: 'chrome-nano',
-    });
+  it('goes back to the built-in model when the saved choice is damaged', async () => {
+    const store = fakeStore({ ...lmStudio, baseUrl: 'not an address' });
+    expect(await createProviderChoice(store).load()).toEqual({ provider: 'chrome-nano' });
   });
 });

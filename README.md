@@ -65,12 +65,13 @@ Early development. Work is tracked as GitHub issues.
 |---|---|---|
 | 2026-12-13 | Move from on-device AI only to a choice of provider: Nano (default), local servers, or cloud with your own key | Nano is small and not on every device. Cloud stays opt-in to protect privacy |
 | 2026-12-13 | Use the Vercel AI SDK for every model, including Chrome's built-in Nano | One interface, so every provider works the same way |
-| 2026-12-13 | Patch `@browser-ai/core`, the SDK provider for Chrome's Nano | It includes an embedding feature that downloads scripts, which Chrome extensions must not do. We don't use it, so `packages/models/patches/` removes it |
+| 2026-12-13 | Patch `@browser-ai/core`, the SDK provider for Chrome's Nano | It includes an embedding feature that downloads scripts, which Chrome extensions must not do. We don't use it, so `packages/ai/patches/` removes it |
 | 2026-12-13 | Keep non-AI features in `apps/extension`, and AI code in packages | The read-later list, exports and bookmarks are part of the core extension |
-| 2026-12-13 | Put provider code in `packages/models`, and keep `packages/advisor` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
+| 2026-12-13 | Put provider code in `packages/ai`, and keep `packages/suggestions` free of it | Suggestions can be tested with a fake model, and evals can run without Chrome |
 | 2026-12-13 | Put AI settings on a full page, not in the popup | Chrome's permission prompt can close a popup and lose the answer |
 | 2026-12-13 | Check a local server by listing its models, then sending an empty chat request | Ollama lets extensions list models but refuses their prompts. Naming a model in the check would make LM Studio load it |
 | 2026-12-13 | Warn about Ollama cloud models, even on `localhost` | Ollama passes those prompts on to its cloud service |
+| 2026-12-16 | Keep the hand-written JSON parsing for now, with at most one retry. AI SDK structured output works on Nano and could replace most of it later | Tested on Gemini Nano with 4 made-up tab lists (3 to 41 tabs). `@browser-ai/core` passes the schema to Chrome: every reply had the right shape, 1.5 to 2.6 times faster. Plain prompts got the shape wrong once, at 41 tabs, and the retry fixed it. They also made a wrong group from 3 unrelated tabs, which the schema runs did not. A schema can't check that tab ids are real, and it still gave one-tab groups, so those checks stay. Local servers weren't tested, and their SDK provider has it off by default |
 
 ## Development
 
@@ -130,7 +131,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic in `packages/advisor` (for example tab age, close suggestions, and parsing model JSON), `packages/models` (server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Git hooks
 
@@ -159,7 +160,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `dev` | Dev server with hot reload, opens Chrome |
 | `build` | Production build to `apps/extension/.output/chrome-mv3` |
 | `zip` | Production build plus a zip for the store |
-| `test` | Run Vitest once, against the advisor, models and extension packages |
+| `test` | Run Vitest once, against the suggestions, ai and extension packages |
 | `compile` | `tsc --noEmit` in each workspace |
 | `lint` | Find likely bugs with oxlint. Rules are in `.oxlintrc.json` |
 | `format` | Format the code with oxfmt. Markdown is left alone. `format:check` only reports |
@@ -176,8 +177,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
-| `packages/advisor/` | Pure logic: suggestions, prompts, parsing, scoring |
-| `packages/models/` | Turns model settings into the `Ai` function the advisor uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano and local servers |
+| `packages/suggestions/` | Pure logic behind `suggestTabs`: close rules, group prompts, reading replies, scoring |
+| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano and local servers |
 | `packages/evals/` | Bun script and JSON cases that call the on-device model |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |

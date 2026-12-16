@@ -27,12 +27,12 @@ Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Gi
 - **API keys** belong to the user. Never commit, log or export them.
 - **Suggest only.** Nothing closes, groups or merges without a user click.
 - **Never suggest closing** pinned tabs or tabs playing audio.
-- **Logic is pure and lives in `packages/advisor/`.** It takes plain data in and returns plain data out. No `browser.*` calls there.
-- **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, get an `Ai` function from `packages/models`, and apply accepted suggestions. No decision logic.
-- **Model calls live in `packages/models/`.** `createAi(settings)` returns the `Ai` function (prompt in, text out). Every provider goes through the AI SDK. Nano uses `@browser-ai/core`, pinned and patched in `packages/models/patches/` to remove code that downloads scripts. If you upgrade it, redo the patch and check the build for `mediapipe` and `r2.dev`.
+- **Logic is pure and lives in `packages/suggestions/`.** The app calls `suggestTabs({ tabs, now, staleAfterMs, ai })`. It takes plain data in and returns plain data out. No `browser.*` calls or provider code there. Prompts and parsing are internal, and only evals import them (`@tab-organiser/suggestions/evals`).
+- **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, get an `Ai` function from `packages/ai`, and apply accepted suggestions. No decision logic.
+- **Model calls live in `packages/ai/`.** It knows nothing about tabs. `createAi(settings)` returns the `Ai` function (prompt in, text out). Every provider goes through the AI SDK. Nano uses `@browser-ai/core`, pinned and patched in `packages/ai/patches/` to remove code that downloads scripts. If you upgrade it, redo the patch and check the build for `mediapipe` and `r2.dev`.
 - **Non-AI features live in the extension,** in feature folders such as `apps/extension/read-later/`. Packages are for the AI parts.
-- **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the advisor package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
-- **Test at the seams only:** `TabAdvisor` (`packages/advisor/src/tab-advisor.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), and server addresses and local server status (`packages/models/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
+- **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the suggestions package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
+- **Test at the seams only:** `suggestTabs` (`packages/suggestions/src/suggest-tabs.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), and saved-settings parsing, server addresses and local server status (`packages/ai/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
 - **TDD:** write the failing test first, then the minimum code to pass it.
 - **Add permissions only when a ticket needs them** (`tabGroups`, `storage`, `bookmarks`).
 - **No Claude or Claude Code attribution** in commits or PRs. This is set in `.claude/settings.json`.

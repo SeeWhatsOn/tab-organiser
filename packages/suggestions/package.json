@@ -1,14 +1,18 @@
 {
-  "name": "@tab-organiser/advisor",
+  "name": "@tab-organiser/suggestions",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./evals": "./src/evals.ts"
   },
   "scripts": {
     "test": "vitest run",
     "compile": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tab-organiser/ai": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

@@ -5,8 +5,8 @@ import {
   parseGroupSuggestions,
   scoreGroupSuggestions,
   type GroupExpectation,
-  type TabSnapshot,
-} from '@tab-organiser/advisor';
+} from '@tab-organiser/suggestions/evals';
+import type { TabSnapshot } from '@tab-organiser/suggestions';
 import { withModel } from './chrome-prompt';
 
 interface EvalCase {

@@ -1,10 +1,11 @@
 {
-  "name": "@tab-organiser/models",
+  "name": "@tab-organiser/ai",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./ai-function": "./src/ai-function.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -13,7 +14,6 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.105",
     "@browser-ai/core": "3.0.4",
-    "@tab-organiser/advisor": "workspace:*",
     "ai": "^7.1.5",
     "zod": "^4.6.7"
   },
