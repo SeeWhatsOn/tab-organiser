@@ -12,6 +12,8 @@ It looks at your open tabs and **suggests** what to do with each one. It acts on
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
 | **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
 | **Park tabs** | Saves tabs, then closes them. Search, restore or star them in the popup |
+| **Focus** | Parks everything except one tab group, and brings it all back when you end the focus |
+| **Snooze a tab** | Closes a tab and opens it again later, at a time you pick |
 | **Sleep idle tabs** | Unloads tabs you haven't used for a while, to free memory. They stay in the tab bar and load again when you click them |
 | **Save tabs for later** | Adds tabs to a "Read later" list without closing them. The list survives restarts |
 | **Send them elsewhere** | Exports the list as Markdown or JSON, copies it, or saves it to a "Read later" bookmark folder |
@@ -68,7 +70,7 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 |---|---|---|
 | Added with | **Park**, for one tab, the ticked tabs or a tab group | **Save for later** |
 | The open tab | Closes | Stays open |
-| Kept for | 30 days, or a time you pick. Starred tabs never expire | Until you remove it |
+| Kept for | 30 days, or a time you pick. Starred tabs, snoozed tabs and tabs set aside for a focus don't expire | Until you remove it |
 | Opening it again | **Restore** opens it in the background and takes it off the list | **Reopen** opens it and leaves it on the list |
 
 - **Topics:** parked tabs are grouped by topic, then by day. Until tabs are sorted into topics ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)), the topic is the name of the tab group the tab was in. **Restore all** opens a whole topic.
@@ -76,6 +78,39 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
 - **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**Settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.
+
+### Focus
+
+Pick a tab group in the popup and click **Start focus**. It shows how many tabs it will park and asks you to confirm.
+
+| | How it works |
+|---|---|
+| **What it parks** | Every other tab, in all windows. They stay together on the parked list under the name of the group, and don't expire while the focus is on |
+| **What stays open** | The group, the tab in view in each window, protected tabs, and tabs that can't be parked. Groups with the same name count as one |
+| **New tabs** | Tabs you open during a focus stay open, then and when it ends |
+| **End focus and reopen** | Opens the tabs in the background of the window you click in, not in their old windows or tab groups. Any you restored or removed yourself are skipped. If one won't open, it stays set aside and you can click again |
+| **End focus, leave them parked** | Keeps them on the parked list as one topic. Their time to expire starts then |
+| **A second focus** | Sets more tabs aside under its own name. The first set stays, and you end each one by itself |
+| **Autopilot and the budget nudge** | Both wait while a focus is on. After the tabs come back, Autopilot waits a whole interval and the nudge stays quiet for 4 hours |
+
+A focus lasts through a Chrome restart. It is over once none of its tabs are left on the parked list. Focusing on a topic needs [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30).
+
+### Snooze
+
+Click **Snooze** on a tab in the popup. It shows on the parked list with the time it opens again.
+
+| Choice | Opens again |
+|---|---|
+| **2 hours** | 2 hours from now |
+| **Tomorrow** | 8:00 tomorrow, local time |
+| **Next week** | 8:00 next Monday, local time |
+| **A time you pick** | Then |
+
+- It opens in the background, so it doesn't interrupt you. If the page is already open, no second copy opens.
+- If Chrome was closed or the computer asleep, it opens when you are back. If Chrome has no window open, it waits for one.
+- If it won't open, it stays on the list and is tried again every 5 minutes.
+- Pausing Autopilot or starting a focus doesn't stop it. Snoozing a tab again, or restoring or removing it, replaces or cancels the snooze. Parking the page again keeps it.
+- Protected tabs can't be snoozed, because they can't be parked.
 
 ### Tab budget and protected sites
 
@@ -98,7 +133,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 | **What it sleeps** | Nothing, until you tick **Let Autopilot put idle tabs to sleep**. Then, after parking, the idle tabs that are left |
 | **What it leaves alone** | Protected tabs, the tab in view in each window, tabs used in the last 10 minutes, incognito tabs and pages that aren't on the web |
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
-| **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up |
+| **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up. It also waits while you focus |
 | **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |
 | **Undo** | The popup lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away. Sleeping has no undo button: click a tab to wake it. The next run still applies your budget, so pause Autopilot to keep extra tabs open |
 
@@ -131,7 +166,7 @@ Nudges are system notifications, so they work with the popup closed. They never 
 - **Park** picks the oldest tabs again when you click, and never parks more than the nudge said. Tabs in view stay open. If fewer are parked, a notification says so.
 - Tabs opened in Chrome's first minute are treated as restored, and don't cause nudges.
 - Incognito tabs count towards the budget, but are never offered for parking or switching.
-- While Autopilot is on, the over-budget nudge doesn't show, because Autopilot parks those tabs. It comes back while Autopilot is paused.
+- While Autopilot is on, the over-budget nudge doesn't show, because Autopilot parks those tabs. It comes back while Autopilot is paused. It doesn't show during a focus either.
 - If nothing appears, allow notifications for Chrome in your computer's settings.
 
 ### Weekly recap
@@ -144,7 +179,7 @@ Once a week is over, the popup sums it up: "Last week: parked 12, restored 3, sl
 | **When it shows** | From the next Monday, until you dismiss it or a newer week takes its place. If you don't open the popup for several weeks, you only see the latest finished one |
 | **Part of a week** | After installing, or turning it back on, it says which day counting began |
 | **Nothing to tell** | No recap shows if nothing was parked, restored or slept |
-| **What counts** | Tabs you park, restore or put to sleep yourself, and those Autopilot parks or puts to sleep. Undoing a run counts as restoring. A tab that stays open doesn't count as parked, and tabs Chrome puts to sleep itself don't count |
+| **What counts** | Tabs you park, restore or put to sleep yourself, and those Autopilot parks or puts to sleep. Undoing a run counts as restoring. Snoozing a tab, or setting it aside for a focus, counts as parking, and its return counts as restoring. A tab that stays open doesn't count as parked, and tabs Chrome puts to sleep itself don't count |
 | **What is kept** | Only the numbers, for this week and last week, on this computer. Never addresses or titles. Dismissing a recap deletes its numbers |
 
 It's on by default. Turn it off on the settings page (**Settings** in the popup), which also stops the counting and deletes the numbers.
@@ -177,7 +212,7 @@ Early development. Work is tracked as GitHub issues.
 | [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Built (manual Chrome check pending) |
 | [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Not started |
 | [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Jev as an opt-in provider | Not started |
-| [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Not started |
+| [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Built for tab groups (manual Chrome check pending). Focusing on a topic needs #30 |
 | [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Built (manual Chrome check pending) |
 
 - **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
@@ -222,6 +257,10 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Sleeping has no undo button. Clicking the tab is the undo | The tab never left the tab bar. An undo button could only load the page again, and can't bring back lost text |
 | 2026-12-16 | Check every tab ourselves right before `tabs.discard` | Tested in Chrome 158 and 159 with made-up pages. Contrary to its docs, Chrome also sleeps the tab in view. It sleeps pinned tabs and tabs set to `autoDiscardable: false`, and ignores a page's "Leave site?" question. `frozen` doesn't help: it only says a tab is suspended |
 | 2026-12-16 | Follow a tab whose id changes, through `tabs.onReplaced` | Chrome 158 gives a tab a new id when it sleeps. Chrome 159 doesn't. Without this, undo, the parked list, the recap, the duplicate catch and AI suggestions would treat the tab as closed |
+| 2026-12-16 | Keep snoozes and focus sets as fields on parked tabs, not in lists of their own. A focus is on for as long as any of its tabs are parked | One save parks the tab and records why, so the two can't disagree after a crash, a restart or a tab removed by hand |
+| 2026-12-16 | A focus parks tabs in every window, but leaves the tab in view in each. Autopilot and the over-budget nudge wait until it ends | No window closes. The oldest tabs left may be the ones the user is focusing on |
+| 2026-12-16 | Move a snoozed tab's return time 5 minutes on before opening it, then take it off the list | If Chrome stops half way, the tab is due again instead of lost. The page isn't opened again if it is already open |
+| 2026-12-16 | With no Chrome window open, a snoozed tab waits for one. It doesn't open a window | On a Mac, Chrome keeps running without windows. One appearing by itself would interrupt |
 
 ## Development
 
@@ -290,7 +329,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -367,7 +406,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/options/` | Settings page |
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, the AI's hints, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
-| `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, and the settings for parked and saved tabs |
+| `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, snoozing, and the settings for parked and saved tabs |
+| `apps/extension/focus-mode/` | Focus mode: choosing a tab group, parking everything else, and bringing it back, with its popup panel |
 | `apps/extension/tab-groups/` | Asking the AI for all its suggestions, and its suggested groups with accept and reject |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, undo, and following tabs whose id changes |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
@@ -391,5 +431,5 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
-| `alarms` | Run Autopilot on a timer, and end a pause on time | Now |
+| `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |
 | Access to one server address (optional) | Send prompts to the server or cloud provider you pick. Access to other addresses is given up when you save | When you click **Connect** for a local server, or **Save** for a cloud provider |

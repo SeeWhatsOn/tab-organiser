@@ -10,8 +10,10 @@ import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
 import { AutopilotPanel } from '../../autopilot/AutopilotPanel';
 import { SleepPanel } from '../../autopilot/SleepPanel';
+import { FocusPanel } from '../../focus-mode/FocusPanel';
 import { canPark, ParkButton, ParkManyBar } from '../../park-list/ParkControls';
 import { ParkListPanel } from '../../park-list/ParkListPanel';
+import { SnoozeControl } from '../../park-list/SnoozeControl';
 import { useParkList } from '../../park-list/use-park-list';
 import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterHints } from '../../read-later/ReadLaterHints';
@@ -120,6 +122,11 @@ function App() {
     noticeLine.current?.focus({ preventScroll: true });
   }
 
+  function snooze(tabId: number, until: number) {
+    parking.snooze(tabId, until);
+    noticeLine.current?.focus({ preventScroll: true });
+  }
+
   function recapDismissed(message: string) {
     setNotice(message);
     noticeLine.current?.focus({ preventScroll: true });
@@ -156,6 +163,14 @@ function App() {
         onOpenSettings={openSettings}
         showError={setError}
         showNotice={setNotice}
+      />
+
+      <FocusPanel
+        tabs={tabs}
+        protectedSites={protectedSites}
+        parking={parking}
+        now={now}
+        showError={setError}
       />
 
       <SleepPanel
@@ -245,6 +260,13 @@ function App() {
                 title={tabTitle(tab)}
                 isBusy={parking.isBusy}
                 onPark={() => tab.id !== undefined && park([tab.id])}
+              />
+            )}
+            {tab.id !== undefined && parkableTabs.includes(tab) && (
+              <SnoozeControl
+                title={tabTitle(tab)}
+                isBusy={parking.isBusy}
+                onSnooze={(until) => tab.id !== undefined && snooze(tab.id, until)}
               />
             )}
           </li>

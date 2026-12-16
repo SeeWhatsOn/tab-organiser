@@ -5,13 +5,17 @@ const NO_SPLIT_VIEW = -1;
 
 /** Reads the open tabs in every window. */
 export async function readOpenTabs(): Promise<OpenTab[]> {
-  const tabs = await browser.tabs.query({});
-  return tabs.flatMap((tab) => {
-    if (tab.id === undefined) return [];
-    const { id, url = '', title = '', lastAccessed, pinned, audible = false, windowId } = tab;
-    const { active, incognito, discarded, autoDiscardable } = tab;
-    const isInSplitView = tab.splitViewId !== undefined && tab.splitViewId !== NO_SPLIT_VIEW;
-    return {
+  return (await browser.tabs.query({})).flatMap(toOpenTab);
+}
+
+/** Turns a Chrome tab into plain data. Empty if it has no id, as in a devtools window. */
+export function toOpenTab(tab: Browser.tabs.Tab): OpenTab[] {
+  if (tab.id === undefined) return [];
+  const { id, url = '', title = '', lastAccessed, pinned, audible = false, windowId } = tab;
+  const { active, incognito, discarded, autoDiscardable } = tab;
+  const isInSplitView = tab.splitViewId !== undefined && tab.splitViewId !== NO_SPLIT_VIEW;
+  return [
+    {
       id,
       url,
       title,
@@ -25,6 +29,6 @@ export async function readOpenTabs(): Promise<OpenTab[]> {
       isLoading: tab.status === 'loading',
       autoDiscardable,
       ...(isInSplitView && { splitViewId: tab.splitViewId }),
-    };
-  });
+    },
+  ];
 }

@@ -258,6 +258,45 @@ describe('parkTabs', () => {
   });
 });
 
+describe('parkTabs for a snooze or a focus', () => {
+  const until = NOW + 2 * 60 * 60_000;
+  const focus = { name: 'Work', startedAt: NOW };
+
+  it('has saved the return time by the time a snoozed tab closes', async () => {
+    const { api, list, store, openIds } = setUp({ 1: tab(1) });
+    let savedAtClose: unknown;
+    const removeTab = async (id: number) => {
+      savedAtClose = await store.get();
+      return api.removeTab(id);
+    };
+    await parkTabs([1], list, { ...api, removeTab }, { now: NOW, snoozedUntil: until });
+    expect(savedAtClose).toMatchObject([{ ...parked(1), snoozedUntil: until }]);
+    expect(await list.list([])).toEqual([{ ...parked(1), snoozedUntil: until }]);
+    expect(openIds()).toEqual([]);
+  });
+
+  it('saves every tab of a focus under its name, and keeps the topic each was in', async () => {
+    const { api, list } = setUp({ 1: tab(1, { topic: 'Trip' }), 2: tab(2) });
+    await parkTabs([1, 2], list, api, { now: NOW, focus });
+    expect(await list.list([])).toEqual([
+      { ...parked(1), topic: 'Trip', focus },
+      { ...parked(2), focus },
+    ]);
+  });
+
+  it('keeps the return time and the focus when the page is parked again', async () => {
+    const { api, list } = setUp({ 1: tab(1) }, [{ ...parked(1), focus, snoozedUntil: until }]);
+    await parkTabs([1], list, api, { now: LATER });
+    expect(await list.list([])).toEqual([{ ...parked(1, LATER), focus, snoozedUntil: until }]);
+  });
+
+  it('takes a page out of its focus when it is snoozed, so it stays away until then', async () => {
+    const { api, list } = setUp({ 1: tab(1) }, [{ ...parked(1), focus }]);
+    await parkTabs([1], list, api, { now: LATER, snoozedUntil: until });
+    expect(await list.list([])).toEqual([{ ...parked(1, LATER), snoozedUntil: until }]);
+  });
+});
+
 describe('restoreTabs', () => {
   const stored = [parked(1), parked(2), parked(3)];
   const urls = ['https://example.com/1', 'https://example.com/2'];

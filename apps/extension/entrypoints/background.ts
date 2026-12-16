@@ -1,4 +1,5 @@
 import { watchAutopilot } from '../autopilot/watch-autopilot';
+import { watchSnoozedTabs } from '../park-list/watch-snoozed-tabs';
 import { watchTabBudget } from '../tab-budget/watch-tab-budget';
 import { watchReplacedTabs } from '../tab-cleanup/watch-replaced-tabs';
 
@@ -8,4 +9,5 @@ export default defineBackground(() => {
   watchTabBudget();
   watchAutopilot();
   watchReplacedTabs();
+  watchSnoozedTabs();
 });

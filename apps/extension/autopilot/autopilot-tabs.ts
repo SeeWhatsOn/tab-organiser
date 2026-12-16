@@ -1,3 +1,4 @@
+import { isFocusing } from '../focus-mode/focus-tabs';
 import { parkList } from '../park-list/chrome-park-list';
 import { parkOpenTabs, readParkedTabs, restoreParkedTabs } from '../park-list/park-open-tabs';
 import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
@@ -21,7 +22,7 @@ import { undoRun, type UndoCounts } from './undo-run';
 
 const chromeRun: AutopilotRun = {
   log: activityLog,
-  isAllowed: async () => isActive(await autopilotState.load(), Date.now()),
+  isAllowed: async () => isActive(await autopilotState.load(), Date.now()) && !(await isFocusing()),
   loadRules: () =>
     loadRules(chromeBudgetSettingsStore, chromeAgeThresholdStore, sleepSettings.load),
   readTabs: readOpenTabs,
@@ -33,8 +34,9 @@ const chromeRun: AutopilotRun = {
   ],
 };
 
-/** Does one run on the open tabs. */
+/** Does one run on the open tabs. Skips it while the user is focusing, as with a missed run. */
 export async function runOnOpenTabs(at: number): Promise<void> {
+  if (await isFocusing()) return;
   await runAutopilot(at, chromeRun);
 }
 

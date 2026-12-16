@@ -1,5 +1,8 @@
 const DAY_MS = 24 * 60 * 60_000;
 
+/** The focus a tab was set aside for. `startedAt` tells apart two with the same name. */
+export type ParkedFocus = { name: string; startedAt: number };
+
 /** A tab that was closed and saved. The URL identifies it. */
 export type ParkedTab = {
   url: string;
@@ -10,6 +13,10 @@ export type ParkedTab = {
   topic?: string;
   /** Starred tabs never expire. */
   starred?: true;
+  /** Set on a snoozed tab: when it opens again. It never expires. */
+  snoozedUntil?: number;
+  /** Set until the focus ends. The tab never expires before that. */
+  focus?: ParkedFocus;
   /** Set until the tabs are known to have closed. The entry isn't parked while one is open. */
   closingTabIds?: number[];
 };
@@ -93,12 +100,13 @@ export function createParkList(store: ParkListStore): ParkList {
   };
 }
 
-/** When a tab will be deleted, or undefined if it is starred. */
+/** When a tab will be deleted. Undefined if it is starred, snoozed or set aside for a focus. */
 export function expiresAt(
-  { parkedAt, starred }: ParkedTab,
+  { parkedAt, starred, snoozedUntil, focus }: ParkedTab,
   expireAfterDays: number,
 ): number | undefined {
-  return starred ? undefined : parkedAt + expireAfterDays * DAY_MS;
+  const isKept = starred || snoozedUntil !== undefined || focus;
+  return isKept ? undefined : parkedAt + expireAfterDays * DAY_MS;
 }
 
 function isExpired(tab: ParkedTab, now: number, days: number): boolean {
@@ -127,9 +135,8 @@ function parseParkedTabs(stored: unknown): ParkedTab[] {
 // A damaged optional field is dropped on its own, so it can't cost the user the whole tab.
 function parseParkedTab(value: unknown): ParkedTab | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { url, title, parkedAt, topic, starred, closingTabIds }: Record<string, unknown> = {
-    ...value,
-  };
+  const { url, title, parkedAt, topic, starred, snoozedUntil, focus, closingTabIds } =
+    value as Record<string, unknown>;
   if (typeof url !== 'string' || !URL.canParse(url)) return undefined;
   if (typeof title !== 'string' || typeof parkedAt !== 'number') return undefined;
   return {
@@ -138,8 +145,24 @@ function parseParkedTab(value: unknown): ParkedTab | undefined {
     parkedAt,
     ...(typeof topic === 'string' && topic !== '' && { topic }),
     ...(starred === true && { starred }),
+    // A damaged return time counts as now. Dropping it would let the tab expire unseen.
+    ...(snoozedUntil !== undefined && {
+      snoozedUntil: Number.isFinite(snoozedUntil) ? Number(snoozedUntil) : 0,
+    }),
+    ...(isFocus(focus) && { focus: { name: focus.name, startedAt: focus.startedAt } }),
     ...(isNumberArray(closingTabIds) && { closingTabIds }),
   };
+}
+
+function isFocus(value: unknown): value is ParkedFocus {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'startedAt' in value &&
+    Number.isFinite(value.startedAt)
+  );
 }
 
 function isNumberArray(value: unknown): value is number[] {
