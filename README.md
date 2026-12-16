@@ -8,7 +8,7 @@ It looks at your open tabs and **suggests** what to do with each one. It never a
 
 | Goal | How |
 |---|---|
-| **Close stale tabs** | Flags tabs you haven't looked at for a while (uses Chrome's `lastAccessed` time) |
+| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick in the popup (uses Chrome's `lastAccessed` time) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
 | **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
 | **Park tabs for later** | Saves tabs to a "check later" list that survives restarts |
@@ -50,7 +50,7 @@ Early development. Work is tracked as GitHub issues.
 | [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Built (manual Chrome check pending) |
 | [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
-| [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
+| [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Built (manual Chrome check pending) |
 | [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
@@ -145,7 +145,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses and local server status), `apps/extension/read-later` (the saved list, exports and bookmarks), `apps/extension/tab-cleanup` (the saved tab age setting) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Git hooks
 
@@ -189,6 +189,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
 | `apps/extension/tab-groups/` | Asking the AI for suggestions, and its suggested groups with accept and reject |
+| `apps/extension/tab-cleanup/` | Closing old tabs: the tab age setting and where it is saved |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
@@ -204,6 +205,6 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list and your AI provider choice | Now |
+| `storage` | Keep the read-later list, your AI provider choice and your tab age setting | Now |
 | `bookmarks` | Save the list to a "Read later" folder | Now |
 | Access to one server address (optional) | Send prompts to the server you pick. Access to other addresses is given up when you save | When you click **Connect** |

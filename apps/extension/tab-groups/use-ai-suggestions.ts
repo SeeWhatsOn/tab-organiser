@@ -3,12 +3,12 @@ import { createAi, type ModelSettings } from '@tab-organiser/ai';
 import { suggestTabs, type TabSnapshot, type TabSuggestions } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
 
-/** Everything the AI suggested, and how far it has got. */
+/** Everything the AI suggested, and how far it has got. Close suggestions come from rules instead. */
 export type AiSuggestions =
   | { state: 'waiting' }
   | { state: 'working' }
   | { state: 'failed'; message: string }
-  | { state: 'done'; suggestions: TabSuggestions };
+  | { state: 'done'; suggestions: Omit<TabSuggestions, 'close' | 'ai'> };
 
 /**
  * Asks the chosen model about the open tabs, once per popup opening. Pass `settings` only once the

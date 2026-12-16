@@ -14,6 +14,9 @@ import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
+import { hoursToMs } from '../../tab-cleanup/age-threshold';
+import { AgeThresholdSetting } from '../../tab-cleanup/AgeThresholdSetting';
+import { useAgeThreshold } from '../../tab-cleanup/use-age-threshold';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
@@ -45,6 +48,7 @@ function App() {
   const [now] = useState(() => Date.now());
   const readLater = useReadLater(setError);
   const { settings } = useProviderChoice(setError);
+  const { staleAfterHours, saveStaleAfterHours } = useAgeThreshold(setError);
   const modelSetup = useModelStatus(settings, setError);
   const snapshots = tabs.flatMap((tab) => toSnapshot(tab) ?? []);
   const isModelReady = modelSetup.status?.state === 'ready';
@@ -58,9 +62,15 @@ function App() {
   }, []);
 
   useEffect(() => {
+    // Wait for the saved threshold, so the list doesn't flash suggestions made with the default.
+    if (staleAfterHours === undefined) return;
     let isCurrent = true;
     // Rules only, so these show at once. `useAiSuggestions` asks the model separately.
-    suggestTabs({ tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []), now })
+    suggestTabs({
+      tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
+      now,
+      staleAfterMs: hoursToMs(staleAfterHours),
+    })
       .then(({ close }) => {
         if (isCurrent) setSuggestions(close);
       })
@@ -68,7 +78,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [tabs, now]);
+  }, [tabs, now, staleAfterHours]);
 
   function closeTab(tabId: number) {
     browser.tabs
@@ -103,6 +113,7 @@ function App() {
       />
 
       <h2>Suggested to close ({suggestions.length})</h2>
+      <AgeThresholdSetting staleAfterHours={staleAfterHours} onChange={saveStaleAfterHours} />
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
       <ul className="tab-list">
         {suggestions.map((suggestion) => (
