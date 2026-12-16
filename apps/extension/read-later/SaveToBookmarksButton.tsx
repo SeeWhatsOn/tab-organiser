@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { saveToBookmarks } from './bookmarks';
+import { saveToChromeBookmarks } from './chrome-bookmark-copy';
 import { errorMessage } from './error-message';
 import type { ReadLaterItem } from './read-later-list';
 import type { ShowError } from './use-read-later';
@@ -21,7 +21,7 @@ export function SaveToBookmarksButton({
     setIsSaving(true);
     setStatus('');
     showError();
-    saveToBookmarks(items, browser.bookmarks)
+    saveToChromeBookmarks(items)
       .then(({ added, skipped }) => setStatus(`Added ${added}, already there ${skipped}.`))
       .catch((e: unknown) => showError(`Could not save to bookmarks: ${errorMessage(e)}`))
       .finally(() => setIsSaving(false));

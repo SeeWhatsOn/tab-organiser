@@ -11,7 +11,8 @@ It looks at your open tabs and **suggests** what to do with each one. It never a
 | **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick in the popup (uses Chrome's `lastAccessed` time) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
 | **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
-| **Park tabs for later** | Saves tabs to a "check later" list that survives restarts |
+| **Park tabs** | Saves tabs, then closes them. Search, restore or star them in the popup |
+| **Save tabs for later** | Adds tabs to a "Read later" list without closing them. The list survives restarts |
 | **Send them elsewhere** | Exports the list as Markdown or JSON, copies it, or saves it to a "Read later" bookmark folder |
 
 ### Privacy: on-device AI by default
@@ -40,8 +41,24 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 
 - Nothing is closed, grouped or merged until you click. An opt-in Autopilot is planned ([#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28)). Closing a tab without parking it will still need a click.
 - Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing.
+- Parking saves a tab first, and closes it only once it is saved. A tab that has to stay open doesn't stay on the parked list.
 - **Close all suggested** asks you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, nothing closes.
 - The last close, one tab or a batch, can be undone until you quit Chrome. Tabs reopen in their old place, but without their back history, scroll position or tab group.
+
+### Parked and saved tabs
+
+| | Parked tabs | Read later list |
+|---|---|---|
+| Added with | **Park**, for one tab, the ticked tabs or a tab group | **Save for later** |
+| The open tab | Closes | Stays open |
+| Kept for | 30 days, or a time you pick. Starred tabs never expire | Until you remove it |
+| Opening it again | **Restore** opens it in the background and takes it off the list | **Reopen** opens it and leaves it on the list |
+
+- **Topics:** parked tabs are grouped by topic, then by day. Until tabs are sorted into topics ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)), the topic is the name of the tab group the tab was in. **Restore all** opens a whole topic.
+- **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup after that, and the popup says how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first.
+- **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
+- **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
+- **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**AI settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.
 
 ### Tab budget and protected sites
 
@@ -77,7 +94,7 @@ Early development. Work is tracked as GitHub issues.
 | [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Not started |
-| [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry | Not started |
+| [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry. Includes the bookmark copy setting ([#20](https://github.com/SeeWhatsOn/tab-organiser/issues/20)) | Built (manual Chrome check pending) |
 | [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Not started |
 | [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Not started |
 | [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Not started |
@@ -107,6 +124,9 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. Not built yet (#28) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
 | 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL. Not built yet (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
 | 2026-12-16 | Undo a close by reopening saved addresses, not with Chrome's `sessions` API | `sessions` would bring back page history, but it needs a new permission and lists at most 25 closed items. A batch can be bigger |
+| 2026-12-16 | Keep parked tabs in their own saved list, not in the Read later list | Parked tabs expire and leave when restored. Read later items do neither, so tabs people saved before can't be deleted by the new expiry |
+| 2026-12-16 | Parking doesn't change what **Undo close** brings back. Restoring undoes a park | One way back for each action. Sharing the undo would reopen tabs and leave them on the parked list too |
+| 2026-12-16 | Copying saved and parked tabs to bookmarks is optional and off by default. Removing a tab from a list leaves its bookmark | Chrome can sync bookmarks to other devices, and a backup should outlast the list |
 | 2026-12-16 | One rules engine, `checkTabs`, decides what is stale, duplicate, protected or over budget. `suggestTabs` uses it too. Its lists of tabs to act on never include a protected tab | One set of rules, so parking, sleeping and closing can't disagree about what is safe |
 | 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
 
@@ -177,7 +197,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # build, then score group prompts against Gemini Nano in Chrome
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports and bookmarks), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
 
 ### Git hooks
 
@@ -219,7 +239,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/popup/` | React popup UI |
 | `apps/extension/entrypoints/options/` | Settings page |
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
-| `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
+| `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
+| `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, and the settings for parked and saved tabs |
 | `apps/extension/tab-groups/` | Asking the AI for suggestions, and its suggested groups with accept and reject |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, and undo |
 | `apps/extension/tab-budget/` | Tab budget and protected sites: the settings form and where they are saved |
@@ -238,6 +259,6 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, and the last closed tabs (until you quit Chrome) | Now |
-| `bookmarks` | Save the list to a "Read later" folder | Now |
+| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, and the last closed tabs (until you quit Chrome) | Now |
+| `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | Access to one server address (optional) | Send prompts to the server or cloud provider you pick. Access to other addresses is given up when you save | When you click **Connect** for a local server, or **Save** for a cloud provider |
