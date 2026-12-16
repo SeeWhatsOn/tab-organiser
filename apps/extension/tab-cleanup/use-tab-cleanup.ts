@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { MergeSuggestion } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
 import { closeTabs, countUndoableTabs, undoLastClose } from './close-and-reopen-tabs';
+import { closeMergedTabs } from './close-merged-tabs';
 import type { CloseCounts, UndoCounts } from './last-close';
 import { useRefreshOnLoad } from './use-refresh-on-load';
 
@@ -13,6 +15,8 @@ export type TabCleanup = {
   /** What the last action did, in words. Empty until something happens. */
   status: string;
   close(tabIds: number[]): void;
+  /** Accepts a merge: closes its extra tabs if the one to keep is still there. */
+  closeMerged(merge: MergeSuggestion): void;
   undo(): void;
 };
 
@@ -52,13 +56,21 @@ export function useTabCleanup(onTabsChanged: () => void, showError: ShowError): 
     run(closeTabs(tabIds).then(describeClose), 'Could not close tabs');
   }
 
+  function closeMerged(merge: MergeSuggestion) {
+    if (isBusy) return;
+    const closing = closeMergedTabs(merge).then((counts) =>
+      counts ? describeClose(counts) : 'Nothing was closed, because these tabs have changed.',
+    );
+    run(closing, 'Could not merge tabs');
+  }
+
   function undo() {
     if (isBusy) return;
     setHasReopened(true);
     run(undoLastClose().then(describeUndo), 'Could not undo');
   }
 
-  return { undoCount, isBusy, status, close, undo };
+  return { undoCount, isBusy, status, close, closeMerged, undo };
 }
 
 /** "1 tab" or "3 tabs". */

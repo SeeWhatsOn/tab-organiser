@@ -43,7 +43,23 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 - Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing.
 - Parking saves a tab first, and closes it only once it is saved. A tab that has to stay open doesn't stay on the parked list.
 - **Close all suggested** asks you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and the popup says why. Check the list on the settings page and save it again.
-- The last close, one tab or a batch, can be undone until you quit Chrome. Tabs reopen in their old place, but without their back history, scroll position or tab group.
+- A merge shows which tab it keeps and which it closes. If the tab to keep has closed or moved to another page by the time you accept, nothing closes.
+- The last close, one tab, a merge or a batch, can be undone until you quit Chrome. Tabs reopen in their old place, but without their back history, scroll position or tab group.
+
+### What counts as the same page
+
+A merge closes tabs, so the AI is only asked about tabs that pass a strict check first. Missing a merge costs little. A wrong one loses a page.
+
+| Between the tabs | Can they be merged? |
+|---|---|
+| Site, path and page title | Must be the same |
+| Tracking, such as `utm_source` or `fbclid` | Can differ |
+| A place on the page, such as `#comments` | Can differ |
+| Params that pick the content, such as `v`, `id`, `q` or `page`, or that hold a number | Must be the same |
+| App routes, such as `#/settings` or `#inbox/123` | Must be the same |
+| Any other param, such as `view=print` | The AI decides |
+
+If the AI gives no clear answer, the tabs stay apart. The tab kept is a protected one if there is one, otherwise the one you used last.
 
 ### Parked and saved tabs
 
@@ -98,13 +114,13 @@ Early development. Work is tracked as GitHub issues.
 | [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Built (manual Chrome check pending) |
 | [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Built |
 | [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Built (manual Chrome check pending) |
-| [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
+| [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Built (manual Chrome check pending) |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Built (manual Chrome check pending) |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Built (manual Chrome check pending) |
 | [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Built (check with real keys pending) |
-| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
+| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Nano and local servers built. Cloud not started |
 | [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
@@ -142,6 +158,8 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Parking doesn't change what **Undo close** brings back. Restoring undoes a park | One way back for each action. Sharing the undo would reopen tabs and leave them on the parked list too |
 | 2026-12-16 | Copying saved and parked tabs to bookmarks is optional and off by default. Removing a tab from a list leaves its bookmark | Chrome can sync bookmarks to other devices, and a backup should outlast the list |
 | 2026-12-16 | One rules engine, `checkTabs`, decides what is stale, duplicate, protected or over budget. `suggestTabs` uses it too. Its lists of tabs to act on never include a protected tab | One set of rules, so parking, sleeping and closing can't disagree about what is safe |
+| 2026-12-16 | Ask the AI for groups, merges and read-later hints in separate requests | Tested on Gemini Nano with made-up tabs. Alone, the read-later request found 6 of 6 articles with no wrong picks, at 16 and at 40 tabs. One combined request came back in the wrong shape in 2 of 3 runs, and made 2 wrong picks in the third. Separate requests also mean one failure doesn't lose the rest |
+| 2026-12-16 | For merges, ask the AI what each unclear URL param does, not if two tabs are the same page. Fixed rules decide the rest, and no clear answer means no merge | Asked directly, Gemini Nano called all 12 test pairs the same page, including different videos and searches. With the rules and the new question it merged 0 of 25 different pairs, and found 15 of 23 real ones |
 | 2026-12-16 | Show nudges as system notifications | They work with the popup closed and need no access to the pages you visit. The cost is the `notifications` permission |
 | 2026-12-16 | Treat a damaged protected-sites list as unreadable, not as empty | Reading it as empty would let tabs on those sites be closed or parked |
 | 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
@@ -210,10 +228,36 @@ bun run test      # Vitest, runs once
 bun run compile   # TypeScript check, no output files
 bun run lint      # oxlint, finds likely bugs
 bun run format    # oxfmt, formats the code
-bun run eval      # build, then score group prompts against Gemini Nano in Chrome
+bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+
+### Score the AI with evals
+
+Evals send made-up tab lists to a real model, through the same `suggestTabs` call the app uses, and score the groups it suggests.
+
+```bash
+bun run eval                                                # Gemini Nano, in Chrome
+bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
+bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
+```
+
+Leave out `--model` to see what the server offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+
+**The score** is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. The command only fails if a case gets no usable answer.
+
+**To add a case:**
+
+1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public.
+2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
+3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
+
+| `expect` field | Meaning |
+|---|---|
+| `together: [[1, 3]]` | These tabs must share a group. Part marks if only some do |
+| `apart: [[1, 2]]` | No two of these tabs may share a group |
+| `ungrouped: [5]` | These tabs must not be in any group |
 
 ### Git hooks
 
@@ -246,7 +290,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `compile` | `tsc --noEmit` in each workspace |
 | `lint` | Find likely bugs with oxlint. Rules are in `.oxlintrc.json` |
 | `format` | Format the code with oxfmt. Markdown is left alone. `format:check` only reports |
-| `eval` | Build the extension and score `packages/evals/cases` against Gemini Nano |
+| `eval` | Score a model on `packages/evals/cases`. Builds the extension first if the model is Gemini Nano |
 
 ### Project layout
 
@@ -255,17 +299,17 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/popup/` | React popup UI |
 | `apps/extension/entrypoints/options/` | Settings page |
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
-| `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
+| `apps/extension/read-later/` | Read-later list: saving, the AI's hints, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
 | `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, and the settings for parked and saved tabs |
-| `apps/extension/tab-groups/` | Asking the AI for suggestions, and its suggested groups with accept and reject |
-| `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, and undo |
+| `apps/extension/tab-groups/` | Asking the AI for all its suggestions, and its suggested groups with accept and reject |
+| `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, and undo |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
-| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, group prompts, reading replies, scoring |
+| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring |
 | `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic |
-| `packages/evals/` | Bun script and JSON cases that call the on-device model |
+| `packages/evals/` | Made-up tab lists, and the script that scores a real model on them |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 

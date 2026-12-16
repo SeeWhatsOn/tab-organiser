@@ -11,7 +11,7 @@ export type DuplicateSet = {
 };
 
 /** Protected tabs win, then the most recently used, then the lowest id. `copies` must be non-empty. */
-function pickKeeper(copies: TabSnapshot[], protectedIds: Set<number>): TabSnapshot {
+export function pickKeeper(copies: TabSnapshot[], protectedIds: Set<number>): TabSnapshot {
   return copies.toSorted(
     (a, b) =>
       Number(protectedIds.has(b.id)) - Number(protectedIds.has(a.id)) ||
