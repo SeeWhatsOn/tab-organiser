@@ -8,16 +8,6 @@ export interface GroupSuggestion {
   windowId?: number;
 }
 
-export interface GroupExpectation {
-  tabIds: number[];
-}
-
-export interface GroupScore {
-  matched: number;
-  total: number;
-  misses: string[];
-}
-
 const SCHEMA = '{"groups":[{"name":"string","tabIds":[1,2],"reason":"string"}]}';
 
 export function buildGroupPrompt(tabs: TabSnapshot[]): string {
@@ -46,20 +36,6 @@ export function parseGroupSuggestions(text: string, tabs: TabSnapshot[]): GroupS
     if (parsed) suggestions.push(parsed);
   }
   return suggestions;
-}
-
-export function scoreGroupSuggestions(
-  actual: GroupSuggestion[],
-  expected: GroupExpectation[],
-): GroupScore {
-  const misses: string[] = [];
-  let matched = 0;
-  for (const expectation of expected) {
-    const hit = actual.some((group) => expectation.tabIds.every((id) => group.tabIds.includes(id)));
-    if (hit) matched += 1;
-    else misses.push(`missing a group that contains tabs ${expectation.tabIds.join(', ')}`);
-  }
-  return { matched, total: expected.length, misses };
 }
 
 function parseGroup(group: unknown, known: Set<number>): GroupSuggestion | undefined {

@@ -14,7 +14,7 @@
     "zip:firefox": "bun run --filter @tab-organiser/extension zip:firefox",
     "test": "bun run --filter @tab-organiser/suggestions --filter @tab-organiser/ai --filter @tab-organiser/extension test",
     "compile": "bun run --filter '*' compile",
-    "eval": "bun run --filter @tab-organiser/extension build && bun run --filter @tab-organiser/evals eval",
+    "eval": "bun run --cwd packages/evals eval",
     "lint": "oxlint",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
