@@ -1,7 +1,3 @@
-// The app uses `suggestTabs`. Only packages/evals needs the prompt and parser on their own.
-export {
-  buildGroupPrompt,
-  parseGroupSuggestions,
-  scoreGroupSuggestions,
-} from './group-suggestions';
-export type { GroupExpectation } from './group-suggestions';
+// Only packages/evals uses these. The app uses `suggestTabs`.
+export { scoreGroups } from './score-groups';
+export type { GroupExpectation, GroupScore } from './score-groups';
