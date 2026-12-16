@@ -9,18 +9,25 @@ const savedBudgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 /** Loads the saved budget settings and saves changes to them. */
 export function useBudgetSettings(showError: ShowError): {
   /**
-   * Undefined until the settings have been read. Stays undefined if that fails, because the
-   * defaults would leave the user's protected sites unprotected.
+   * Undefined until the settings have been read. Stays undefined if that fails or the protected
+   * sites are damaged, because acting without them would leave those tabs unprotected.
    */
   budgetSettings: BudgetSettings | undefined;
+  /** For the settings form only. Holds what could be read of damaged settings, to repair them. */
+  settingsToEdit: BudgetSettings | undefined;
   saveBudgetSettings(settings: BudgetSettings): Promise<boolean>;
 } {
   const [budgetSettings, setBudgetSettings] = useState<BudgetSettings>();
+  const [settingsToEdit, setSettingsToEdit] = useState<BudgetSettings>();
 
   useEffect(() => {
     savedBudgetSettings
-      .load()
-      .then(setBudgetSettings)
+      .loadForEditing()
+      .then(({ settings, problem }) => {
+        setSettingsToEdit(settings);
+        if (problem) showError(`Nothing will be suggested for closing. ${problem}`);
+        else setBudgetSettings(settings);
+      })
       .catch((e: unknown) => showError(`Could not read your tab budget: ${errorMessage(e)}`));
   }, [showError]);
 
@@ -37,5 +44,5 @@ export function useBudgetSettings(showError: ShowError): {
     }
   }
 
-  return { budgetSettings, saveBudgetSettings };
+  return { budgetSettings, settingsToEdit, saveBudgetSettings };
 }
