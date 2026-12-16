@@ -12,6 +12,9 @@ import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
+import { hoursToMs } from '../../tab-cleanup/age-threshold';
+import { AgeThresholdSetting } from '../../tab-cleanup/AgeThresholdSetting';
+import { useAgeThreshold } from '../../tab-cleanup/use-age-threshold';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
@@ -37,6 +40,7 @@ function App() {
   const [now] = useState(() => Date.now());
   const readLater = useReadLater(setError);
   const { settings } = useProviderChoice(setError);
+  const { staleAfterHours, saveStaleAfterHours } = useAgeThreshold(setError);
   const modelSetup = useModelStatus(settings, setError);
 
   useEffect(() => {
@@ -47,9 +51,15 @@ function App() {
   }, []);
 
   useEffect(() => {
+    // Wait for the saved threshold, so the list doesn't flash suggestions made with the default.
+    if (staleAfterHours === undefined) return;
     let isCurrent = true;
     // No `ai` yet, so nothing is sent to a model. The popup can't show groups until #8.
-    suggestTabs({ tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []), now })
+    suggestTabs({
+      tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
+      now,
+      staleAfterMs: hoursToMs(staleAfterHours),
+    })
       .then(({ close }) => {
         if (isCurrent) setSuggestions(close);
       })
@@ -57,7 +67,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [tabs, now]);
+  }, [tabs, now, staleAfterHours]);
 
   function closeTab(tabId: number) {
     browser.tabs
@@ -84,6 +94,7 @@ function App() {
       <AiSetupMessage setup={modelSetup} />
 
       <h2>Suggested to close ({suggestions.length})</h2>
+      <AgeThresholdSetting staleAfterHours={staleAfterHours} onChange={saveStaleAfterHours} />
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
       <ul className="tab-list">
         {suggestions.map((suggestion) => (
