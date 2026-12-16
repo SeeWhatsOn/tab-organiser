@@ -35,7 +35,17 @@ export function tab(
   url: string,
   state: { pinned?: boolean; audible?: boolean } = {},
 ): TabSnapshot {
-  return { id, url, title, lastAccessed: NOW, pinned: false, audible: false, ...state };
+  return {
+    id,
+    url,
+    title,
+    lastAccessed: NOW,
+    pinned: false,
+    audible: false,
+    windowId: 1,
+    isGrouped: false,
+    ...state,
+  };
 }
 
 /** Runs one case against a model. Throws if the model gives no usable answer. */

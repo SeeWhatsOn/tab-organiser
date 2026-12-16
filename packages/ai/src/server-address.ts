@@ -1,3 +1,4 @@
+import { cloudProviders } from './cloud-providers';
 import type { ModelSettings } from './model-settings';
 
 /** Tidies a typed server address, adding `http://` and `/v1` if missing. Undefined if unusable. */
@@ -21,6 +22,22 @@ export function staysOnThisComputer(settings: ModelSettings): boolean {
       return true;
     case 'local-server':
       return isOnThisComputer(settings.baseUrl) && !isOllamaCloudModel(settings.model);
+    case 'openai':
+    case 'anthropic':
+      return false;
+  }
+}
+
+/** The address a choice sends prompts to. Undefined for the built-in model, which needs none. */
+export function modelServerAddress(settings: ModelSettings): string | undefined {
+  switch (settings.provider) {
+    case 'chrome-nano':
+      return undefined;
+    case 'local-server':
+      return settings.baseUrl;
+    case 'openai':
+    case 'anthropic':
+      return cloudProviders[settings.provider].baseUrl;
   }
 }
 

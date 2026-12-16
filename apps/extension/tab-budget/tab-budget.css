@@ -1,0 +1,20 @@
+.budget-settings label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.budget-settings input,
+.budget-settings textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.6em;
+  font: inherit;
+}
+
+.budget-settings small {
+  display: block;
+  margin-bottom: 0.5rem;
+  opacity: 0.7;
+}

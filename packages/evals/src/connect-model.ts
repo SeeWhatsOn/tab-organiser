@@ -26,7 +26,8 @@ export async function chooseModel(args: string[]): Promise<ModelSettings> {
       return { provider: 'chrome-nano' };
     case 'local-server':
       return chooseLocalModel(values.url ?? OLLAMA_ADDRESS, values.model);
-    // Cloud providers (#14) go here. Read their keys from environment variables and never print them.
+    // Cloud providers go here: return their settings, with the key from an environment variable.
+    // Never print the key.
     default:
       throw new Error(`Unknown provider "${values.provider}". Use chrome-nano or local-server.`);
   }

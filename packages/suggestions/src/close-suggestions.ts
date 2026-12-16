@@ -1,5 +1,5 @@
+import { checkTabs, type CheckTabsInput } from './check-tabs';
 import { formatTabAge } from './tab-age';
-import type { TabSnapshot } from './tab-snapshot';
 
 /** A tab to close, and why. */
 export interface CloseSuggestion {
@@ -8,63 +8,25 @@ export interface CloseSuggestion {
   reason: string;
 }
 
-function isProtected(tab: TabSnapshot): boolean {
-  return tab.pinned || tab.audible;
-}
-
-/** Protected tabs win, then the most recently used, then the lowest id. `copies` must be non-empty. */
-function pickKeeper(copies: TabSnapshot[]): TabSnapshot {
-  return copies.toSorted(
-    (a, b) =>
-      Number(isProtected(b)) - Number(isProtected(a)) ||
-      (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0) ||
-      a.id - b.id,
-  )[0]!;
-}
-
-function findDuplicates(tabs: TabSnapshot[]) {
-  const byUrl = new Map<string, TabSnapshot[]>();
-  for (const tab of tabs) {
-    byUrl.set(tab.url, [...(byUrl.get(tab.url) ?? []), tab]);
-  }
-
-  const extraReasons = new Map<number, string>();
-  const keeperIds = new Set<number>();
-  for (const copies of byUrl.values()) {
-    if (copies.length < 2) continue;
-    const keeper = pickKeeper(copies);
-    keeperIds.add(keeper.id);
-    for (const copy of copies) {
-      if (copy !== keeper) extraReasons.set(copy.id, `Duplicate of "${keeper.title}"`);
-    }
-  }
-  return { extraReasons, keeperIds };
-}
-
-/** Suggests closing stale tabs and extra copies, but never pinned tabs or tabs playing audio. */
+/** Suggests closing stale tabs and extra copies. Which tabs those are comes from `checkTabs`. */
 export function suggestClosing(
-  tabs: TabSnapshot[],
-  now: number,
-  staleAfterMs: number,
+  input: Pick<CheckTabsInput, 'tabs' | 'now' | 'staleAfterMs' | 'protectedSites'>,
 ): CloseSuggestion[] {
-  const { extraReasons, keeperIds } = findDuplicates(tabs);
-  const suggestions: CloseSuggestion[] = [];
+  const { staleIds, duplicates } = checkTabs(input);
+  const titles = new Map(input.tabs.map((tab) => [tab.id, tab.title]));
+  const stale = new Set(staleIds);
+  const keeperIds = new Set(duplicates.map((set) => set.keepId));
+  const keeperOf = new Map(
+    duplicates.flatMap((set) => set.extraIds.map((id) => [id, set.keepId] as const)),
+  );
 
-  for (const tab of tabs) {
-    if (isProtected(tab)) continue;
-
-    const duplicateReason = extraReasons.get(tab.id);
-    const isStale = tab.lastAccessed !== undefined && now - tab.lastAccessed >= staleAfterMs;
-
-    if (duplicateReason) {
-      suggestions.push({ tabId: tab.id, title: tab.title, reason: duplicateReason });
-    } else if (isStale && !keeperIds.has(tab.id)) {
-      suggestions.push({
-        tabId: tab.id,
-        title: tab.title,
-        reason: `Last opened ${formatTabAge(tab.lastAccessed, now)}`,
-      });
+  return input.tabs.flatMap(({ id, title, lastAccessed }) => {
+    const keeperId = keeperOf.get(id);
+    if (keeperId !== undefined) {
+      return { tabId: id, title, reason: `Duplicate of "${titles.get(keeperId)}"` };
     }
-  }
-  return suggestions;
+    // Closing the kept copy too would lose the page.
+    if (!stale.has(id) || keeperIds.has(id)) return [];
+    return { tabId: id, title, reason: `Last opened ${formatTabAge(lastAccessed, input.now)}` };
+  });
 }
