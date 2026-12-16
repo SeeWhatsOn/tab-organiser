@@ -1,0 +1,31 @@
+.tab-groups-list,
+.tab-group-tabs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab-group {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.tab-group h3,
+.tab-group-reason {
+  margin: 0;
+}
+
+.tab-group-reason {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.tab-group-tabs {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.tab-group-tabs li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
