@@ -13,9 +13,10 @@ const REPLY = JSON.stringify({
     { name: 'Trips', tabIds: [3, 4], reason: 'Same trip' },
   ],
   params: [],
+  // Tabs 1 and 2 share a number here, as they are on the same page. So these are tabs 3 and 4.
   readLater: [
+    { tabId: 2, reason: 'Long' },
     { tabId: 3, reason: 'Long' },
-    { tabId: 4, reason: 'Long' },
   ],
 });
 
