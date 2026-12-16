@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createAutopilotState,
+  firstRunAt,
   isActive,
   nextAlarmAt,
   type AutopilotStateStore,
@@ -65,6 +66,17 @@ describe('Autopilot state', () => {
     expect((await autopilot.advance(NOW + 29 * MINUTE)).isRunDue).toBe(false);
     expect((await autopilot.advance(NOW + 30 * MINUTE)).isRunDue).toBe(true);
   });
+
+  it.each([[15], [30], [60], [1440]])(
+    'knows before it is turned on when the first run will be, at %i minutes',
+    async (everyMinutes) => {
+      const autopilot = setUp({ isOn: false, everyMinutes });
+      const expected = firstRunAt(everyMinutes, NOW);
+      await autopilot.turnOn(NOW);
+      expect(expected).toBe(NOW + Math.min(everyMinutes, 30) * MINUTE);
+      expect((await autopilot.load()).nextRunAt).toBe(expected);
+    },
+  );
 
   it('runs once each time it is due', async () => {
     const autopilot = setUp(on(NOW));

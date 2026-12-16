@@ -89,7 +89,7 @@ Set both on the settings page (**Settings** in the popup). The toolbar icon show
 
 ### Autopilot
 
-Off by default. It parks tabs on a timer. Turn it on from the settings page, which first shows which tabs it would park if it ran now.
+Off by default. It parks tabs on a timer. Turn it on from the settings page, which first shows how many tabs the first run would park, and which.
 
 | | How it works |
 |---|---|
@@ -98,7 +98,7 @@ Off by default. It parks tabs on a timer. Turn it on from the settings page, whi
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
 | **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up |
 | **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |
-| **Undo** | The popup lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away |
+| **Undo** | The popup lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away. That run still applies your budget, so pause Autopilot to keep extra tabs open |
 
 - **Shortcut:** `Alt+Shift+P` pauses it or turns it back on. At `chrome://extensions/shortcuts` you can change it, and set keys for the 1 hour and tomorrow pauses.
 - **If a setting can't be read,** nothing is parked, and the log says why.

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { ShowError } from '../read-later/use-read-later';
 import { tabCount } from '../tab-cleanup/use-tab-cleanup';
 import { previewRun } from './autopilot-tabs';
-import { isPaused } from './autopilot-state';
+import { firstRunAt, isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
 import { formatWhen } from './format-when';
 import { useAutopilot } from './use-autopilot';
@@ -20,7 +20,10 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
   const { state, now } = view;
 
   const explain = () =>
-    run(async () => setToConfirm(await previewRun()), 'Autopilot can’t be turned on yet');
+    run(
+      async () => setToConfirm(await previewRun(firstRunAt(state.everyMinutes, Date.now()))),
+      'Autopilot can’t be turned on yet',
+    );
 
   function turn(isOn: boolean) {
     run(async () => {
@@ -54,6 +57,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
           value={state.everyMinutes}
           onChange={(event) => {
             const minutes = Number(event.target.value);
+            setToConfirm(undefined);
             run(
               () => autopilotState.setEveryMinutes(minutes, Date.now()),
               'Could not change how often Autopilot runs',
@@ -81,8 +85,8 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
         <div role="alert">
           <p>
             <strong>
-              If it ran now, it would park {tabCount(toConfirm.length)}. The first run is in{' '}
-              {describeMinutes(Math.min(state.everyMinutes, 30))}.
+              The first run, in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}, would
+              park {tabCount(toConfirm.length)} if you don’t use them before then.
             </strong>
           </p>
           {toConfirm.length > 0 && (

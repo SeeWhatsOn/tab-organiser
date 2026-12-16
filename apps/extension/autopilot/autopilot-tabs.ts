@@ -35,12 +35,13 @@ export async function settleLog(): Promise<void> {
   await settleCutOffRuns(activityLog, readParkedTabs);
 }
 
-/** The titles of the tabs a run would park right now. Fails if a run would. */
-export async function previewRun(): Promise<string[]> {
+/**
+ * The titles of the tabs a run at time `at` would park, if none are used before then. Fails if a
+ * run would fail now.
+ */
+export async function previewRun(at: number): Promise<string[]> {
   const rules = await chromeRun.loadRules();
-  return pickTabsToPark(await readOpenTabs(), rules, Date.now()).map(
-    ({ title, url }) => title || url,
-  );
+  return pickTabsToPark(await readOpenTabs(), rules, at).map(({ title, url }) => title || url);
 }
 
 /** Restores the tabs of one run that are still parked, and puts the next run off. */

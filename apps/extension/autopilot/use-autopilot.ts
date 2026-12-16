@@ -23,7 +23,7 @@ export type AutopilotView = {
 export function useAutopilot(showError: ShowError): {
   /** Undefined until everything has been read, and if that fails. */
   view: AutopilotView | undefined;
-  /** What a run would do right now, in words. Empty until that is known. */
+  /** What the next run would do, in words. Empty until that is known. */
   preview: string;
   isBusy: boolean;
   /** Does one action at a time, and shows `failure` with the reason if it fails. */
@@ -37,8 +37,8 @@ export function useAutopilot(showError: ShowError): {
     Promise.all([autopilotState.load(), activityLog.list(), readParkedTabs()])
       .then(([state, runs, parkedTabs]) => setView({ state, runs, parkedTabs, now: Date.now() }))
       .catch((e: unknown) => showError(`Could not read Autopilot: ${errorMessage(e)}`));
-    previewRun()
-      .then((titles) => setPreview(`If it ran now, it would park ${tabCount(titles.length)}.`))
+    describeNextRun()
+      .then(setPreview)
       .catch((e: unknown) => setPreview(`It can't run yet. ${errorMessage(e)}`));
   }, [showError]);
 
@@ -58,4 +58,11 @@ export function useAutopilot(showError: ShowError): {
   }
 
   return { view, preview, isBusy, run };
+}
+
+async function describeNextRun(): Promise<string> {
+  const { nextRunAt } = await autopilotState.load();
+  if (nextRunAt === undefined) return '';
+  const { length } = await previewRun(nextRunAt);
+  return `It would park ${tabCount(length)}, if you don't use them before then.`;
 }

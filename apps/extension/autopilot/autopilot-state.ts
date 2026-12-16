@@ -96,6 +96,11 @@ export function createAutopilotState(store: AutopilotStateStore): SavedAutopilot
   };
 }
 
+/** When the first run would be, if Autopilot was turned on or started waiting again now. */
+export function firstRunAt(everyMinutes: number, now: number): number {
+  return now + Math.min(everyMinutes, FRESH_WAIT_MINUTES) * MINUTE_MS;
+}
+
 /** Whether Autopilot may act: turned on, and not paused. */
 export function isActive(state: AutopilotState, now: number): boolean {
   return state.isOn && !isPaused(state, now);
@@ -130,7 +135,7 @@ function nextStep(
     return wait(startAfresh(state, now));
   }
   if (hasJustStarted) {
-    const earliest = now + freshWaitMs(state);
+    const earliest = firstRunAt(everyMinutes, now);
     return wait(nextRunAt < earliest ? { ...state, nextRunAt: earliest } : state);
   }
   if (now < nextRunAt) return wait(state);
@@ -138,11 +143,7 @@ function nextStep(
 }
 
 function startAfresh({ isOn, everyMinutes }: AutopilotState, now: number): AutopilotState {
-  return { isOn, everyMinutes, nextRunAt: now + freshWaitMs({ everyMinutes }) };
-}
-
-function freshWaitMs({ everyMinutes }: Pick<AutopilotState, 'everyMinutes'>): number {
-  return Math.min(everyMinutes, FRESH_WAIT_MINUTES) * MINUTE_MS;
+  return { isOn, everyMinutes, nextRunAt: firstRunAt(everyMinutes, now) };
 }
 
 // Damaged parts always lead to doing less: off, still paused, or a fresh wait.
