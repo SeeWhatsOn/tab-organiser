@@ -31,6 +31,8 @@ export type ParkList = {
   list(openPages: readonly OpenPage[]): Promise<ParkedTab[]>;
   /** Replaces the saved tabs with what `edit` returns. Return the same array to save nothing. */
   change(edit: (tabs: ParkedTab[]) => ParkedTab[]): Promise<void>;
+  /** Call when Chrome gives an open tab a new id, as it can when the tab goes to sleep. */
+  replaceTabId(oldId: number, newId: number): Promise<void>;
   remove(url: string): Promise<void>;
   setStarred(url: string, isStarred: boolean): Promise<void>;
   /** Deletes the tabs that have been parked for this many days, and returns them. */
@@ -55,6 +57,16 @@ export function createParkList(store: ParkListStore): ParkList {
     change,
 
     list: async (openPages) => (await read()).filter((tab) => !isStillOpen(tab, openPages)),
+
+    replaceTabId: (oldId, newId) =>
+      change((tabs) => {
+        if (!tabs.some(({ closingTabIds }) => closingTabIds?.includes(oldId))) return tabs;
+        return tabs.map((tab) =>
+          tab.closingTabIds
+            ? { ...tab, closingTabIds: tab.closingTabIds.map((id) => (id === oldId ? newId : id)) }
+            : tab,
+        );
+      }),
 
     remove: (url) => change((tabs) => tabs.filter((tab) => tab.url !== url)),
 

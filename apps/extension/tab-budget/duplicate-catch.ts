@@ -18,6 +18,8 @@ export type DuplicateCatch = {
   opened(tab: { id: number; incognito: boolean }): Promise<void>;
   /** Call when a tab finishes loading. Says whether to offer the tab that already has the page. */
   loaded(tabId: number, tabs: OpenTab[], settings: BudgetSettings, now: number): Promise<boolean>;
+  /** Call when Chrome gives a tab a new id, as it can when the tab goes to sleep. */
+  replaced(oldId: number, newId: number): Promise<void>;
   /** Says whether the offer was about this tab, so is now pointless. */
   closed(tabId: number): Promise<boolean>;
   /** The tab to switch to, if it still has the page. */
@@ -73,6 +75,17 @@ export function createDuplicateCatch(saved: {
 
       await saved.offered.set({ tabId, url: tab.url });
       return true;
+    },
+
+    async replaced(oldId, newId) {
+      const watched = await loadWatched();
+      if (watched.some(({ tabId }) => tabId === oldId)) {
+        await saved.watched.set(
+          watched.map((each) => (each.tabId === oldId ? { ...each, tabId: newId } : each)),
+        );
+      }
+      const offer = await loadOffer();
+      if (offer?.tabId === oldId) await saved.offered.set({ ...offer, tabId: newId });
     },
 
     async closed(tabId) {

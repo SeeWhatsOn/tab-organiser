@@ -59,6 +59,9 @@ export function watchTabBudget(): void {
       if (await duplicates.closed(tabId)) await browser.notifications.clear(NUDGE.duplicate);
     });
   });
+  browser.tabs.onReplaced.addListener((newId, oldId) => {
+    inTurn(() => duplicates.replaced(oldId, newId));
+  });
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
     if (status === 'complete') inTurn(() => offerOpenTab(tabId));
   });
