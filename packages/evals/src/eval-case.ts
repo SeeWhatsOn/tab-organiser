@@ -28,7 +28,7 @@ export type CaseResult = {
   misses: string[];
 };
 
-/** Builds one made-up tab. Number them 1, 2, 3: `chromeTabId` makes the ids the model sees. */
+/** Builds one made-up tab. Number them 1, 2, 3: `chromeTabId` makes the ids `suggestTabs` gets. */
 export function tab(
   id: number,
   title: string,
@@ -84,8 +84,8 @@ async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<
 
 /**
  * Turns a case's tab number into an id like Chrome's: long, mostly the same digits as its
- * neighbours', and not in tab order. Gemini Nano groups worse with these than with 1, 2, 3. Never
- * repeats below 1009.
+ * neighbours', and not in tab order. A prompt that showed these would score worse on Gemini Nano.
+ * Never repeats below 1009.
  */
 function chromeTabId(caseNumber: number): number {
   return 1_283_746_000 + ((caseNumber * 397) % 1009);
