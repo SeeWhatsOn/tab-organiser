@@ -1,0 +1,15 @@
+.close-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.close-all button {
+  padding: 0.4em 0.7em;
+}
+
+.close-all p {
+  flex-basis: 100%;
+  margin: 0;
+}
