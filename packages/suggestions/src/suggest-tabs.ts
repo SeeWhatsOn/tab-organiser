@@ -10,6 +10,7 @@ import {
   parseHarmlessParams,
   type MergeSuggestion,
 } from './merge-suggestions';
+import { numberTabs } from './numbered-tabs';
 import {
   buildReadLaterPrompt,
   findReadable,
@@ -89,8 +90,9 @@ async function askFor(
     case 'groups': {
       const groupable = tabs.filter(isGroupable);
       if (groupable.length < 2) return {};
-      const groups = await askTwice(ai, buildGroupPrompt(groupable), (reply) =>
-        parseGroupSuggestions(reply, groupable),
+      const numbered = numberTabs(groupable);
+      const groups = await askTwice(ai, buildGroupPrompt(numbered), (reply) =>
+        parseGroupSuggestions(reply, numbered),
       );
       return { groups: keepGroupable(groups, tabs) };
     }
@@ -106,8 +108,9 @@ async function askFor(
     case 'readLater': {
       const readable = findReadable(tabs, protectedIds);
       if (readable.length === 0) return {};
-      const readLater = await askTwice(ai, buildReadLaterPrompt(readable), (reply) =>
-        parseReadLaterHints(reply, readable),
+      const numbered = numberTabs(readable);
+      const readLater = await askTwice(ai, buildReadLaterPrompt(numbered), (reply) =>
+        parseReadLaterHints(reply, numbered),
       );
       return { readLater };
     }
