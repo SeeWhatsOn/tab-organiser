@@ -9,11 +9,13 @@ import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
 import { errorMessage } from '../../read-later/error-message';
+import { ReadLaterHints } from '../../read-later/ReadLaterHints';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
+import { MergePanel } from '../../tab-cleanup/MergePanel';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
@@ -56,7 +58,12 @@ function App() {
   const modelSetup = useModelStatus(settings, setError);
   const snapshots = tabs.flatMap((tab) => toSnapshot(tab) ?? []);
   const isModelReady = modelSetup.status?.state === 'ready';
-  const { ai, retry } = useAiSuggestions(snapshots, now, isModelReady ? settings : undefined);
+  const protectedSites = budgetSettings?.protectedSites;
+  const { ai, retry } = useAiSuggestions(
+    snapshots,
+    now,
+    isModelReady && settings && protectedSites ? { settings, protectedSites } : undefined,
+  );
 
   const loadTabs = useCallback(() => {
     browser.tabs
@@ -106,11 +113,18 @@ function App() {
       <AiSetupMessage setup={modelSetup} />
 
       <TabGroupsPanel
-        ai={ai}
-        retry={retry}
+        ai={ai.groups}
+        retry={() => retry('groups')}
         tabs={snapshots}
         readTabs={readSnapshots}
         showError={setError}
+      />
+
+      <MergePanel
+        ai={ai.merges}
+        retry={() => retry('merges')}
+        tabs={snapshots}
+        cleanup={tabCleanup}
       />
 
       <h2>Suggested to close ({suggestions.length})</h2>
@@ -129,6 +143,12 @@ function App() {
         ))}
       </ul>
 
+      <ReadLaterHints
+        ai={ai.readLater}
+        retry={() => retry('readLater')}
+        tabs={snapshots}
+        readLater={readLater}
+      />
       <ReadLaterPanel readLater={readLater} showError={setError} />
 
       <h2>All tabs ({tabs.length})</h2>
