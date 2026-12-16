@@ -16,11 +16,17 @@ function tab(id: number, url: string, overrides: Partial<TabSnapshot> = {}): Tab
   };
 }
 
-/** Asks for merges from a fake model that says all these tabs, or the given ids, are one page. */
-async function mergeAll(
+type ParamAnswer = { id: unknown; kind: string; reason: string };
+
+const ALL_DISPLAY = [1, 2, 3].map((id) => ({ id, kind: 'display', reason: 'Changes the layout' }));
+
+/** Asks for merges from a fake model. Unless told otherwise, it calls every param harmless. */
+async function findMerges(
   tabs: TabSnapshot[],
-  saysSame: unknown[] = tabs.map(({ id }) => id),
-  protectedSites: string[] = [],
+  {
+    params = ALL_DISPLAY,
+    protectedSites,
+  }: { params?: ParamAnswer[]; protectedSites?: string[] } = {},
 ) {
   const prompts: string[] = [];
   const result = await suggestTabs({
@@ -30,7 +36,7 @@ async function mergeAll(
     aiKinds: ['merges'],
     ai: async (prompt) => {
       prompts.push(prompt);
-      return JSON.stringify({ merges: [{ tabIds: saysSame, reason: 'Same story' }] });
+      return JSON.stringify({ params });
     },
   });
   const ids = result.merges.map(({ keep, close }) => ({
@@ -41,9 +47,9 @@ async function mergeAll(
 }
 
 describe('suggestTabs: merges from the AI', () => {
-  it('keeps the most recently used tab and lists the others to close, with a reason', async () => {
-    const { merges } = await mergeAll([
-      tab(2, `${ARTICLE}?utm_source=mail`),
+  it('keeps the most recently used tab and lists the others to close, with the AI reason', async () => {
+    const { merges } = await findMerges([
+      tab(2, `${ARTICLE}?view=print`),
       tab(1, `${ARTICLE}#comments`),
       tab(3, ARTICLE),
     ]);
@@ -51,79 +57,72 @@ describe('suggestTabs: merges from the AI', () => {
       {
         keep: { tabId: 1, title: 'Big story', url: `${ARTICLE}#comments` },
         close: [
-          { tabId: 2, title: 'Big story', url: `${ARTICLE}?utm_source=mail` },
+          { tabId: 2, title: 'Big story', url: `${ARTICLE}?view=print` },
           { tabId: 3, title: 'Big story', url: ARTICLE },
         ],
-        reason: 'Same story',
+        reason: 'Changes the layout',
       },
     ]);
   });
 
-  it('only tells the AI about tabs that could be the same page', async () => {
-    const { prompts } = await mergeAll([
-      tab(1, ARTICLE),
-      tab(2, `${ARTICLE}?view=print`),
-      tab(3, 'https://private.example/other'),
+  it('asks the AI what each unclear param does, and nothing about other tabs', async () => {
+    const { prompts } = await findMerges([
+      tab(1, `${ARTICLE}?utm_source=mail`),
+      tab(2, `${ARTICLE}?view=print&lang=en`),
+      tab(3, `${ARTICLE}?view=full&lang=en`),
+      tab(4, 'https://private.example/other?mood=secret', { title: 'Diary' }),
     ]);
     expect(prompts).toHaveLength(1);
-    expect(prompts[0]).toContain(`${ARTICLE}?view=print`);
-    expect(prompts[0]).not.toContain('private.example');
+    expect(prompts[0]).toContain('1. "view" on the page "Big story": not set, print, full');
+    expect(prompts[0]).toContain('2. "lang" on the page "Big story": not set, en');
+    expect(prompts[0]).not.toMatch(/Diary|mood|secret|utm_source/);
   });
 
-  it('does not suggest tabs the AI says are different', async () => {
-    expect((await mergeAll([tab(1, ARTICLE), tab(2, `${ARTICLE}?view=print`)], [])).ids).toEqual(
-      [],
-    );
-  });
-
-  it('never merges different pages, even if the AI says they are the same', async () => {
-    const { ids } = await mergeAll([
-      tab(1, ARTICLE),
-      tab(2, `${ARTICLE}?view=print`),
-      tab(3, 'https://news.example/other'),
-      tab(4, 'https://news.example/other?view=print'),
-      tab(5, 'https://elsewhere.example/story'),
+  it('does not ask about a param that is the same in every tab', async () => {
+    const { prompts, ids } = await findMerges([
+      tab(1, `${ARTICLE}?lang=en`),
+      tab(2, `${ARTICLE}?lang=en#top`),
     ]);
-    expect(ids).toEqual([
-      { keep: 1, close: [2] },
-      { keep: 3, close: [4] },
-    ]);
+    expect(prompts).toEqual([]);
+    expect(ids).toEqual([{ keep: 1, close: [2] }]);
   });
 
-  it('puts each tab in one merge at most, so accepting two cannot close every copy', async () => {
-    const tabs = [tab(1, ARTICLE), tab(2, `${ARTICLE}?view=print`), tab(3, `${ARTICLE}#top`)];
-    const { merges } = await suggestTabs({
-      tabs,
-      now: NOW,
-      aiKinds: ['merges'],
-      ai: async () =>
-        JSON.stringify({
-          merges: [
-            { tabIds: [1, 2], reason: 'First' },
-            { tabIds: [2, 3], reason: 'Second' },
-          ],
-        }),
-    });
-    expect(merges.map(({ reason }) => reason)).toEqual(['First']);
+  it.each([
+    ['says the param picks other content', [{ id: 1, kind: 'content', reason: 'Picks a city' }]],
+    ['does not mention the param', []],
+    ['gives a kind we do not know', [{ id: 1, kind: 'maybe', reason: 'Not sure' }]],
+    ['gives no reason', [{ id: 1, kind: 'display', reason: ' ' }]],
+    [
+      'contradicts itself',
+      [
+        { id: 1, kind: 'content', reason: 'Picks a city' },
+        { id: 1, kind: 'display', reason: 'Layout' },
+      ],
+    ],
+  ])('does not merge when the AI %s', async (_name, params) => {
+    const tabs = [tab(1, `${ARTICLE}?city=leeds`), tab(2, `${ARTICLE}?city=york`)];
+    expect((await findMerges(tabs, { params })).ids).toEqual([]);
   });
 
-  it('can make two separate merges from tabs that could have been one', async () => {
-    const tabs = ['?view=print', '?view=print#a', '?view=full', '?view=full#a'].map((end, index) =>
-      tab(index + 1, `${ARTICLE}${end}`),
+  it('merges within each value of a param that picks other content', async () => {
+    const { merges } = await findMerges(
+      [
+        tab(1, `${ARTICLE}?city=leeds`),
+        tab(2, `${ARTICLE}?city=york`),
+        tab(3, `${ARTICLE}?city=leeds&view=print`),
+        tab(4, `${ARTICLE}?city=york&view=print`),
+      ],
+      {
+        params: [
+          { id: 1, kind: 'content', reason: 'Picks a city' },
+          { id: '2', kind: 'tracking', reason: 'Says where you came from' },
+        ],
+      },
     );
-    const { merges } = await suggestTabs({
-      tabs,
-      now: NOW,
-      aiKinds: ['merges'],
-      ai: async () =>
-        JSON.stringify({
-          merges: [
-            { tabIds: [1, 2], reason: 'Print' },
-            { tabIds: [3, 4], reason: 'Full' },
-          ],
-        }),
-    });
-    expect(merges.map(({ reason }) => reason)).toEqual(['Print', 'Full']);
+    expect(merges.map(({ keep, close, reason }) => [keep.tabId, close[0]?.tabId, reason])).toEqual([
+      [1, 3, 'Says where you came from'],
+      [2, 4, 'Says where you came from'],
+    ]);
   });
 });
 
@@ -140,13 +139,13 @@ describe('suggestTabs: params that point to a different page', () => {
     ['path', 'https://a.example/x', 'https://a.example/y'],
     ['not a web page', 'chrome://settings/?a', 'chrome://settings/?b'],
   ])('does not ask about or merge: %s', async (_name, first, second) => {
-    const { ids, prompts } = await mergeAll([tab(1, first), tab(2, second)]);
+    const { ids, prompts } = await findMerges([tab(1, first), tab(2, second)]);
     expect(ids).toEqual([]);
     expect(prompts).toEqual([]);
   });
 
   it('does not merge tabs with different titles', async () => {
-    const { ids } = await mergeAll([
+    const { ids } = await findMerges([
       tab(1, 'https://code.example/me?tab=stars', { title: 'My stars' }),
       tab(2, 'https://code.example/me?tab=projects', { title: 'My projects' }),
     ]);
@@ -157,13 +156,18 @@ describe('suggestTabs: params that point to a different page', () => {
     ['tracking', 'https://video.example/watch?v=abc&utm_source=x&fbclid=99', '?v=abc'],
     ['order of params', 'https://video.example/watch?v=abc&list=def', '?list=def&v=abc'],
     ['text link', 'https://video.example/watch#:~:text=a=b/c', ''],
-  ])('can merge when only this differs: %s', async (_name, first, params) => {
-    const { ids } = await mergeAll([tab(1, first), tab(2, `https://video.example/watch${params}`)]);
+  ])('merges without asking the AI when only this differs: %s', async (_name, first, params) => {
+    const { ids, merges, prompts } = await findMerges([
+      tab(1, first),
+      tab(2, `https://video.example/watch${params}`),
+    ]);
+    expect(prompts).toEqual([]);
     expect(ids).toEqual([{ keep: 1, close: [2] }]);
+    expect(merges[0]?.reason).toBe('Only tracking or the place on the page differs');
   });
 
   it('ignores an unread count in the title', async () => {
-    const { ids } = await mergeAll([
+    const { ids } = await findMerges([
       tab(1, ARTICLE, { title: '(3) Big story' }),
       tab(2, `${ARTICLE}?view=print`),
     ]);
@@ -174,7 +178,7 @@ describe('suggestTabs: params that point to a different page', () => {
 describe('suggestTabs: merges that are safe to accept', () => {
   it('keeps a pinned or audible tab over a more recent one', async () => {
     for (const isProtected of [{ pinned: true }, { audible: true }]) {
-      const { ids } = await mergeAll([
+      const { ids } = await findMerges([
         tab(1, ARTICLE),
         tab(2, `${ARTICLE}?view=print`, isProtected),
       ]);
@@ -185,20 +189,20 @@ describe('suggestTabs: merges that are safe to accept', () => {
   it('never closes a pinned or audible tab', async () => {
     const pinned = tab(1, ARTICLE, { pinned: true });
     const audible = tab(2, `${ARTICLE}?view=print`, { audible: true });
-    expect((await mergeAll([pinned, audible])).ids).toEqual([]);
-    const { ids } = await mergeAll([pinned, audible, tab(3, `${ARTICLE}#top`)]);
+    expect((await findMerges([pinned, audible])).ids).toEqual([]);
+    const { ids } = await findMerges([pinned, audible, tab(3, `${ARTICLE}#top`)]);
     expect(ids).toEqual([{ keep: 1, close: [3] }]);
   });
 
   it('does not ask about or merge tabs on a site the user protects', async () => {
     const tabs = [tab(1, ARTICLE), tab(2, `${ARTICLE}?view=print`)];
-    const { ids, prompts } = await mergeAll(tabs, [1, 2], ['news.example']);
+    const { ids, prompts } = await findMerges(tabs, { protectedSites: ['news.example'] });
     expect(ids).toEqual([]);
     expect(prompts).toEqual([]);
   });
 
   it('includes tabs that are already in a group', async () => {
-    const { ids } = await mergeAll([
+    const { ids } = await findMerges([
       tab(1, ARTICLE),
       tab(2, `${ARTICLE}?view=print`, { isGrouped: true }),
     ]);
@@ -206,7 +210,7 @@ describe('suggestTabs: merges that are safe to accept', () => {
   });
 
   it('leaves tabs with identical URLs to the duplicate rule', async () => {
-    const { close, ids, prompts } = await mergeAll([tab(1, ARTICLE), tab(2, ARTICLE)]);
+    const { close, ids, prompts } = await findMerges([tab(1, ARTICLE), tab(2, ARTICLE)]);
     expect(close).toEqual([expect.objectContaining({ tabId: 2 })]);
     expect(ids).toEqual([]);
     expect(prompts).toEqual([]);
@@ -214,12 +218,12 @@ describe('suggestTabs: merges that are safe to accept', () => {
 
   // Otherwise accepting both lists could close every copy.
   it('never keeps a tab that the duplicate rule suggests closing', async () => {
-    const { close, ids, prompts } = await mergeAll(
-      [tab(1, `${ARTICLE}?view=print`), tab(2, ARTICLE), tab(3, ARTICLE)],
-      [1, 2],
-    );
+    const { close, ids } = await findMerges([
+      tab(1, `${ARTICLE}?view=print`),
+      tab(2, ARTICLE),
+      tab(3, ARTICLE),
+    ]);
     expect(close.map(({ tabId }) => tabId)).toEqual([3]);
-    expect(prompts[0]).not.toContain('\n3\t');
     expect(ids).toEqual([{ keep: 1, close: [2, 3] }]);
   });
 });

@@ -84,6 +84,20 @@ describe('suggestTabs: read-later hints from the AI', () => {
     expect(readLater).toHaveLength(1);
   });
 
+  it('asks once about copies that differ only in tracking, and picks the last one used', async () => {
+    const url = 'https://example.com/article';
+    const { prompts, readLater } = await hintsFrom(
+      [
+        tab(1, 'Article', { url, lastAccessed: NOW - 1000 }),
+        tab(2, 'Article', { url: `${url}?utm_source=mail` }),
+        tab(3, 'Article', { url: `${url}?topic=tides` }),
+      ],
+      [1, 2, 3].map((tabId) => ({ tabId, reason: 'Looks long' })),
+    );
+    expect(prompts[0]).not.toContain('\n1\t');
+    expect(readLater.map(({ tabId }) => tabId)).toEqual([2, 3]);
+  });
+
   it('does not call the AI when there is nothing to ask about', async () => {
     const { prompts, ai } = await hintsFrom([tab(1, 'Mail', { pinned: true })], []);
     expect(prompts).toEqual([]);

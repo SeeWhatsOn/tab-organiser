@@ -7,7 +7,7 @@ import {
   buildMergePrompt,
   buildMerges,
   findMergeCandidates,
-  parseSamePageAnswers,
+  parseHarmlessParams,
   type MergeSuggestion,
 } from './merge-suggestions';
 import {
@@ -95,10 +95,13 @@ async function askFor(
       return { groups: keepGroupable(groups, tabs) };
     }
     case 'merges': {
-      const sets = findMergeCandidates(tabs, protectedIds);
-      if (sets.length === 0) return {};
-      const answers = await askTwice(ai, buildMergePrompt(sets), parseSamePageAnswers);
-      return { merges: buildMerges(answers, sets, tabs, protectedIds) };
+      const candidates = findMergeCandidates(tabs, protectedIds);
+      const questions = candidates.flatMap((set) => set.questions);
+      const harmless =
+        questions.length > 0
+          ? await askTwice(ai, buildMergePrompt(questions), parseHarmlessParams)
+          : new Map<number, string>();
+      return { merges: buildMerges(candidates, harmless, tabs, protectedIds) };
     }
     case 'readLater': {
       const readable = findReadable(tabs, protectedIds);

@@ -1,6 +1,6 @@
 import { pickKeeper } from './duplicate-tabs';
 import { asId, isFilledText, isRecord, readReplyList } from './model-reply';
-import { samePageKey } from './same-page';
+import { identifyPage } from './same-page';
 import type { TabSnapshot } from './tab-snapshot';
 
 /** A tab in a merge. The URL is kept to check the tab hasn't moved on before closing it. */
@@ -17,87 +17,123 @@ export interface MergeSuggestion {
   reason: string;
 }
 
-/** Tabs the model says show the same page. */
-export interface SamePageAnswer {
-  tabIds: number[];
-  reason: string;
+/** Tabs that are one page, unless an unclear param turns out to pick other content. */
+export interface MergeCandidates {
+  /** One tab per URL, the copy that the exact-duplicate rule would keep. */
+  tabs: { tab: TabSnapshot; unclearParams: Map<string, string> }[];
+  questions: ParamQuestion[];
 }
 
-const SCHEMA = '{"merges":[{"tabIds":[1,2],"reason":"string"}]}';
+/** An unclear param that differs between tabs that could be the same page. */
+interface ParamQuestion {
+  id: number;
+  name: string;
+  pageTitle: string;
+  values: string[];
+}
 
-/**
- * Finds sets of tabs that could be one page behind different URLs. Each URL appears once, as the
- * copy that the exact-duplicate rule would keep. Sets with nothing to close are left out.
- */
+/** Why each param the model called harmless doesn't change the page, by question id. */
+export type HarmlessParams = Map<number, string>;
+
+const NO_PARAMS_DIFFER = 'Only tracking or the place on the page differs';
+
+const SCHEMA = '{"params":[{"id":1,"kind":"content","reason":"string"}]}';
+
+/** Finds tabs that could be one page behind different URLs. Leaves out sets with nothing to close. */
 export function findMergeCandidates(
   tabs: TabSnapshot[],
   protectedIds: Set<number>,
-): TabSnapshot[][] {
-  const samePages = Map.groupBy(tabs, samePageKey);
-  samePages.delete(undefined);
-  return [...samePages.values()]
-    .map((samePage) =>
-      [...Map.groupBy(samePage, ({ url }) => url).values()].map((copies) =>
-        pickKeeper(copies, protectedIds),
-      ),
-    )
-    .filter((set) => set.length >= 2 && set.some(({ id }) => !protectedIds.has(id)));
-}
+): MergeCandidates[] {
+  const byPage = new Map<string, MergeCandidates['tabs']>();
+  for (const copies of Map.groupBy(tabs, ({ url }) => url).values()) {
+    const tab = pickKeeper(copies, protectedIds);
+    const page = identifyPage(tab);
+    if (!page) continue;
+    const { key, unclearParams } = page;
+    byPage.set(key, [...(byPage.get(key) ?? []), { tab, unclearParams }]);
+  }
 
-/** Asks which tabs in each set really show the same page. */
-export function buildMergePrompt(sets: TabSnapshot[][]): string {
-  return [
-    'Find browser tabs that show the same page. Reply with JSON only.',
-    `Shape: ${SCHEMA}`,
-    'Tabs in a set have the same site, path and title, but different URL parameters.',
-    'Parameters for tracking, layout, sorting or a place on the page still show the same page.',
-    'Parameters that choose different content show a different page. Leave those tabs out.',
-    'Add one merge for each set that has at least two tabs showing the same page.',
-    'In the reason, say in a few words what differs between the URLs.',
-    ...sets.flatMap((set, index) => [
-      '',
-      `Set ${index + 1}: ${set[0]?.title}`,
-      'id\turl',
-      ...set.map((tab) => `${tab.id}\t${tab.url}`),
-    ]),
-  ].join('\n');
-}
-
-/** Reads which tabs the model says are the same page. */
-export function parseSamePageAnswers(text: string): SamePageAnswer[] {
-  return readReplyList(text, 'merges').flatMap((value) => {
-    if (!isRecord(value) || !Array.isArray(value.tabIds) || !isFilledText(value.reason)) return [];
-    return [{ tabIds: value.tabIds.flatMap((id) => asId(id) ?? []), reason: value.reason }];
-  });
+  let lastId = 0;
+  return [...byPage.values()]
+    .filter((set) => set.length >= 2 && set.some(({ tab }) => !protectedIds.has(tab.id)))
+    .map((set) => {
+      const names = new Set(set.flatMap(({ unclearParams }) => [...unclearParams.keys()]));
+      const questions = [...names].flatMap((name) => {
+        const values = new Set(set.map(({ unclearParams }) => unclearParams.get(name)));
+        if (values.size < 2) return [];
+        lastId += 1;
+        const shown = [...values].map((value) => value ?? 'not set');
+        return { id: lastId, name, pageTitle: set[0]?.tab.title ?? '', values: shown };
+      });
+      return { tabs: set, questions };
+    });
 }
 
 /**
- * Turns the model's answers into merges that are safe to offer. The model can be wrong, so tabs
- * from different candidate sets are never merged. Each tab ends up in one merge at most.
+ * Asks what each unclear param does. Gemini Nano says yes to any pair when asked if two URLs are
+ * the same page, but it can tell what a single param is for.
  */
+export function buildMergePrompt(questions: ParamQuestion[]): string {
+  return [
+    'Say what each web address parameter does. Reply with one JSON object only.',
+    `Shape: ${SCHEMA}`,
+    'kind is "content" if the parameter picks what the page is about, such as a place, person, topic, item, version or category.',
+    'kind is "display" if it only changes sorting, layout, theme or print view.',
+    'kind is "tracking" if it only says where the visitor came from.',
+    'If unsure, use "content".',
+    'Add one entry for every parameter below. In the reason, say in a few words what it changes.',
+    '',
+    ...questions.map(
+      ({ id, name, pageTitle, values }) =>
+        `${id}. "${name}" on the page "${pageTitle}": ${values.join(', ')}`,
+    ),
+  ].join('\n');
+}
+
+/** Reads which params are harmless. A param counts as picking content unless the reply is clear. */
+export function parseHarmlessParams(text: string): HarmlessParams {
+  const harmless: HarmlessParams = new Map();
+  const picksContent = new Set<number>();
+  for (const value of readReplyList(text, 'params')) {
+    const id = isRecord(value) ? asId(value.id) : undefined;
+    if (!isRecord(value) || id === undefined) continue;
+    const isHarmless = value.kind === 'display' || value.kind === 'tracking';
+    if (isHarmless && isFilledText(value.reason)) harmless.set(id, value.reason);
+    else picksContent.add(id);
+  }
+  for (const id of picksContent) harmless.delete(id);
+  return harmless;
+}
+
+/** Makes the merges, keeping tabs apart if they differ in a param that isn't known to be harmless. */
 export function buildMerges(
-  answers: SamePageAnswer[],
-  sets: TabSnapshot[][],
+  candidates: MergeCandidates[],
+  harmless: HarmlessParams,
   tabs: TabSnapshot[],
   protectedIds: Set<number>,
 ): MergeSuggestion[] {
-  const usedIds = new Set<number>();
-  const merges: MergeSuggestion[] = [];
-  for (const { tabIds, reason } of answers) {
-    for (const set of sets) {
-      const samePage = set.filter(({ id }) => tabIds.includes(id) && !usedIds.has(id));
-      if (samePage.length < 2) continue;
-      for (const { id } of samePage) usedIds.add(id);
-
-      const urls = new Set(samePage.map(({ url }) => url));
+  return candidates.flatMap(({ tabs: set, questions }) => {
+    const contentParams = questions.filter(({ id }) => !harmless.has(id));
+    const pages = Map.groupBy(set, ({ unclearParams }) =>
+      JSON.stringify(contentParams.map(({ name }) => unclearParams.get(name) ?? null)),
+    );
+    return [...pages.values()].flatMap((samePage) => {
+      if (samePage.length < 2) return [];
+      const urls = new Set(samePage.map(({ tab }) => tab.url));
       const copies = tabs.filter(({ url }) => urls.has(url));
       const keeper = pickKeeper(copies, protectedIds);
       const close = copies.filter((tab) => tab !== keeper && !protectedIds.has(tab.id));
-      if (close.length === 0) continue;
-      merges.push({ keep: toMergeTab(keeper), close: close.map(toMergeTab), reason });
-    }
-  }
-  return merges;
+      if (close.length === 0) return [];
+
+      const reasons = questions
+        .filter(
+          ({ name }) => new Set(samePage.map((page) => page.unclearParams.get(name))).size > 1,
+        )
+        .flatMap(({ id }) => harmless.get(id) ?? []);
+      const reason = reasons.join(' ') || NO_PARAMS_DIFFER;
+      return { keep: toMergeTab(keeper), close: close.map(toMergeTab), reason };
+    });
+  });
 }
 
 /**

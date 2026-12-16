@@ -1,4 +1,6 @@
+import { pickKeeper } from './duplicate-tabs';
 import { asId, isFilledText, isRecord, readReplyList } from './model-reply';
+import { identifyPage } from './same-page';
 import type { TabSnapshot } from './tab-snapshot';
 
 /** A tab that looks worth saving to read later, and why. */
@@ -11,14 +13,20 @@ export interface ReadLaterHint {
 
 const SCHEMA = '{"readLater":[{"tabId":1,"reason":"string"}]}';
 
-/** The web pages worth asking about, once per URL. Protected tabs are ones the user keeps open. */
+/**
+ * The web pages worth asking about. Copies that differ only in tracking or the place on the page
+ * count once. Protected tabs are left out, as the user keeps them open.
+ */
 export function findReadable(tabs: TabSnapshot[], protectedIds: Set<number>): TabSnapshot[] {
-  const byUrl = new Map<string, TabSnapshot>();
-  for (const tab of tabs) {
-    if (protectedIds.has(tab.id) || !/^https?:/.test(tab.url) || byUrl.has(tab.url)) continue;
-    byUrl.set(tab.url, tab);
-  }
-  return [...byUrl.values()];
+  const byPage = Map.groupBy(
+    tabs.filter((tab) => !protectedIds.has(tab.id)),
+    (tab) => {
+      const page = identifyPage(tab);
+      return page && JSON.stringify([page.key, ...page.unclearParams]);
+    },
+  );
+  byPage.delete(undefined);
+  return [...byPage.values()].map((copies) => pickKeeper(copies, protectedIds));
 }
 
 /** Asks which tabs are something to read, rather than a tool or a home page. */
