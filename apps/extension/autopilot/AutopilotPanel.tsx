@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { listFocusSets } from '../focus-mode/focus-sets';
 import type { ShowError } from '../read-later/use-read-later';
 import { tabCount } from '../tab-cleanup/use-tab-cleanup';
 import { ActivityLogList } from './ActivityLogList';
@@ -35,6 +36,7 @@ export function AutopilotPanel({
 
   if (!view) return null;
   const { state, runs, parkedTabs, now } = view;
+  const [focus] = listFocusSets(parkedTabs);
 
   function act(action: () => Promise<string>, failure: string) {
     showNotice('');
@@ -82,10 +84,15 @@ export function AutopilotPanel({
       )}
       {state.isOn && !isPaused(state, now) && (
         <>
-          <p>
-            On. {state.nextRunAt !== undefined && `Next run: ${formatWhen(state.nextRunAt, now)}. `}
-            {preview}
-          </p>
+          {focus ? (
+            <p>On, but waiting until you end your focus on {focus.name}.</p>
+          ) : (
+            <p>
+              On.{' '}
+              {state.nextRunAt !== undefined && `Next run: ${formatWhen(state.nextRunAt, now)}. `}
+              {preview}
+            </p>
+          )}
           <div className="autopilot-actions" role="group" aria-label="Pause Autopilot">
             <span>Pause:</span>
             {PAUSE_CHOICES.map(({ choice, label }) => (

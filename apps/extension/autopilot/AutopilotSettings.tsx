@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ShowError } from '../read-later/use-read-later';
+import { listFocusSets } from '../focus-mode/focus-sets';
 import { previewRun, type RunPreview } from './autopilot-tabs';
 import { firstRunAt, isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
@@ -19,6 +20,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
   const [toConfirm, setToConfirm] = useState<RunPreview>();
   if (!view) return null;
   const { state, now } = view;
+  const [focus] = listFocusSets(view.parkedTabs);
 
   const explain = () =>
     run(
@@ -47,8 +49,10 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
         {!state.isOn && 'Off. Nothing happens to your tabs unless you click.'}
         {state.isOn && isPaused(state, now) && 'On, but paused. Use the popup to turn it back on.'}
         {state.isOn && !isPaused(state, now) && 'On.'}
+        {state.isOn && focus && ` Waiting until you end your focus on ${focus.name}.`}
         {state.isOn &&
           !isPaused(state, now) &&
+          !focus &&
           state.nextRunAt !== undefined &&
           ` Next run: ${formatWhen(state.nextRunAt, now)}.`}
       </p>

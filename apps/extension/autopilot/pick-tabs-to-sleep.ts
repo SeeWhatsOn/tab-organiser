@@ -1,5 +1,5 @@
 import { checkTabs } from '@tab-organiser/suggestions';
-import { isWebPage, type OpenTab } from '../tab-budget/open-tab';
+import { isWebPage, tabsInView, type OpenTab } from '../tab-budget/open-tab';
 import { pickTabsToPark, type AutopilotRules } from './pick-tabs-to-park';
 
 /** The user's settings that decide which tabs may be put to sleep. */
@@ -18,15 +18,13 @@ export function pickTabsToSleep(
   { protectedSites, sleepAfterMs }: SleepRules,
   now: number,
 ): OpenTab[] {
-  const viewsInUse = new Set(
-    tabs.flatMap(({ active, splitViewId }) => (active ? (splitViewId ?? []) : [])),
-  );
+  const inView = tabsInView(tabs);
   const { staleIds } = checkTabs({
     tabs,
     now,
     staleAfterMs: sleepAfterMs,
     protectedSites,
-    skipTabIds: tabs.filter((tab) => mustStayAwake(tab, viewsInUse)).map(({ id }) => id),
+    skipTabIds: tabs.filter((tab) => mustStayAwake(tab, inView)).map(({ id }) => id),
   });
   const picked = new Set(staleIds);
   return tabs.filter(({ id }) => picked.has(id));
@@ -49,12 +47,11 @@ export function pickTabsToSleepInRun(
   );
 }
 
-function mustStayAwake(tab: OpenTab, viewsInUse: ReadonlySet<number>): boolean {
-  const { active, splitViewId, discarded, isLoading, autoDiscardable, incognito, url } = tab;
-  const isInView = active || (splitViewId !== undefined && viewsInUse.has(splitViewId));
+function mustStayAwake(tab: OpenTab, inView: ReadonlySet<number>): boolean {
+  const { id, discarded, isLoading, autoDiscardable, incognito, url } = tab;
   // Sleeping a tab that is loading would lose the page it is going to.
   return (
-    isInView ||
+    inView.has(id) ||
     discarded === true ||
     isLoading === true ||
     autoDiscardable === false ||

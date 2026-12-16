@@ -24,6 +24,8 @@ export type OverBudgetNudge = {
     now: number,
   ): Promise<AcceptedOffer | undefined>;
   dismiss(now: number): Promise<void>;
+  /** Call before the user brings many tabs back at once, so they aren't asked to park them again. */
+  stayQuiet(now: number): Promise<void>;
 };
 
 /** Creates the nudge. `quietUntil` should survive a restart, but an offer shouldn't. */
@@ -55,6 +57,11 @@ export function createOverBudgetNudge({
     async dismiss(now) {
       await offeredCount.set(0);
       await quietUntil.set(now + QUIET_AFTER_DISMISSING_MS);
+    },
+
+    async stayQuiet(now) {
+      const end = now + QUIET_AFTER_SHOWING_MS;
+      if (!isQuiet(await quietUntil.get(), end)) await quietUntil.set(end);
     },
   };
 }

@@ -180,3 +180,59 @@ describe('groupParkedTabs', () => {
     expect(found).toEqual(titles);
   });
 });
+
+describe('snoozed tabs and tabs set aside for a focus', () => {
+  const snoozed = { ...article, snoozedUntil: NOW + 90 * DAY };
+  const setAside = { ...video, focus: { name: 'Work', startedAt: NOW } };
+
+  it('keeps the return time and the focus through a change to another tab', async () => {
+    const other = { url: 'https://example.com/other', title: 'Other', parkedAt: NOW };
+    const list = createParkList(fakeStore([snoozed, setAside, other]));
+    await list.remove(other.url);
+    expect(await list.list([])).toEqual([snoozed, setAside]);
+  });
+
+  it('never deletes them, however old they are', async () => {
+    const list = createParkList(fakeStore([snoozed, setAside]));
+    expect(await list.countExpired(NOW + 400 * DAY, 30)).toBe(0);
+    expect(await list.removeExpired(NOW + 400 * DAY, 30)).toEqual([]);
+    expect(await list.list([])).toEqual([snoozed, setAside]);
+  });
+
+  it('brings a tab with a damaged return time back at once, rather than never', async () => {
+    const list = createParkList(fakeStore([{ ...article, snoozedUntil: null }]));
+    expect(await list.list([])).toEqual([{ ...article, snoozedUntil: 0 }]);
+  });
+
+  it.each([7, {}, { name: 'Work' }, { name: 3, startedAt: NOW }])(
+    'keeps the tab but drops a damaged focus: %j',
+    async (focus) => {
+      const list = createParkList(fakeStore([{ ...article, focus }]));
+      expect(await list.list([])).toEqual([article]);
+    },
+  );
+
+  it('shows each focus together, even with the same name, and snoozed tabs on their own', () => {
+    const later = { name: 'Work', startedAt: NOW + HOUR };
+    const tabs = [
+      snoozed,
+      { ...setAside, topic: 'Trip' },
+      { ...article, url: 'https://example.com/2', focus: later, parkedAt: NOW + HOUR },
+      { ...article, url: 'https://example.com/3', topic: 'Trip' },
+    ];
+    const shown = groupParkedTabs(tabs, '').map(({ focus, isSnoozed, topic, days }) => ({
+      name: focus ?? (isSnoozed ? 'snoozed' : topic),
+      count: days.flatMap((day) => day.tabs).length,
+    }));
+    expect(shown).toEqual([
+      { name: later, count: 1 },
+      { name: 'snoozed', count: 1 },
+      { name: setAside.focus, count: 1 },
+      { name: 'Trip', count: 1 },
+    ]);
+  });
+
+  it('finds tabs by the name of their focus', () => {
+    expect(groupParkedTabs([snoozed, setAside], 'work')).toHaveLength(1);
+  });
+});

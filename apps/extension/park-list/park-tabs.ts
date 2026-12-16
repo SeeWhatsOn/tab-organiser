@@ -7,7 +7,7 @@ import {
   type LiveTab,
   type TabCloser,
 } from '../tab-cleanup/last-close';
-import type { ParkedTab, ParkList } from './park-list';
+import type { ParkedFocus, ParkedTab, ParkList } from './park-list';
 
 /** An open tab, as it is right now. */
 export type OpenTab = LiveTab & {
@@ -44,6 +44,10 @@ export type ParkOptions = {
   now: number;
   /** Treats the tab in view in each window as protected. Use it when nobody clicked. */
   keepActive?: boolean;
+  /** Snoozes the tabs: they open again by themselves at this time. */
+  snoozedUntil?: number;
+  /** Sets the tabs aside for this focus. */
+  focus?: ParkedFocus;
 };
 
 type TabToPark = { id: number; url: string; title: string; topic?: string };
@@ -57,8 +61,9 @@ export async function parkTabs(
   tabIds: readonly number[],
   list: ParkList,
   api: ParkingApi,
-  { now, keepActive = false }: ParkOptions,
+  options: ParkOptions,
 ): Promise<ParkResult> {
+  const { keepActive = false } = options;
   const counts = { parked: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
   const protectedSites = await loadProtectedSites(api);
 
@@ -81,7 +86,7 @@ export async function parkTabs(
   }
   if (tabs.length === 0) return { counts, parkedUrls: [] };
 
-  const { entries, replaced } = await saveEntries(tabs, list, now);
+  const { entries, replaced } = await saveEntries(tabs, list, options);
   // Before closing, because closing the tab in view can close the popup running this code.
   const backUpError = await api.backUp(entries).then(() => undefined, errorMessage);
   await api.noteClosing(tabs.map(({ id }) => id)).catch(() => undefined);
@@ -128,7 +133,7 @@ export async function parkTabs(
 async function saveEntries(
   tabs: TabToPark[],
   list: ParkList,
-  now: number,
+  { now, snoozedUntil, focus }: ParkOptions,
 ): Promise<{ entries: ParkedTab[]; replaced: ParkedTab[] }> {
   let entries: ParkedTab[] = [];
   let replaced: ParkedTab[] = [];
@@ -137,12 +142,17 @@ async function saveEntries(
     for (const { id, url, title, topic } of tabs) {
       const earlier = byUrl.get(url) ?? current.find((entry) => entry.url === url);
       const newTopic = topic ?? earlier?.topic;
+      const returnAt = snoozedUntil ?? earlier?.snoozedUntil;
+      // Snoozing takes a page out of its focus. Ending the focus would bring it back too early.
+      const newFocus = focus ?? (snoozedUntil === undefined ? earlier?.focus : undefined);
       byUrl.set(url, {
         url,
         title,
         parkedAt: now,
         ...(newTopic && { topic: newTopic }),
         ...(earlier?.starred && { starred: true }),
+        ...(returnAt !== undefined && { snoozedUntil: returnAt }),
+        ...(newFocus && { focus: newFocus }),
         closingTabIds: [...(byUrl.get(url)?.closingTabIds ?? []), id],
       });
     }
