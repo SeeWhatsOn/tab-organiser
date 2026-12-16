@@ -20,13 +20,13 @@ export function samePageKey({ url, title }: TabSnapshot): string | undefined {
   const { protocol, origin, pathname, searchParams, hash } = new URL(url);
   if (protocol !== 'https:' && protocol !== 'http:') return undefined;
 
-  const pageParams = [...searchParams]
-    .filter(([name, value]) => picksContent(name, value))
-    .map((param) => JSON.stringify(param))
-    .toSorted();
+  const pageParams: string[] = [];
+  searchParams.forEach((value, name) => {
+    if (picksContent(name, value)) pageParams.push(JSON.stringify([name, value]));
+  });
   // Sites add an unread count, such as "(3) Inbox".
   const plainTitle = title.replace(/^\(\d+\+?\)\s*/, '').trim();
-  return JSON.stringify([origin, pathname, pageParams, pageFragment(hash), plainTitle]);
+  return JSON.stringify([origin, pathname, pageParams.toSorted(), pageFragment(hash), plainTitle]);
 }
 
 function picksContent(name: string, value: string): boolean {

@@ -17,11 +17,16 @@ function tab(id: number, url: string, overrides: Partial<TabSnapshot> = {}): Tab
 }
 
 /** Asks for merges from a fake model that says all these tabs, or the given ids, are one page. */
-async function mergeAll(tabs: TabSnapshot[], saysSame: unknown[] = tabs.map(({ id }) => id)) {
+async function mergeAll(
+  tabs: TabSnapshot[],
+  saysSame: unknown[] = tabs.map(({ id }) => id),
+  protectedSites: string[] = [],
+) {
   const prompts: string[] = [];
   const result = await suggestTabs({
     tabs,
     now: NOW,
+    protectedSites,
     aiKinds: ['merges'],
     ai: async (prompt) => {
       prompts.push(prompt);
@@ -183,6 +188,13 @@ describe('suggestTabs: merges that are safe to accept', () => {
     expect((await mergeAll([pinned, audible])).ids).toEqual([]);
     const { ids } = await mergeAll([pinned, audible, tab(3, `${ARTICLE}#top`)]);
     expect(ids).toEqual([{ keep: 1, close: [3] }]);
+  });
+
+  it('does not ask about or merge tabs on a site the user protects', async () => {
+    const tabs = [tab(1, ARTICLE), tab(2, `${ARTICLE}?view=print`)];
+    const { ids, prompts } = await mergeAll(tabs, [1, 2], ['news.example']);
+    expect(ids).toEqual([]);
+    expect(prompts).toEqual([]);
   });
 
   it('includes tabs that are already in a group', async () => {

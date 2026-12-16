@@ -1,4 +1,3 @@
-import { isProtected } from './close-suggestions';
 import { asId, isFilledText, isRecord, readReplyList } from './model-reply';
 import type { TabSnapshot } from './tab-snapshot';
 
@@ -12,11 +11,11 @@ export interface ReadLaterHint {
 
 const SCHEMA = '{"readLater":[{"tabId":1,"reason":"string"}]}';
 
-/** The web pages worth asking about, once per URL. Pinned and audible tabs are already in use. */
-export function findReadable(tabs: TabSnapshot[]): TabSnapshot[] {
+/** The web pages worth asking about, once per URL. Protected tabs are ones the user keeps open. */
+export function findReadable(tabs: TabSnapshot[], protectedIds: Set<number>): TabSnapshot[] {
   const byUrl = new Map<string, TabSnapshot>();
   for (const tab of tabs) {
-    if (isProtected(tab) || !/^https?:/.test(tab.url) || byUrl.has(tab.url)) continue;
+    if (protectedIds.has(tab.id) || !/^https?:/.test(tab.url) || byUrl.has(tab.url)) continue;
     byUrl.set(tab.url, tab);
   }
   return [...byUrl.values()];

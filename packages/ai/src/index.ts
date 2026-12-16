@@ -1,8 +1,19 @@
 export type { Ai } from './ai-function';
 export { downloadModel, getModelStatus } from './check-model';
+export { cloudProviders } from './cloud-providers';
 export { createAi } from './create-ai';
 export { listLocalModels } from './local-server-status';
-export type { LocalServerSettings, ModelSettings } from './model-settings';
+export type {
+  CloudProvider,
+  CloudSettings,
+  LocalServerSettings,
+  ModelSettings,
+} from './model-settings';
 export type { ModelProblem, ModelStatus, OnProgress } from './model-status';
 export { parseModelSettings } from './parse-model-settings';
-export { isOnThisComputer, parseServerAddress, staysOnThisComputer } from './server-address';
+export {
+  isOnThisComputer,
+  modelServerAddress,
+  parseServerAddress,
+  staysOnThisComputer,
+} from './server-address';

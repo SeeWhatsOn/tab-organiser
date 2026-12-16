@@ -1,4 +1,4 @@
-import { isProtected, pickKeeper } from './close-suggestions';
+import { pickKeeper } from './duplicate-tabs';
 import { asId, isFilledText, isRecord, readReplyList } from './model-reply';
 import { samePageKey } from './same-page';
 import type { TabSnapshot } from './tab-snapshot';
@@ -27,12 +27,21 @@ const SCHEMA = '{"merges":[{"tabIds":[1,2],"reason":"string"}]}';
 
 /**
  * Finds sets of tabs that could be one page behind different URLs. Each URL appears once, as the
- * copy that the exact-duplicate rule would keep.
+ * copy that the exact-duplicate rule would keep. Sets with nothing to close are left out.
  */
-export function findMergeCandidates(tabs: TabSnapshot[]): TabSnapshot[][] {
-  return [...groupBy(tabs, samePageKey).values()]
-    .map((samePage) => [...groupBy(samePage, ({ url }) => url).values()].map(pickKeeper))
-    .filter((candidates) => candidates.length >= 2);
+export function findMergeCandidates(
+  tabs: TabSnapshot[],
+  protectedIds: Set<number>,
+): TabSnapshot[][] {
+  const samePages = Map.groupBy(tabs, samePageKey);
+  samePages.delete(undefined);
+  return [...samePages.values()]
+    .map((samePage) =>
+      [...Map.groupBy(samePage, ({ url }) => url).values()].map((copies) =>
+        pickKeeper(copies, protectedIds),
+      ),
+    )
+    .filter((set) => set.length >= 2 && set.some(({ id }) => !protectedIds.has(id)));
 }
 
 /** Asks which tabs in each set really show the same page. */
@@ -70,6 +79,7 @@ export function buildMerges(
   answers: SamePageAnswer[],
   sets: TabSnapshot[][],
   tabs: TabSnapshot[],
+  protectedIds: Set<number>,
 ): MergeSuggestion[] {
   const usedIds = new Set<number>();
   const merges: MergeSuggestion[] = [];
@@ -81,45 +91,31 @@ export function buildMerges(
 
       const urls = new Set(samePage.map(({ url }) => url));
       const copies = tabs.filter(({ url }) => urls.has(url));
-      const keeper = pickKeeper(copies);
-      const close = copies.filter((tab) => tab !== keeper).map(toMergeTab);
-      const merge = recheckMerge({ keep: toMergeTab(keeper), close, reason }, tabs);
-      if (merge) merges.push(merge);
+      const keeper = pickKeeper(copies, protectedIds);
+      const close = copies.filter((tab) => tab !== keeper && !protectedIds.has(tab.id));
+      if (close.length === 0) continue;
+      merges.push({ keep: toMergeTab(keeper), close: close.map(toMergeTab), reason });
     }
   }
   return merges;
 }
 
 /**
- * Cuts a merge down to what is safe to close, or returns undefined if that is nothing. The tab to
- * keep must still be open on the same page. Run it on fresh tabs just before closing.
+ * Cuts a merge down to the tabs that are still on the same page, or returns undefined if none are
+ * left. The tab to keep must still be there too. Run it on fresh tabs just before closing, then
+ * close with `closeTabs`, which checks for protected tabs.
  */
 export function recheckMerge(
   merge: MergeSuggestion,
-  openTabs: TabSnapshot[],
+  openTabs: Pick<TabSnapshot, 'id' | 'url'>[],
 ): MergeSuggestion | undefined {
-  const byId = new Map(openTabs.map((tab) => [tab.id, tab]));
-  if (byId.get(merge.keep.tabId)?.url !== merge.keep.url) return undefined;
-  const close = merge.close.filter(({ tabId, url }) => {
-    const tab = byId.get(tabId);
-    return tab !== undefined && tab.url === url && !isProtected(tab);
-  });
+  const urls = new Map(openTabs.map(({ id, url }) => [id, url]));
+  const isUnchanged = ({ tabId, url }: MergeTab) => urls.get(tabId) === url;
+  if (!isUnchanged(merge.keep)) return undefined;
+  const close = merge.close.filter(isUnchanged);
   return close.length > 0 ? { ...merge, close } : undefined;
 }
 
 function toMergeTab({ id, title, url }: TabSnapshot): MergeTab {
   return { tabId: id, title, url };
-}
-
-/** Groups tabs by a key, in the order they first appear. Tabs without a key are left out. */
-function groupBy(
-  tabs: TabSnapshot[],
-  getKey: (tab: TabSnapshot) => string | undefined,
-): Map<string, TabSnapshot[]> {
-  const groups = new Map<string, TabSnapshot[]>();
-  for (const tab of tabs) {
-    const key = getKey(tab);
-    if (key !== undefined) groups.set(key, [...(groups.get(key) ?? []), tab]);
-  }
-  return groups;
 }

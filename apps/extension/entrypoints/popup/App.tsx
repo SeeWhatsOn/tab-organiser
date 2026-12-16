@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   formatTabAge,
   suggestTabs,
@@ -12,6 +12,9 @@ import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
+import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
+import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
+import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
 import { hoursToMs } from '../../tab-cleanup/age-threshold';
@@ -49,27 +52,32 @@ function App() {
   const readLater = useReadLater(setError);
   const { settings } = useProviderChoice(setError);
   const { staleAfterHours, saveStaleAfterHours } = useAgeThreshold(setError);
+  const { budgetSettings } = useBudgetSettings(setError);
   const modelSetup = useModelStatus(settings, setError);
   const snapshots = tabs.flatMap((tab) => toSnapshot(tab) ?? []);
   const isModelReady = modelSetup.status?.state === 'ready';
   const { ai, retry } = useAiSuggestions(snapshots, now, isModelReady ? settings : undefined);
 
-  useEffect(() => {
+  const loadTabs = useCallback(() => {
     browser.tabs
       .query({})
       .then(setTabs)
       .catch((e: unknown) => setError(`Could not read tabs: ${errorMessage(e)}`));
   }, []);
 
+  useEffect(loadTabs, [loadTabs]);
+  const tabCleanup = useTabCleanup(loadTabs, setError);
+
   useEffect(() => {
-    // Wait for the saved threshold, so the list doesn't flash suggestions made with the default.
-    if (staleAfterHours === undefined) return;
+    // Wait for the saved settings, so the list doesn't flash suggestions made with the defaults.
+    if (staleAfterHours === undefined || !budgetSettings) return;
     let isCurrent = true;
     // Rules only, so these show at once. `useAiSuggestions` asks the model separately.
     suggestTabs({
       tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
       now,
       staleAfterMs: hoursToMs(staleAfterHours),
+      protectedSites: budgetSettings.protectedSites,
     })
       .then(({ close }) => {
         if (isCurrent) setSuggestions(close);
@@ -78,14 +86,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [tabs, now, staleAfterHours]);
-
-  function closeTab(tabId: number) {
-    browser.tabs
-      .remove(tabId)
-      .then(() => setTabs((current) => current.filter((tab) => tab.id !== tabId)))
-      .catch((e: unknown) => setError(`Could not close tab: ${errorMessage(e)}`));
-  }
+  }, [tabs, now, staleAfterHours, budgetSettings]);
 
   function openSettings() {
     browser.runtime
@@ -115,6 +116,7 @@ function App() {
       <h2>Suggested to close ({suggestions.length})</h2>
       <AgeThresholdSetting staleAfterHours={staleAfterHours} onChange={saveStaleAfterHours} />
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
+      <CloseAllPanel tabIds={suggestions.map(({ tabId }) => tabId)} cleanup={tabCleanup} />
       <ul className="tab-list">
         {suggestions.map((suggestion) => (
           <li key={suggestion.tabId} className="tab-row suggestion-row">
@@ -122,7 +124,7 @@ function App() {
               <div className="tab-title">{suggestion.title}</div>
               <div className="suggestion-reason">{suggestion.reason}</div>
             </div>
-            <button onClick={() => closeTab(suggestion.tabId)}>Close</button>
+            <button onClick={() => tabCleanup.close([suggestion.tabId])}>Close</button>
           </li>
         ))}
       </ul>

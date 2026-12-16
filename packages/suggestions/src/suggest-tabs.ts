@@ -1,4 +1,5 @@
 import type { Ai } from '@tab-organiser/ai/ai-function';
+import { checkTabs } from './check-tabs';
 import { suggestClosing, type CloseSuggestion } from './close-suggestions';
 import { buildGroupPrompt, parseGroupSuggestions, type GroupSuggestion } from './group-suggestions';
 import { isGroupable, keepGroupable } from './groupable-tabs';
@@ -16,8 +17,6 @@ import {
   type ReadLaterHint,
 } from './read-later-hints';
 import type { TabSnapshot } from './tab-snapshot';
-
-const DEFAULT_STALE_AFTER_MS = 7 * 24 * 60 * 60_000;
 
 /** The suggestions by kind that come from the AI. */
 type AiResults = {
@@ -37,6 +36,8 @@ export type SuggestTabsInput = {
   now: number;
   /** How long a tab can go unused before it counts as stale. Seven days if left out. */
   staleAfterMs?: number;
+  /** Sites whose tabs are never suggested for closing, such as `example.com`. */
+  protectedSites?: string[];
   ai?: Ai;
   /** What to ask the AI for. Everything if left out. */
   aiKinds?: AiKind[];
@@ -55,19 +56,21 @@ export type TabSuggestions = AiResults & {
 export async function suggestTabs({
   tabs,
   now,
-  staleAfterMs = DEFAULT_STALE_AFTER_MS,
+  staleAfterMs,
+  protectedSites,
   ai,
   aiKinds = ALL_AI_KINDS,
 }: SuggestTabsInput): Promise<TabSuggestions> {
-  const close = suggestClosing(tabs, now, staleAfterMs);
+  const close = suggestClosing({ tabs, now, staleAfterMs, protectedSites });
   const results: AiResults = { groups: [], merges: [], readLater: [] };
   if (!ai) return { close, ...results, ai: { state: 'off' } };
 
+  const protectedIds = new Set(checkTabs({ tabs, now, protectedSites }).protectedIds);
   let outcome: AiOutcome = { state: 'done' };
   // One at a time, because a model on this computer can only work on one prompt anyway.
   for (const kind of aiKinds) {
     try {
-      Object.assign(results, await askFor(kind, ai, tabs));
+      Object.assign(results, await askFor(kind, ai, tabs, protectedIds));
     } catch (e: unknown) {
       if (outcome.state !== 'failed') outcome = { state: 'failed', message: messageOf(e) };
     }
@@ -76,7 +79,12 @@ export async function suggestTabs({
 }
 
 /** Asks for one kind of suggestion. Skips the model when no tabs fit. */
-async function askFor(kind: AiKind, ai: Ai, tabs: TabSnapshot[]): Promise<Partial<AiResults>> {
+async function askFor(
+  kind: AiKind,
+  ai: Ai,
+  tabs: TabSnapshot[],
+  protectedIds: Set<number>,
+): Promise<Partial<AiResults>> {
   switch (kind) {
     case 'groups': {
       const groupable = tabs.filter(isGroupable);
@@ -87,13 +95,13 @@ async function askFor(kind: AiKind, ai: Ai, tabs: TabSnapshot[]): Promise<Partia
       return { groups: keepGroupable(groups, tabs) };
     }
     case 'merges': {
-      const sets = findMergeCandidates(tabs);
+      const sets = findMergeCandidates(tabs, protectedIds);
       if (sets.length === 0) return {};
       const answers = await askTwice(ai, buildMergePrompt(sets), parseSamePageAnswers);
-      return { merges: buildMerges(answers, sets, tabs) };
+      return { merges: buildMerges(answers, sets, tabs, protectedIds) };
     }
     case 'readLater': {
-      const readable = findReadable(tabs);
+      const readable = findReadable(tabs, protectedIds);
       if (readable.length === 0) return {};
       const readLater = await askTwice(ai, buildReadLaterPrompt(readable), (reply) =>
         parseReadLaterHints(reply, readable),

@@ -1,5 +1,6 @@
 import type { Ai } from './ai-function';
 import { promptChromeNano } from './chrome-nano';
+import { promptCloudModel } from './cloud-model';
 import { promptLocalServer } from './local-server';
 import type { ModelSettings } from './model-settings';
 
@@ -10,5 +11,8 @@ export function createAi(settings: ModelSettings): Ai {
       return promptChromeNano;
     case 'local-server':
       return (prompt) => promptLocalServer(settings, prompt);
+    case 'openai':
+    case 'anthropic':
+      return (prompt) => promptCloudModel(settings, prompt);
   }
 }

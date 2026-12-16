@@ -1,4 +1,9 @@
-import { getModelStatus, type ModelSettings, type ModelStatus } from '@tab-organiser/ai';
+import {
+  getModelStatus,
+  modelServerAddress,
+  type ModelSettings,
+  type ModelStatus,
+} from '@tab-organiser/ai';
 import { errorMessage } from '../read-later/error-message';
 import { hasServerAccess } from './server-access';
 
@@ -6,10 +11,11 @@ import { hasServerAccess } from './server-access';
 export async function getProviderStatus(settings: ModelSettings): Promise<ModelStatus> {
   try {
     // Without access, a request fails just like a stopped server, so check this first.
-    if (settings.provider === 'local-server' && !(await hasServerAccess(settings.baseUrl))) {
+    const address = modelServerAddress(settings);
+    if (address && !(await hasServerAccess(address))) {
       return {
         state: 'unavailable',
-        message: `Chrome isn't allowing access to ${settings.baseUrl}. Open AI settings and connect again.`,
+        message: `Chrome isn't allowing access to ${address}. Open AI settings and set it up again.`,
       };
     }
     return await getModelStatus(settings);

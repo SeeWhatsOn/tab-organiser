@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/ai';
+import { cloudProviders, type ModelSettings } from '@tab-organiser/ai';
 import { ProviderForm } from '../../ai-provider/ProviderForm';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
+import { BudgetSettingsForm } from '../../tab-budget/BudgetSettingsForm';
+import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import './options.css';
 
-/** The settings page: pick an AI provider and see whether it works. */
+/** The settings page: pick an AI provider, see whether it works, and set the tab budget. */
 export function OptionsPage() {
   const [error, setError] = useState<string>();
   const { settings, save } = useProviderChoice(setError);
+  const { budgetSettings, saveBudgetSettings } = useBudgetSettings(setError);
   const setup = useModelStatus(settings, setError);
 
   return (
@@ -25,6 +28,9 @@ export function OptionsPage() {
           <AiSetupMessage setup={setup} />
         </>
       )}
+      {budgetSettings && (
+        <BudgetSettingsForm settings={budgetSettings} onSave={saveBudgetSettings} />
+      )}
     </main>
   );
 }
@@ -35,5 +41,8 @@ function describe(settings: ModelSettings): string {
       return "Chrome's built-in AI (Gemini Nano)";
     case 'local-server':
       return `${settings.model} at ${settings.baseUrl}`;
+    case 'openai':
+    case 'anthropic':
+      return `${settings.model} from ${cloudProviders[settings.provider].name}`;
   }
 }
