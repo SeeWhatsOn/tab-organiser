@@ -194,7 +194,7 @@ Leave out `--model` to see what the server offers. The first Nano run downloads 
 **To add a case:**
 
 1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public.
-2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored.
+2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
 3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
 
 | `expect` field | Meaning |

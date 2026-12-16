@@ -58,7 +58,7 @@ export function runCase(evalCase: EvalCase, ai: Ai): Promise<CaseResult> {
 
 // Calls `suggestTabs`, as the popup does, so the score covers the real prompt, parsing and retry.
 async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<CaseResult> {
-  checkTabIds(name, tabs, expect);
+  checkCase(name, tabs, expect);
   const { groups, ai: outcome } = await suggestTabs({ tabs, now: NOW, ai });
   if (outcome.state === 'failed') throw new Error(outcome.message);
   const { score, joined, separate, misses } = scoreGroups(groups, expect, tabs);
@@ -71,10 +71,14 @@ async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<
 }
 
 /** Catches typing mistakes in a case, which would otherwise look like the model's mistakes. */
-function checkTabIds(name: string, tabs: TabSnapshot[], expect: GroupExpectation): void {
+function checkCase(name: string, tabs: TabSnapshot[], expect: GroupExpectation): void {
   const known = new Set(tabs.map(({ id }) => id));
   if (known.size !== tabs.length) throw new Error(`Case "${name}" uses a tab id twice.`);
   const { together = [], apart = [], ungrouped = [] } = expect;
+  // Without both sides, one big group or no groups at all could get full marks.
+  if (together.length === 0 || apart.length + ungrouped.length === 0) {
+    throw new Error(`Case "${name}" needs \`together\`, and \`apart\` or \`ungrouped\`.`);
+  }
   const unknown = [...together, ...apart, ungrouped].flat().filter((id) => !known.has(id));
   if (unknown.length > 0) {
     throw new Error(`Case "${name}" expects tabs it doesn't have: ${unknown.join(', ')}.`);
