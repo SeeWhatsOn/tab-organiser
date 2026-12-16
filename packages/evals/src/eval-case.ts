@@ -28,7 +28,7 @@ export type CaseResult = {
   misses: string[];
 };
 
-/** Builds one made-up tab in the shape the popup sends. */
+/** Builds one made-up tab. Number them 1, 2, 3: `chromeTabId` makes the ids the model sees. */
 export function tab(
   id: number,
   title: string,
@@ -57,10 +57,22 @@ export function runCase(evalCase: EvalCase, ai: Ai): Promise<CaseResult> {
 }
 
 // Calls `suggestTabs`, as the popup does, so the score covers the real prompt, parsing and retry.
+// Asks only for groups, so a problem with another kind of suggestion can't fail this case.
 async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<CaseResult> {
   checkCase(name, tabs, expect);
-  const { groups, ai: outcome } = await suggestTabs({ tabs, now: NOW, ai });
+  const { groups: chromeGroups, ai: outcome } = await suggestTabs({
+    tabs: tabs.map((each) => ({ ...each, id: chromeTabId(each.id) })),
+    now: NOW,
+    ai,
+    aiKinds: ['groups'],
+  });
   if (outcome.state === 'failed') throw new Error(outcome.message);
+  // Back to the case's own numbers, so results are easy to check against the case file.
+  const caseNumbers = new Map(tabs.map(({ id }) => [chromeTabId(id), id]));
+  const groups = chromeGroups.map((group) => ({
+    ...group,
+    tabIds: group.tabIds.flatMap((id) => caseNumbers.get(id) ?? []),
+  }));
   const { score, joined, separate, misses } = scoreGroups(groups, expect, tabs);
   return {
     score,
@@ -68,6 +80,15 @@ async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<
     suggested: groups.map((group) => `${group.name}: tabs ${group.tabIds.join(', ')}`),
     misses,
   };
+}
+
+/**
+ * Turns a case's tab number into an id like Chrome's: long, mostly the same digits as its
+ * neighbours', and not in tab order. Gemini Nano groups worse with these than with 1, 2, 3. Never
+ * repeats below 1009.
+ */
+function chromeTabId(caseNumber: number): number {
+  return 1_283_746_000 + ((caseNumber * 397) % 1009);
 }
 
 /** Catches typing mistakes in a case, which would otherwise look like the model's mistakes. */
