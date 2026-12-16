@@ -1,24 +1,24 @@
 import type { TabSnapshot } from './tab-snapshot';
 
-/** The most tabs and topics to keep open. A limit that is left out is not checked. */
+/** The most tabs and topics to keep open. A limit left out uses the default. `Infinity` means no limit. */
 export type TabBudget = {
   maxTabs?: number;
   maxTopics?: number;
 };
 
-/** The budget used when none is given. */
+/** The limits used when none are given. */
 export const DEFAULT_BUDGET = { maxTabs: 30, maxTopics: 8 } satisfies TabBudget;
 
 /** How many there are, the most allowed, and how many that is over. `over` is 0 within budget. */
 export type BudgetUse = {
   count: number;
-  max: number | undefined;
+  max: number;
   over: number;
 };
 
 /** Compares a count with its limit. */
-export function measureBudget(count: number, max: number | undefined): BudgetUse {
-  return { count, max, over: max === undefined ? 0 : Math.max(0, count - max) };
+export function measureBudget(count: number, max: number): BudgetUse {
+  return { count, max, over: Math.max(0, count - max) };
 }
 
 /** Groups the tabs that have a topic by that topic. */

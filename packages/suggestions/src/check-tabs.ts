@@ -18,7 +18,7 @@ export type CheckTabsInput = {
   now: number;
   /** How long a tab can go unused before it counts as stale. Seven days if left out. */
   staleAfterMs?: number;
-  /** `DEFAULT_BUDGET` if left out. */
+  /** Limits left out come from `DEFAULT_BUDGET`. */
   budget?: TabBudget;
   /** Sites whose tabs are protected, such as `example.com`. Subdomains are included. */
   protectedSites?: string[];
@@ -50,7 +50,7 @@ export function checkTabs({
   tabs,
   now,
   staleAfterMs = DEFAULT_STALE_AFTER_MS,
-  budget = DEFAULT_BUDGET,
+  budget: { maxTabs = DEFAULT_BUDGET.maxTabs, maxTopics = DEFAULT_BUDGET.maxTopics } = {},
   protectedSites = [],
   skipTabIds = [],
 }: CheckTabsInput): TabCheck {
@@ -65,8 +65,8 @@ export function checkTabs({
   const isStale = (tab: TabSnapshot) =>
     tab.lastAccessed !== undefined && now - tab.lastAccessed >= staleAfterMs;
 
-  const tabUse = measureBudget(tabs.length, budget.maxTabs);
-  const topicUse = measureBudget(groupByTopic(tabs).size, budget.maxTopics);
+  const tabUse = measureBudget(tabs.length, maxTabs);
+  const topicUse = measureBudget(groupByTopic(tabs).size, maxTopics);
 
   return {
     tabs: tabUse,

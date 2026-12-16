@@ -141,9 +141,14 @@ describe('checkTabs: tab budget', () => {
     expect(check(tabsByAge(31)).parkFirstIds).toEqual([31]);
   });
 
-  it('has no tab limit when the budget leaves it out', () => {
-    const result = check(tabsByAge(40), { budget: {} });
-    expect(result.tabs).toEqual({ count: 40, max: undefined, over: 0 });
+  it('uses the default for a limit that is left out', () => {
+    expect(check(tabsByAge(3), { budget: { maxTabs: 50 } }).topics.max).toBe(8);
+    expect(check(tabsByAge(3), { budget: { maxTopics: 2 } }).tabs.max).toBe(30);
+  });
+
+  it('has no tab limit when the maximum is Infinity', () => {
+    const result = check(tabsByAge(40), { budget: { maxTabs: Infinity } });
+    expect(result.tabs.over).toBe(0);
     expect(result.parkFirstIds).toEqual([]);
   });
 
