@@ -10,7 +10,7 @@
     "noFallthroughCasesInSwitch": true,
     "verbatimModuleSyntax": true,
     "types": ["bun"],
-    "lib": ["ESNext"]
+    "lib": ["ESNext", "DOM"]
   },
-  "include": ["src"]
+  "include": ["src", "cases"]
 }

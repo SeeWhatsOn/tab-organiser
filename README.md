@@ -120,7 +120,7 @@ Early development. Work is tracked as GitHub issues.
 | [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Built (check with real keys pending) |
-| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
+| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Nano and local servers built. Cloud not started |
 | [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
@@ -228,10 +228,36 @@ bun run test      # Vitest, runs once
 bun run compile   # TypeScript check, no output files
 bun run lint      # oxlint, finds likely bugs
 bun run format    # oxfmt, formats the code
-bun run eval      # build, then score group prompts against Gemini Nano in Chrome
+bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. `bun run eval` is the run that calls Gemini Nano. The first eval downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+
+### Score the AI with evals
+
+Evals send made-up tab lists to a real model, through the same `suggestTabs` call the app uses, and score the groups it suggests.
+
+```bash
+bun run eval                                                # Gemini Nano, in Chrome
+bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
+bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
+```
+
+Leave out `--model` to see what the server offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+
+**The score** is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. The command only fails if a case gets no usable answer.
+
+**To add a case:**
+
+1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public.
+2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
+3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
+
+| `expect` field | Meaning |
+|---|---|
+| `together: [[1, 3]]` | These tabs must share a group. Part marks if only some do |
+| `apart: [[1, 2]]` | No two of these tabs may share a group |
+| `ungrouped: [5]` | These tabs must not be in any group |
 
 ### Git hooks
 
@@ -264,7 +290,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `compile` | `tsc --noEmit` in each workspace |
 | `lint` | Find likely bugs with oxlint. Rules are in `.oxlintrc.json` |
 | `format` | Format the code with oxfmt. Markdown is left alone. `format:check` only reports |
-| `eval` | Build the extension and score `packages/evals/cases` against Gemini Nano |
+| `eval` | Score a model on `packages/evals/cases`. Builds the extension first if the model is Gemini Nano |
 
 ### Project layout
 
@@ -283,7 +309,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring |
 | `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic |
-| `packages/evals/` | Bun script and JSON cases that call the on-device model |
+| `packages/evals/` | Made-up tab lists, and the script that scores a real model on them |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
 
