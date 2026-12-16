@@ -1,8 +1,10 @@
-# Tab Organiser
+# Tab Overdrive
 
 Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Local servers (Ollama, LM Studio) are opt-in. Cloud providers (#14) are planned.
 
+- **Name:** users see "Tab Overdrive". The repo and `@tab-organiser/*` packages keep their old name.
 - **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
+- **Epic:** GitHub issue #23, with tasks #24 to #33.
 
 ## Stack and commands
 
@@ -25,7 +27,7 @@ Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Gi
 - **On-device by default.** Tab titles and URLs go to a cloud provider only after the user picks one and accepts a warning. Never fall back to a cloud provider on its own.
 - **Always pass the AI SDK a provider instance**, never a string model id. String ids go through Vercel's AI Gateway, which is a third party.
 - **API keys** belong to the user. Never commit, log or export them.
-- **Suggest only.** Nothing closes, groups or merges without a user click.
+- **Suggest only, unless Autopilot is on.** Autopilot is opt-in and not built yet (#28). It may only park, group or sleep tabs, and each action must be undoable. Everything else needs a user click, and closing a tab without parking it always does.
 - **Never suggest closing** pinned tabs or tabs playing audio.
 - **Logic is pure and lives in `packages/suggestions/`.** The app calls `suggestTabs({ tabs, now, staleAfterMs, ai })`. It takes plain data in and returns plain data out. No `browser.*` calls or provider code there. Prompts and parsing are internal, and only evals import them (`@tab-organiser/suggestions/evals`).
 - **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, get an `Ai` function from `packages/ai`, and apply accepted suggestions. No decision logic.
