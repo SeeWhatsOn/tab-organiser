@@ -1,15 +1,16 @@
 import { checkTabs } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
+import { parkOpenTabs } from '../park-list/park-open-tabs';
 import { createBrowserStart } from './browser-start';
-import { budgetBadge } from './budget-badge';
 import { createBudgetSettings } from './budget-settings';
 import { BUDGET_SETTINGS_KEY, chromeBudgetSettingsStore } from './chrome-budget-settings-store';
 import { chromeSavedValue } from './chrome-saved-value';
+import { drawBadge } from './draw-badge';
 import { createDuplicateCatch } from './duplicate-catch';
-import { NUDGE, showDuplicate, showOverBudget, showParkProblem } from './nudge-notifications';
+import { NUDGE, showDuplicate, showOverBudget, showParkResult } from './nudge-notifications';
 import type { OpenTab } from './open-tab';
 import { createOverBudgetNudge } from './over-budget-nudge';
-import { parkOldest } from './park-oldest';
+import { describeShortfall } from './park-shortfall';
 
 /** Waits for a burst to finish, such as a folder of bookmarks opening, so it counts every tab. */
 const BADGE_PAUSE_MS = 100;
@@ -19,7 +20,7 @@ const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const browserStart = createBrowserStart(chromeSavedValue('session', 'browserStartedAt'));
 const overBudget = createOverBudgetNudge({
   quietUntil: chromeSavedValue('local', 'overBudgetQuietUntil'),
-  offeredIds: chromeSavedValue('session', 'overBudgetOffer'),
+  offeredCount: chromeSavedValue('session', 'overBudgetOffer'),
 });
 const duplicates = createDuplicateCatch({
   watched: chromeSavedValue('session', 'newTabs'),
@@ -61,8 +62,7 @@ export function watchTabBudget(): void {
   });
 
   browser.notifications.onButtonClicked.addListener((id, buttonIndex) => {
-    const isLastButton = buttonIndex === (id === NUDGE.overBudget && !parkOldest ? 0 : 1);
-    inTurn(() => (isLastButton ? dismiss(id) : accept(id)));
+    inTurn(() => (buttonIndex === 0 ? accept(id) : dismiss(id)));
   });
   browser.notifications.onClicked.addListener((id) => {
     // A click on the text is too vague to park tabs, but switching tabs is harmless.
@@ -88,13 +88,7 @@ async function updateBadge(): Promise<void> {
     now: Date.now(),
     budget: { maxTabs: settings.maxTabs },
   });
-  const { text, background, color, title } = budgetBadge(use);
-  await Promise.all([
-    browser.action.setBadgeText({ text }),
-    browser.action.setBadgeBackgroundColor({ color: background }),
-    browser.action.setBadgeTextColor({ color }),
-    browser.action.setTitle({ title }),
-  ]);
+  await drawBadge(use);
   if (use.over === 0 || !settings.nudges) await browser.notifications.clear(NUDGE.overBudget);
   if (!settings.nudges) await browser.notifications.clear(NUDGE.duplicate);
 }
@@ -105,7 +99,7 @@ async function offerToPark(): Promise<void> {
     await budgetSettings.load(),
     Date.now(),
   );
-  if (offer) await showOverBudget(offer, parkOldest !== undefined);
+  if (offer) await showOverBudget(offer);
 }
 
 async function offerOpenTab(tabId: number): Promise<void> {
@@ -129,13 +123,15 @@ async function dismiss(id: string): Promise<void> {
 }
 
 async function parkOffered(): Promise<void> {
-  if (!parkOldest) return;
   try {
     const settings = await budgetSettings.load();
-    const tabIds = await overBudget.accept(await readOpenTabs(), settings, Date.now());
-    if (tabIds.length > 0) await parkOldest(tabIds);
+    const accepted = await overBudget.accept(await readOpenTabs(), settings, Date.now());
+    if (!accepted) return;
+    const result = await parkOpenTabs(accepted.parkIds, { keepActive: true });
+    const shortfall = describeShortfall(accepted.offered, result);
+    if (shortfall) await showParkResult(shortfall);
   } catch (e: unknown) {
-    await showParkProblem(errorMessage(e));
+    await showParkResult(`Could not park your tabs. ${errorMessage(e)}`);
   }
 }
 

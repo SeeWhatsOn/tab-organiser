@@ -5,14 +5,13 @@ export const NUDGE = { overBudget: 'over-budget', duplicate: 'duplicate-tab' } a
 
 // Notifications can show on a lock screen, so they never name a page.
 
-/** Says the user is over budget. Has a Park button only if `canPark`. */
-export async function showOverBudget(offer: ParkOffer, canPark: boolean): Promise<void> {
-  const { over, parkIds } = offer;
-  const oldest = parkIds.length === 1 ? 'oldest tab' : `${parkIds.length} oldest`;
+/** Says the user is over budget, and offers to park the oldest tabs. */
+export async function showOverBudget({ over, parkIds }: ParkOffer): Promise<void> {
+  const count = parkIds.length;
   await show(NUDGE.overBudget, {
     title: `${over} ${over === 1 ? 'tab' : 'tabs'} over your budget`,
-    message: canPark ? `Park the ${oldest}?` : 'Time to let a few go?',
-    buttons: [...(canPark ? [{ title: `Park ${parkIds.length}` }] : []), { title: 'Not now' }],
+    message: `Park the ${count === 1 ? 'oldest tab' : `${count} oldest`}?`,
+    buttons: [{ title: `Park ${count}` }, { title: 'Not now' }],
     // Shown a few times a day at most, so it can wait for an answer.
     requireInteraction: true,
   });
@@ -27,9 +26,9 @@ export async function showDuplicate(): Promise<void> {
   });
 }
 
-/** Says why parking didn't work, since the popup may be closed. */
-export async function showParkProblem(reason: string): Promise<void> {
-  await show('park-problem', { title: 'Could not park your tabs', message: reason });
+/** Says what parking couldn't do, since the popup may be closed. */
+export async function showParkResult(message: string): Promise<void> {
+  await show('park-result', { title: 'Not everything was parked', message });
 }
 
 async function show(

@@ -28,7 +28,7 @@ function openTabs(count: number): OpenTab[] {
 }
 
 function setUp() {
-  const saved = { quietUntil: fakeSavedValue(), offeredIds: fakeSavedValue() };
+  const saved = { quietUntil: fakeSavedValue(), offeredCount: fakeSavedValue() };
   return { saved, nudge: createOverBudgetNudge(saved) };
 }
 
@@ -92,7 +92,7 @@ describe('over-budget nudge: not nagging', () => {
     async (quietUntil) => {
       const nudge = createOverBudgetNudge({
         quietUntil: fakeSavedValue(quietUntil),
-        offeredIds: fakeSavedValue(),
+        offeredCount: fakeSavedValue(),
       });
       expect(await nudge.offer(openTabs(5), SETTINGS, NOW)).toBeDefined();
     },
@@ -100,26 +100,41 @@ describe('over-budget nudge: not nagging', () => {
 });
 
 describe('over-budget nudge: accepting', () => {
-  it('gives the offered tabs to park, once', async () => {
+  it('gives the tabs to park, once', async () => {
     const { nudge } = setUp();
     await nudge.offer(openTabs(5), SETTINGS, NOW);
-    expect(await nudge.accept(openTabs(5), SETTINGS, NOW + MINUTE)).toEqual([5, 4]);
-    expect(await nudge.accept(openTabs(5), SETTINGS, NOW + MINUTE)).toEqual([]);
+    const accepted = { offered: 2, parkIds: [5, 4] };
+    expect(await nudge.accept(openTabs(5), SETTINGS, NOW + MINUTE)).toEqual(accepted);
+    expect(await nudge.accept(openTabs(5), SETTINGS, NOW + MINUTE)).toBeUndefined();
   });
 
-  it('never parks more than was offered, even if more tabs were opened since', async () => {
+  it('picks the oldest tabs again, but never more than were offered', async () => {
     const { nudge } = setUp();
-    await nudge.offer(openTabs(4), SETTINGS, NOW);
-    expect(await nudge.accept(openTabs(8), SETTINGS, NOW + MINUTE)).toEqual([4]);
-    await nudge.offer(openTabs(5), SETTINGS, NOW + 5 * HOUR);
-    const withNewer = [...openTabs(5), tab({ id: 20, lastAccessed: NOW + HOUR })];
-    expect(await nudge.accept(withNewer, SETTINGS, NOW + 5 * HOUR)).toEqual([5, 4]);
+    await nudge.offer(openTabs(5), SETTINGS, NOW);
+    // Tab 5 has been looked at since, and more tabs are open.
+    const changed = openTabs(8).map((each) =>
+      each.id === 5 ? { ...each, lastAccessed: NOW } : each,
+    );
+    const accepted = { offered: 2, parkIds: [8, 7] };
+    expect(await nudge.accept(changed, SETTINGS, NOW + MINUTE)).toEqual(accepted);
   });
 
-  it('leaves out a tab that was closed, pinned or looked at since', async () => {
+  it('picks fewer when the user has closed some tabs since', async () => {
     const { nudge } = setUp();
     await nudge.offer(openTabs(6), SETTINGS, NOW);
-    const changed = openTabs(5).map((each) => (each.id === 5 ? { ...each, pinned: true } : each));
-    expect(await nudge.accept(changed, SETTINGS, NOW + MINUTE)).toEqual([4]);
+    const accepted = { offered: 3, parkIds: [4] };
+    expect(await nudge.accept(openTabs(4), SETTINGS, NOW + MINUTE)).toEqual(accepted);
+  });
+
+  it('never picks a tab that has become protected or is now in view', async () => {
+    const { nudge } = setUp();
+    await nudge.offer(openTabs(5), SETTINGS, NOW);
+    const changed = openTabs(5).map((each) => ({
+      ...each,
+      pinned: each.id === 5,
+      active: each.id === 4,
+    }));
+    const accepted = { offered: 2, parkIds: [3, 2] };
+    expect(await nudge.accept(changed, SETTINGS, NOW + MINUTE)).toEqual(accepted);
   });
 });

@@ -10,22 +10,29 @@ const QUIET_AFTER_DISMISSING_MS = 24 * HOUR_MS;
 /** What to offer: how far over budget the user is, and the tabs that could be parked. */
 export type ParkOffer = { over: number; parkIds: number[] };
 
+/** The tabs to park after a click, and how many the nudge offered. There may be fewer now. */
+export type AcceptedOffer = { offered: number; parkIds: number[] };
+
 /** Decides when to mention the budget, and which tabs a click on "Park" may park. */
 export type OverBudgetNudge = {
   /** Call when a tab is opened. Gives the offer to show, if it is time for one. */
   offer(tabs: OpenTab[], settings: BudgetSettings, now: number): Promise<ParkOffer | undefined>;
-  /** The offered tabs that are still right to park. Empty if there is no offer. */
-  accept(tabs: OpenTab[], settings: BudgetSettings, now: number): Promise<number[]>;
+  /** Picks the oldest tabs again, at most as many as were offered. Undefined without an offer. */
+  accept(
+    tabs: OpenTab[],
+    settings: BudgetSettings,
+    now: number,
+  ): Promise<AcceptedOffer | undefined>;
   dismiss(now: number): Promise<void>;
 };
 
-/** Creates the nudge. `quietUntil` should survive a restart. `offeredIds` must not, as tab ids don't. */
+/** Creates the nudge. `quietUntil` should survive a restart, but an offer shouldn't. */
 export function createOverBudgetNudge({
   quietUntil,
-  offeredIds,
+  offeredCount,
 }: {
   quietUntil: SavedValue;
-  offeredIds: SavedValue;
+  offeredCount: SavedValue;
 }): OverBudgetNudge {
   return {
     async offer(tabs, settings, now) {
@@ -33,20 +40,20 @@ export function createOverBudgetNudge({
       const { tabs: use, parkFirstIds } = checkOpenTabs(tabs, settings, now);
       if (parkFirstIds.length === 0) return undefined;
       await quietUntil.set(now + QUIET_AFTER_SHOWING_MS);
-      await offeredIds.set(parkFirstIds);
+      await offeredCount.set(parkFirstIds.length);
       return { over: use.over, parkIds: parkFirstIds };
     },
 
     async accept(tabs, settings, now) {
-      const offered: unknown = await offeredIds.get();
-      await offeredIds.set([]);
-      if (!Array.isArray(offered)) return [];
-      // Checked again, as a tab may have been closed, pinned or looked at since the offer.
-      return checkOpenTabs(tabs, settings, now).parkFirstIds.filter((id) => offered.includes(id));
+      const offered = await offeredCount.get();
+      await offeredCount.set(0);
+      if (typeof offered !== 'number' || offered < 1) return undefined;
+      const { parkFirstIds } = checkOpenTabs(tabs, settings, now);
+      return { offered, parkIds: parkFirstIds.slice(0, offered) };
     },
 
     async dismiss(now) {
-      await offeredIds.set([]);
+      await offeredCount.set(0);
       await quietUntil.set(now + QUIET_AFTER_DISMISSING_MS);
     },
   };
