@@ -13,6 +13,7 @@ export function BudgetSettingsForm({
 }) {
   const [maxTabs, setMaxTabs] = useState(String(settings.maxTabs));
   const [siteText, setSiteText] = useState(settings.protectedSites.join('\n'));
+  const [nudges, setNudges] = useState(settings.nudges);
   const [message, setMessage] = useState<string>();
 
   async function submit(event: FormEvent) {
@@ -23,7 +24,7 @@ export function BudgetSettingsForm({
       setMessage(`Not saved. These are not site addresses: ${unreadable.join(', ')}`);
       return;
     }
-    if (await onSave({ maxTabs: Number(maxTabs), protectedSites: sites })) {
+    if (await onSave({ maxTabs: Number(maxTabs), protectedSites: sites, nudges })) {
       setSiteText(sites.join('\n'));
       setMessage('Saved.');
     }
@@ -55,6 +56,19 @@ export function BudgetSettingsForm({
       </label>
       <small id="protected-sites-help">
         Tabs on these sites are never suggested for closing. Subdomains are included.
+      </small>
+      <label className="nudges-setting">
+        <input
+          type="checkbox"
+          checked={nudges}
+          aria-describedby="nudges-help"
+          onChange={(event) => setNudges(event.target.checked)}
+        />
+        Show nudges
+      </label>
+      <small id="nudges-help">
+        Notifications when you go over your budget or open a page that is already open. The icon
+        keeps showing your tab count either way.
       </small>
       <button type="submit">Save</button>
       <p role="status">{message}</p>

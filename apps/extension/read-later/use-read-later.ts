@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { bookmarkCopy } from './chrome-bookmark-copy';
 import { chromeStore } from './chrome-store';
 import { errorMessage } from './error-message';
 import { createReadLaterList, type ReadLaterItem } from './read-later-list';
@@ -18,7 +19,11 @@ export type ReadLater = {
 };
 
 /** Loads the read-later list and connects its actions to Chrome. */
-export function useReadLater(showError: ShowError): ReadLater {
+export function useReadLater(
+  showError: ShowError,
+  /** Shows a message about what was done, or clears it when empty. */
+  showNotice: (message: string) => void,
+): ReadLater {
   const [items, setItems] = useState<ReadLaterItem[]>();
 
   useEffect(() => {
@@ -30,10 +35,26 @@ export function useReadLater(showError: ShowError): ReadLater {
 
   function save(page: { url: string; title: string }) {
     showError();
+    showNotice('');
     readLaterList
       .add(page, Date.now())
-      .then(setItems)
+      .then((updated) => {
+        setItems(updated);
+        showNotice(`Saved "${page.title}" to the Read later list in this popup.`);
+        return copyToBookmarks(page);
+      })
       .catch((e: unknown) => showError(`Could not save for later: ${errorMessage(e)}`));
+  }
+
+  async function copyToBookmarks(page: { url: string; title: string }) {
+    try {
+      if (!(await bookmarkCopy.copyIfOn([page]))) return;
+      showNotice(
+        `Saved "${page.title}" to the Read later list in this popup, and to your "Read later" bookmark folder.`,
+      );
+    } catch (e: unknown) {
+      showError(`Saved to the list, but not copied to bookmarks: ${errorMessage(e)}`);
+    }
   }
 
   function reopen(url: string) {

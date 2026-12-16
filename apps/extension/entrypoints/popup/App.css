@@ -7,13 +7,20 @@
 }
 
 /* Stays in view, because the failed button can be far down the list. */
-.app-error {
+.app-messages {
   position: sticky;
   top: 0;
-  margin: 0;
-  padding: 0.5rem 0;
+  z-index: 1;
   background: Canvas;
   color: CanvasText;
+}
+
+.app-messages p {
+  margin: 0;
+}
+
+.app-messages p:not(:empty) {
+  padding: 0.5rem 0;
 }
 
 .tab-list {

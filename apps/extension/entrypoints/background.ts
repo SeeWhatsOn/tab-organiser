@@ -1,3 +1,7 @@
+import { watchTabBudget } from '../tab-budget/watch-tab-budget';
+
+// Chrome stops the service worker when idle and restarts it for events. It only delivers them to
+// listeners added straight away, so add them all here, before any waiting.
 export default defineBackground(() => {
-  console.log('Hello background!', { id: browser.runtime.id });
+  watchTabBudget();
 });

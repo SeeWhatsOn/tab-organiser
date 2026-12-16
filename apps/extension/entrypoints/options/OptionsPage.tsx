@@ -4,6 +4,7 @@ import { ProviderForm } from '../../ai-provider/ProviderForm';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
+import { ParkSettings } from '../../park-list/ParkSettings';
 import { BudgetSettingsForm } from '../../tab-budget/BudgetSettingsForm';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import './options.css';
@@ -12,7 +13,7 @@ import './options.css';
 export function OptionsPage() {
   const [error, setError] = useState<string>();
   const { settings, save } = useProviderChoice(setError);
-  const { budgetSettings, saveBudgetSettings } = useBudgetSettings(setError);
+  const { settingsToEdit, saveBudgetSettings } = useBudgetSettings(setError);
   const setup = useModelStatus(settings, setError);
 
   return (
@@ -28,9 +29,10 @@ export function OptionsPage() {
           <AiSetupMessage setup={setup} />
         </>
       )}
-      {budgetSettings && (
-        <BudgetSettingsForm settings={budgetSettings} onSave={saveBudgetSettings} />
+      {settingsToEdit && (
+        <BudgetSettingsForm settings={settingsToEdit} onSave={saveBudgetSettings} />
       )}
+      <ParkSettings showError={setError} />
     </main>
   );
 }

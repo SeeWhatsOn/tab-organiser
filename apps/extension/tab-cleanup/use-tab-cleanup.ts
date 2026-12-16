@@ -3,6 +3,7 @@ import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
 import { closeTabs, countUndoableTabs, undoLastClose } from './close-and-reopen-tabs';
 import type { CloseCounts, UndoCounts } from './last-close';
+import { useRefreshOnLoad } from './use-refresh-on-load';
 
 /** Closing and undo, as the popup uses them. */
 export type TabCleanup = {
@@ -30,15 +31,7 @@ export function useTabCleanup(onTabsChanged: () => void, showError: ShowError): 
 
   useEffect(loadUndoCount, [loadUndoCount]);
 
-  useEffect(() => {
-    if (!hasReopened) return;
-    // Chrome gives a reopened tab its title and address only once the page loads.
-    function refresh(_tabId: number, change: Browser.tabs.OnUpdatedInfo) {
-      if (change.status === 'complete') onTabsChanged();
-    }
-    browser.tabs.onUpdated.addListener(refresh);
-    return () => browser.tabs.onUpdated.removeListener(refresh);
-  }, [hasReopened, onTabsChanged]);
+  useRefreshOnLoad(hasReopened, onTabsChanged);
 
   function run(action: Promise<string>, failure: string) {
     setIsBusy(true);
