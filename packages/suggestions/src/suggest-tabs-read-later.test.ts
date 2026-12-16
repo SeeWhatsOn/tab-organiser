@@ -94,7 +94,7 @@ describe('suggestTabs: read-later hints from the AI', () => {
       ],
       [1, 2, 3].map((tabId) => ({ tabId, reason: 'Looks long' })),
     );
-    expect(prompts[0]).not.toContain('\n1\t');
+    expect(prompts[0]).not.toContain(`${url}\n`);
     expect(readLater.map(({ tabId }) => tabId)).toEqual([2, 3]);
   });
 

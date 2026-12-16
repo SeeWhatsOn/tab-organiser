@@ -201,7 +201,8 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Show nudges as system notifications | They work with the popup closed and need no access to the pages you visit. The cost is the `notifications` permission |
 | 2026-12-16 | Treat a damaged protected-sites list as unreadable, not as empty | Reading it as empty would let tabs on those sites be closed or parked |
 | 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
-| 2026-12-16 | Number eval tabs 1, 2, 3 in the case files, but send the model long ids like Chrome's | Real tab ids have about 10 digits. On the same 5 cases, Gemini Nano averaged 79% with short ids and 60% with long ones. Scores from before this change can't be compared with later ones |
+| 2026-12-16 | Number eval tabs 1, 2, 3 in the case files, but give `suggestTabs` long ids like Chrome's | Real tab ids have about 10 digits, and evals should test what the app does with them |
+| 2026-12-16 | Number tabs 1, 2, 3 in each prompt and turn the reply back into real tab ids (`numberTabs`) | On the same 5 eval cases, Gemini Nano averaged 60% when it saw long ids and 79% when it saw short numbers. Each was the same on every run. Larger models weren't compared |
 | 2026-12-16 | The weekly recap covers the last full week, Monday to Sunday, and stays until dismissed | A week still in progress would show small numbers. The popup closes too easily for a message that shows only once |
 | 2026-12-16 | Note a tab's id before parking closes it, and let the service worker finish the count | Parking the tab in view closes the popup, which stops its code before it can count |
 
@@ -298,7 +299,7 @@ read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press 
 
 **To add a case:**
 
-1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before the model sees them.
+1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before it calls `suggestTabs`.
 2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
 3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
 
