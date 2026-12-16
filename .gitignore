@@ -15,6 +15,10 @@ stats-*.json
 packages/evals/.chrome-profile
 web-ext.config.ts
 
+# API keys. Bun loads these files by itself
+.env
+.env.*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -120,7 +120,7 @@ Early development. Work is tracked as GitHub issues.
 | [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Built (check with real keys pending) |
-| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Nano and local servers built. Cloud not started |
+| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Built (run with real cloud keys pending) |
 | [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
@@ -241,15 +241,23 @@ Evals send made-up tab lists to a real model, through the same `suggestTabs` cal
 bun run eval                                                # Gemini Nano, in Chrome
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
+bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
+bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-Leave out `--model` to see what the server offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+Leave out `--model` to see what the server or cloud provider offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+
+**Cloud runs** use credit on your account and send the made-up tab lists to that provider. The script says which provider and model it's about to use. It takes your key only from the environment variable, never from the command line. To set it for this terminal without it showing or being saved in your shell history:
+
+```bash
+read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press Enter
+```
 
 **The score** is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. The command only fails if a case gets no usable answer.
 
 **To add a case:**
 
-1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public.
+1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before the model sees them.
 2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
 3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
 
