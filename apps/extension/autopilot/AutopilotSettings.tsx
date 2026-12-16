@@ -1,0 +1,137 @@
+import { useRef, useState } from 'react';
+import type { ShowError } from '../read-later/use-read-later';
+import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { previewRun } from './autopilot-tabs';
+import { firstRunAt, isPaused } from './autopilot-state';
+import { autopilotState } from './chrome-autopilot-store';
+import { formatWhen } from './format-when';
+import { useAutopilot } from './use-autopilot';
+import './autopilot.css';
+
+const MINUTE_CHOICES = [15, 30, 60, 120, 240, 480, 1440];
+
+/** Turns Autopilot on, after explaining what it will do, and sets how often it runs. */
+export function AutopilotSettings({ showError }: { showError: ShowError }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { view, isBusy, run } = useAutopilot(showError);
+  /** The tabs the first run would park. Set while the user decides. */
+  const [toConfirm, setToConfirm] = useState<string[]>();
+  if (!view) return null;
+  const { state, now } = view;
+
+  const explain = () =>
+    run(
+      async () => setToConfirm(await previewRun(firstRunAt(state.everyMinutes, Date.now()))),
+      'Autopilot can’t be turned on yet',
+    );
+
+  function turn(isOn: boolean) {
+    run(async () => {
+      await (isOn ? autopilotState.turnOn(Date.now()) : autopilotState.turnOff());
+      setToConfirm(undefined);
+    }, 'Could not change Autopilot');
+    // The clicked button is about to disappear, so give keyboard focus a place to go.
+    heading.current?.focus();
+  }
+
+  // A valid saved value may not be one of the choices, so add it rather than show the wrong one.
+  const choices = [...new Set([...MINUTE_CHOICES, state.everyMinutes])].toSorted((a, b) => a - b);
+
+  return (
+    <section className="autopilot" aria-labelledby="autopilot-settings-heading">
+      <h2 id="autopilot-settings-heading" ref={heading} tabIndex={-1}>
+        Autopilot
+      </h2>
+      <p>
+        {!state.isOn && 'Off. Nothing happens to your tabs unless you click.'}
+        {state.isOn && isPaused(state, now) && 'On, but paused. Use the popup to turn it back on.'}
+        {state.isOn && !isPaused(state, now) && 'On.'}
+        {state.isOn &&
+          !isPaused(state, now) &&
+          state.nextRunAt !== undefined &&
+          ` Next run: ${formatWhen(state.nextRunAt, now)}.`}
+      </p>
+      <label>
+        Run every{' '}
+        <select
+          value={state.everyMinutes}
+          onChange={(event) => {
+            const minutes = Number(event.target.value);
+            setToConfirm(undefined);
+            run(
+              () => autopilotState.setEveryMinutes(minutes, Date.now()),
+              'Could not change how often Autopilot runs',
+            );
+          }}
+        >
+          {choices.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {describeMinutes(minutes)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {state.isOn && (
+        <button aria-disabled={isBusy} onClick={() => turn(false)}>
+          Turn off Autopilot
+        </button>
+      )}
+      {!state.isOn && !toConfirm && (
+        <button aria-disabled={isBusy} onClick={explain}>
+          Turn on Autopilot…
+        </button>
+      )}
+      {!state.isOn && toConfirm && (
+        <div role="alert">
+          <p>
+            <strong>
+              The first run, in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}, would
+              park {tabCount(toConfirm.length)} if you don’t use them before then.
+            </strong>
+          </p>
+          {toConfirm.length > 0 && (
+            <details>
+              <summary>Show which tabs</summary>
+              <ul>
+                {toConfirm.map((title, index) => (
+                  // Titles can repeat, and this list never changes order.
+                  // eslint-disable-next-line react/no-array-index-key
+                  <li key={index}>{title}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <ul>
+            <li>
+              Every {describeMinutes(state.everyMinutes)}, it parks tabs you haven’t used for a
+              while, and the longest unused ones when you are over your tab budget.
+            </li>
+            <li>
+              Parking saves a tab to your parked list, then closes it. Parked tabs are deleted after
+              the time set below, unless you star them.
+            </li>
+            <li>
+              It leaves alone the tab in view in each window, tabs used in the last 10 minutes, and
+              pinned, playing, incognito and protected tabs.
+            </li>
+            <li>
+              Text typed into a page but not sent can be lost when its tab closes, so protect sites
+              where you write.
+            </li>
+            <li>You can pause it, and undo each run, in the popup.</li>
+          </ul>
+          <button aria-disabled={isBusy} onClick={() => turn(true)}>
+            Turn on
+          </button>{' '}
+          <button onClick={() => setToConfirm(undefined)}>Cancel</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function describeMinutes(minutes: number): string {
+  if (minutes % 60 !== 0) return `${minutes} minutes`;
+  const hours = minutes / 60;
+  return hours === 1 ? 'hour' : `${hours} hours`;
+}

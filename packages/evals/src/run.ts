@@ -1,6 +1,6 @@
 import type { Ai } from '@tab-organiser/ai';
 import { cases } from '../cases';
-import { chooseModel, modelName, withChosenModel } from './connect-model';
+import { chooseModel, cloudNotice, modelName, withChosenModel } from './connect-model';
 import { runCase, type CaseResult, type EvalCase } from './eval-case';
 
 /** A finished case. One the model gave no usable answer to scores 0. */
@@ -11,6 +11,9 @@ const settings = await chooseModel(Bun.argv.slice(2)).catch((error: unknown) => 
   process.exit(1);
 });
 const label = `${settings.provider} / ${modelName(settings)}`;
+
+const notice = cloudNotice(settings, cases.length);
+if (notice) console.log(notice);
 
 const outcomes: Outcome[] = [];
 await withChosenModel(settings, async (ai) => {
