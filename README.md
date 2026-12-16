@@ -1,4 +1,4 @@
-# Tab Organiser
+# Tab Overdrive
 
 A Chrome extension that helps you tame a huge number of open tabs.
 
@@ -31,7 +31,7 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 
 ### Safety rules
 
-- Nothing is closed, grouped or merged until you click.
+- Nothing is closed, grouped or merged until you click. An opt-in Autopilot is planned ([#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28)). Closing a tab without parking it will still need a click.
 - Pinned tabs and tabs playing audio are never suggested for closing.
 - The last close can be undone.
 
@@ -55,9 +55,20 @@ Early development. Work is tracked as GitHub issues.
 | [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
 | [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Not started |
 | [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Not started |
+| [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
+| [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Not started |
+| [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Not started |
+| [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry | Not started |
+| [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Not started |
+| [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Not started |
+| [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Not started |
+| [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Jev as an opt-in provider | Not started |
+| [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Not started |
+| [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Not started |
 
 - **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
 - **Tickets:** [#2 to #15](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
+- **Epic:** [#23](https://github.com/SeeWhatsOn/tab-organiser/issues/23), Tab Overdrive. Its tasks are #24 to #33
 
 ## Decisions
 
@@ -71,6 +82,8 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-13 | Put AI settings on a full page, not in the popup | Chrome's permission prompt can close a popup and lose the answer |
 | 2026-12-13 | Check a local server by listing its models, then sending an empty chat request | Ollama lets extensions list models but refuses their prompts. Naming a model in the check would make LM Studio load it |
 | 2026-12-13 | Warn about Ollama cloud models, even on `localhost` | Ollama passes those prompts on to its cloud service |
+| 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. Not built yet (#28) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
+| 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL. Not built yet (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
 
 ## Development
 
