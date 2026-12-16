@@ -1,4 +1,5 @@
 import type { Ai } from '@tab-organiser/ai/ai-function';
+import type { CompareTexts } from '@tab-organiser/ai/compare-texts';
 import { askTwice, messageOf } from './ask-twice';
 import type { GroupSuggestion } from './group-suggestions';
 import { keepGroupable } from './groupable-tabs';
@@ -11,13 +12,21 @@ import { askForTopics } from './topic-prompt';
 /** Keeps each request within what a small model can handle. */
 const TABS_PER_REQUEST = 40;
 
+/**
+ * How alike a tab has to be, on average, to the tabs of an open topic to join it without asking the
+ * model. Strict on purpose: at 0.1 the word comparison settled 10 of 55 made-up tabs, none wrongly.
+ */
+const CLEAR_MATCH = 0.1;
+
 /** Topics found before, by page. Null means no topic fitted, so the page isn't asked about again. */
 export type SavedTopics = ReadonlyMap<string, string | null>;
 
-/** What `sortTopics` needs. Without `ai`, only saved topics are used. */
+/** What `sortTopics` needs. Without `ai`, only saved topics and clear matches are used. */
 export type SortTopicsInput = {
   tabs: TabSnapshot[];
   saved: SavedTopics;
+  /** Finds clear matches with open topics, so fewer tabs go to the model. */
+  compareTexts?: CompareTexts;
   ai?: Ai;
 };
 
@@ -36,10 +45,25 @@ export type TopicSort = {
  * Sorts the open tabs into topics. A tab that has a topic, or whose page is in `saved`, is never
  * sent to the model. Pinned tabs and pages that aren't on the web aren't either.
  */
-export async function sortTopics({ tabs, saved, ai }: SortTopicsInput): Promise<TopicSort> {
-  const found = new Map<string, string | null>();
-  const outcome: AiOutcome = ai ? await findTopics(ai, tabs, saved, found) : { state: 'off' };
-  const sorted = applySavedTopics(tabs, new Map([...saved, ...found]));
+export async function sortTopics({
+  tabs,
+  saved,
+  compareTexts,
+  ai,
+}: SortTopicsInput): Promise<TopicSort> {
+  const matches = compareTexts
+    ? await matchOpenTopics(compareTexts, tabs, saved)
+    : new Map<string, string>();
+  // The user can close a group they named, so a match with one is worked out again each time.
+  const named = modelTopics(tabs, saved);
+  const found = new Map<string, string | null>(
+    [...matches].filter(([, name]) => named.includes(name)),
+  );
+  const known: SavedTopics = new Map([...saved, ...matches]);
+  const outcome: AiOutcome = ai
+    ? await findTopics(ai, tabs, known, named, found)
+    : { state: 'off' };
+  const sorted = applySavedTopics(tabs, new Map([...known, ...found]));
   const groups = [...groupByTopic(sorted)].map(([name, topicTabs]) => ({
     name,
     tabIds: topicTabs.map(({ id }) => id),
@@ -47,20 +71,58 @@ export async function sortTopics({ tabs, saved, ai }: SortTopicsInput): Promise<
   return { tabs: sorted, groups: keepGroupable(groups, tabs), found, ai: outcome };
 }
 
+/** Gives a page without a topic the open topic it clearly matches, if there is one. */
+async function matchOpenTopics(
+  compareTexts: CompareTexts,
+  tabs: TabSnapshot[],
+  saved: SavedTopics,
+): Promise<Map<string, string>> {
+  const matches = new Map<string, string>();
+  const unsorted = findUnsorted(tabs, saved);
+  const topics = [...groupByTopic(applySavedTopics(tabs, saved))];
+  if (unsorted.length === 0 || topics.length === 0) return matches;
+
+  const compared = [...unsorted, ...topics.flatMap(([, topicTabs]) => topicTabs)];
+  const alikeness = await compareTexts(compared.map(describeTab));
+  for (const [row, tab] of unsorted.entries()) {
+    let best = { name: '', score: 0 };
+    let column = unsorted.length;
+    for (const [name, topicTabs] of topics) {
+      const scores = alikeness[row]?.slice(column, column + topicTabs.length) ?? [];
+      const score = scores.reduce((sum, each) => sum + each, 0) / topicTabs.length;
+      if (score > best.score) best = { name, score };
+      column += topicTabs.length;
+    }
+    const key = pageKey(tab.url);
+    if (key !== undefined && best.score >= CLEAR_MATCH) matches.set(key, best.name);
+  }
+  return matches;
+}
+
+/** The title and path. The site is left out, because one site can have pages on any subject. */
+function describeTab({ title, url }: TabSnapshot): string {
+  return `${title} ${URL.canParse(url) ? new URL(url).pathname : ''}`;
+}
+
 /** Asks about the pages without a topic, and adds the answers to `found` as they come in. */
 async function findTopics(
   ai: Ai,
   tabs: TabSnapshot[],
-  saved: SavedTopics,
+  known: SavedTopics,
+  /** Names the model gave to open topics. Names the user typed aren't sent. */
+  named: string[],
   found: Map<string, string | null>,
 ): Promise<AiOutcome> {
-  const unsorted = findUnsorted(tabs, saved);
+  const unsorted = findUnsorted(tabs, known);
+  const openTopics = new Set(named);
   try {
     // One at a time, so each request can reuse the topics found by the last.
     for (let start = 0; start < unsorted.length; start += TABS_PER_REQUEST) {
       const part = unsorted.slice(start, start + TABS_PER_REQUEST);
-      const openTopics = modelTopics(tabs, new Map([...saved, ...found]));
-      for (const [key, topic] of await askAbout(ai, part, openTopics)) found.set(key, topic);
+      for (const [key, topic] of await askAbout(ai, part, [...openTopics])) {
+        found.set(key, topic);
+        if (topic !== null) openTopics.add(topic);
+      }
     }
     return { state: 'done' };
   } catch (e: unknown) {
@@ -87,7 +149,7 @@ function findUnsorted(tabs: TabSnapshot[], saved: SavedTopics): TabSnapshot[] {
   return [...byPage.values()];
 }
 
-/** Topics of open tabs that a model named. Names the user typed for a tab group aren't sent. */
+/** The topics of open tabs that a model named. */
 function modelTopics(tabs: TabSnapshot[], saved: SavedTopics): string[] {
   return [...new Set(tabs.flatMap(({ url }) => saved.get(pageKey(url) ?? '') ?? []))];
 }

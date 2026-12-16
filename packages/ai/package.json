@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./ai-function": "./src/ai-function.ts"
+    "./ai-function": "./src/ai-function.ts",
+    "./compare-texts": "./src/compare-texts.ts"
   },
   "scripts": {
     "test": "vitest run",

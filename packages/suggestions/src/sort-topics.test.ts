@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compareTexts } from '@tab-organiser/ai/compare-texts';
 import { applySavedTopics, sortTopics, type SavedTopics, type TabSnapshot } from './index';
 
 const RAMEN = tab(901, 'Ramen recipe', 'https://food.test/ramen?utm_source=mail#steps');
@@ -185,5 +186,76 @@ describe('sortTopics: what it leaves alone', () => {
       'My dinner',
       undefined,
     ]);
+  });
+});
+
+describe('sortTopics: settling clear tabs without the model', () => {
+  const planner = tab(1, 'Kitchen planner', 'https://shop.test/kitchen-planner', {
+    topic: 'Kitchen',
+  });
+  const quotes = tab(2, 'Quotes for a small kitchen', 'https://forum.test/kitchen-quotes', {
+    topic: 'Kitchen',
+  });
+  const running = tab(3, 'Knee pain after long runs', 'https://run.test/knee', {
+    topic: 'Running',
+  });
+  const open = [planner, quotes, running];
+
+  /** Sorts the open tabs and one new one, and gives the new one's topic and the prompts. */
+  async function sortNew(title: string, url: string, ...replies: string[]) {
+    const prompts: string[] = [];
+    const { tabs, found } = await sortTopics({
+      tabs: [...open, tab(9, title, url)],
+      saved: new Map(),
+      compareTexts,
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return replies[prompts.length - 1] ?? reply();
+      },
+    });
+    return { topic: tabs.at(-1)?.topic, prompts, found };
+  }
+
+  it('adds a tab to an open topic it clearly matches', async () => {
+    const { topic, prompts } = await sortNew('Small kitchen ideas', 'https://diy.test/kitchens');
+    expect(topic).toBe('Kitchen');
+    expect(prompts).toEqual([]);
+  });
+
+  it('never sends or saves the name the user gave a tab group', async () => {
+    const { prompts, found } = await sortNew('Induction or gas hob?', 'https://which.test/hobs');
+    expect(prompts[0]).not.toMatch(/Kitchen|Running/);
+    expect([...found.values()]).toEqual([null]);
+    expect((await sortNew('Small kitchen ideas', 'https://diy.test/kitchens')).found.size).toBe(0);
+  });
+
+  it('saves a match with a topic the model named', async () => {
+    const saved = await savedFrom([RAMEN, UDON], reply({ name: 'Noodles', tabs: [1, 2] }));
+    const { found } = await sortTopics({
+      tabs: [RAMEN, UDON, tab(9, 'Best ramen recipe', 'https://soup.test/ramen')],
+      saved,
+      compareTexts,
+    });
+    expect([...found.values()]).toEqual(['Noodles']);
+  });
+
+  it('asks the model about a tab that matches nothing clearly', async () => {
+    const { topic, prompts } = await sortNew('Induction or gas hob?', 'https://which.test/hobs');
+    expect(topic).toBeUndefined();
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('is not fooled by tabs that only share a site', async () => {
+    const { prompts } = await sortNew('Sourdough starter', 'https://shop.test/flour');
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('works without a model', async () => {
+    const { tabs } = await sortTopics({
+      tabs: [...open, tab(9, 'Small kitchen ideas', 'https://diy.test/kitchens')],
+      saved: new Map(),
+      compareTexts,
+    });
+    expect(tabs.at(-1)?.topic).toBe('Kitchen');
   });
 });
