@@ -69,6 +69,8 @@ export async function parkTabs(
   const found = await Promise.all(
     [...new Set(tabIds)].map(async (id) => ({ id, tab: await readTab(id).catch(() => undefined) })),
   );
+  // Closing the tab in view can close the popup, so it goes last.
+  found.sort((a, b) => Number(a.tab?.active ?? false) - Number(b.tab?.active ?? false));
   for (const { id, tab } of found) {
     if (!tab) counts.failed += 1;
     else if (isProtected(tab, protectedSites)) counts.protected += 1;

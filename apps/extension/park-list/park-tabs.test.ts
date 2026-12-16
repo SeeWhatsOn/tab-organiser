@@ -89,6 +89,17 @@ describe('parkTabs', () => {
     expect(savedAtClose).toMatchObject([parked(1)]);
   });
 
+  it('closes the tab in view last, as that can close the popup', async () => {
+    const { api, list } = setUp({ 1: tab(1, { active: true }), 2: tab(2), 3: tab(3) });
+    const closed: number[] = [];
+    const removeTab = async (id: number) => {
+      closed.push(id);
+      return 'closed' as const;
+    };
+    await parkTabs([1, 2, 3], list, { ...api, removeTab }, { now: NOW });
+    expect(closed).toEqual([2, 3, 1]);
+  });
+
   it('closes nothing when saving fails', async () => {
     const { api, store, openIds } = setUp({ 1: tab(1) });
     const set = failsWith('quota exceeded');
