@@ -47,7 +47,7 @@ Early development. Work is tracked as GitHub issues.
 | [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Done |
 | [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Built (manual Chrome check pending) |
 | [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Built |
-| [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Not started |
+| [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Built (manual Chrome check pending) |
 | [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Not started |
 | [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Not started |
 | [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Not started |
@@ -85,6 +85,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Keep the hand-written JSON parsing for now, with at most one retry. AI SDK structured output works on Nano and could replace most of it later | Tested on Gemini Nano with 4 made-up tab lists (3 to 41 tabs). `@browser-ai/core` passes the schema to Chrome: every reply had the right shape, 1.5 to 2.6 times faster. Plain prompts got the shape wrong once, at 41 tabs, and the retry fixed it. They also made a wrong group from 3 unrelated tabs, which the schema runs did not. A schema can't check that tab ids are real, and it still gave one-tab groups, so those checks stay. Local servers weren't tested, and their SDK provider has it off by default |
 | 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. Not built yet (#28) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
 | 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL. Not built yet (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
+| 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
 
 ## Development
 
@@ -187,6 +188,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/options/` | Settings page |
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, storage, exporters, bookmarks and its popup panel |
+| `apps/extension/tab-groups/` | Asking the AI for suggestions, and its suggested groups with accept and reject |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
@@ -201,7 +203,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | Permission | Why | When |
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
-| `tabGroups` | Create Chrome tab groups | #8 |
+| `tabGroups` | Create Chrome tab groups | Now |
 | `storage` | Keep the read-later list and your AI provider choice | Now |
 | `bookmarks` | Save the list to a "Read later" folder | Now |
 | Access to one server address (optional) | Send prompts to the server you pick. Access to other addresses is given up when you save | When you click **Connect** |

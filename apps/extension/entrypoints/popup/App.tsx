@@ -12,6 +12,8 @@ import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
+import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
+import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
@@ -27,7 +29,13 @@ function toSnapshot(tab: Browser.tabs.Tab): TabSnapshot | undefined {
     lastAccessed: tab.lastAccessed,
     pinned: tab.pinned,
     audible: tab.audible ?? false,
+    windowId: tab.windowId,
+    isGrouped: tab.groupId !== browser.tabGroups.TAB_GROUP_ID_NONE,
   };
+}
+
+async function readSnapshots(): Promise<TabSnapshot[]> {
+  return (await browser.tabs.query({})).flatMap((tab) => toSnapshot(tab) ?? []);
 }
 
 function App() {
@@ -38,6 +46,9 @@ function App() {
   const readLater = useReadLater(setError);
   const { settings } = useProviderChoice(setError);
   const modelSetup = useModelStatus(settings, setError);
+  const snapshots = tabs.flatMap((tab) => toSnapshot(tab) ?? []);
+  const isModelReady = modelSetup.status?.state === 'ready';
+  const { ai, retry } = useAiSuggestions(snapshots, now, isModelReady ? settings : undefined);
 
   useEffect(() => {
     browser.tabs
@@ -48,7 +59,7 @@ function App() {
 
   useEffect(() => {
     let isCurrent = true;
-    // No `ai` yet, so nothing is sent to a model. The popup can't show groups until #8.
+    // Rules only, so these show at once. `useAiSuggestions` asks the model separately.
     suggestTabs({ tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []), now })
       .then(({ close }) => {
         if (isCurrent) setSuggestions(close);
@@ -82,6 +93,14 @@ function App() {
 
       <button onClick={openSettings}>AI settings</button>
       <AiSetupMessage setup={modelSetup} />
+
+      <TabGroupsPanel
+        ai={ai}
+        retry={retry}
+        tabs={snapshots}
+        readTabs={readSnapshots}
+        showError={setError}
+      />
 
       <h2>Suggested to close ({suggestions.length})</h2>
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
