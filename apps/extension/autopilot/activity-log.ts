@@ -2,8 +2,8 @@ const MAX_RUNS = 50;
 const MAX_PAGES = 1000;
 const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
 
-/** What Autopilot can do to a tab. Add sleeping (#29) and grouping (#30) here. */
-export type ActionKind = 'park';
+/** What Autopilot can do to a tab. Add grouping (#30) here. */
+export type ActionKind = 'park' | 'sleep';
 
 /** A page Autopilot acted on. */
 export type LoggedPage = { action: ActionKind; url: string; title: string };
@@ -36,8 +36,8 @@ export type ActivityLog = {
   plan(at: number, pages: readonly LoggedPage[]): Promise<void>;
   /** Replaces the pending pages of a run with the ones that were really acted on. */
   settle(at: number, done: readonly LoggedPage[]): Promise<void>;
-  /** The runs that still have pending pages. */
-  unfinished(): Promise<number[]>;
+  /** The runs that still have pending pages, with only those pages. */
+  unfinished(): Promise<LoggedRun[]>;
   addProblem(at: number, problem: string): Promise<void>;
   clear(): Promise<void>;
 };
@@ -60,11 +60,12 @@ export function createActivityLog(store: ActivityLogStore): ActivityLog {
     plan: (at, pages) =>
       change((runs) => {
         const { run, others } = takeRun(runs, at);
-        const byUrl = new Map(run.pages.map((page) => [page.url, page]));
+        const byKey = new Map(run.pages.map((page) => [keyOf(page), page]));
         for (const { action, url, title } of pages) {
-          if (!byUrl.has(url)) byUrl.set(url, { action, url, title, isPending: true });
+          const page: SavedPage = { action, url, title, isPending: true };
+          if (!byKey.has(keyOf(page))) byKey.set(keyOf(page), page);
         }
-        return dropOld([{ ...run, pages: [...byUrl.values()] }, ...others], at);
+        return dropOld([{ ...run, pages: [...byKey.values()] }, ...others], at);
       }),
 
     settle: (at, done) =>
@@ -75,9 +76,10 @@ export function createActivityLog(store: ActivityLogStore): ActivityLog {
       ),
 
     unfinished: async () =>
-      (await read())
-        .filter(({ pages }) => pages.some(({ isPending }) => isPending))
-        .map(({ at }) => at),
+      (await read()).flatMap(({ at, pages }) => {
+        const pending = pages.flatMap(({ isPending, ...page }) => (isPending ? page : []));
+        return pending.length > 0 ? { at, pages: pending } : [];
+      }),
 
     addProblem: (at, problem) =>
       change((runs) => {
@@ -100,11 +102,16 @@ function takeRun(runs: SavedRun[], at: number): { run: SavedRun; others: SavedRu
 }
 
 function settlePages(pages: SavedPage[], done: readonly LoggedPage[]): SavedPage[] {
-  const byUrl = new Map(
-    pages.filter(({ isPending }) => !isPending).map((page) => [page.url, page]),
+  const byKey = new Map(
+    pages.filter(({ isPending }) => !isPending).map((page) => [keyOf(page), page]),
   );
-  for (const page of done) if (!byUrl.has(page.url)) byUrl.set(page.url, page);
-  return [...byUrl.values()];
+  for (const page of done) if (!byKey.has(keyOf(page))) byKey.set(keyOf(page), page);
+  return [...byKey.values()];
+}
+
+/** One run can park one tab on a page and put another to sleep. */
+function keyOf({ action, url }: LoggedPage): string {
+  return `${action} ${url}`;
 }
 
 /** The latest run always stays whole, so it can be undone. */
@@ -139,6 +146,7 @@ function parseRun(value: unknown): SavedRun | undefined {
 function parsePage(value: unknown): SavedPage | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const { action, url, title, isPending }: Record<string, unknown> = { ...value };
-  if (action !== 'park' || typeof url !== 'string' || typeof title !== 'string') return undefined;
+  if (action !== 'park' && action !== 'sleep') return undefined;
+  if (typeof url !== 'string' || typeof title !== 'string') return undefined;
   return { action, url, title, ...(isPending === true && { isPending }) };
 }

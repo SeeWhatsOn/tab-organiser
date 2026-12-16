@@ -3,6 +3,7 @@ import { createParkList, type ParkedTab } from '../park-list/park-list';
 import type { OpenTab } from '../tab-budget/open-tab';
 import { createActivityLog } from './activity-log';
 import { pickTabsToPark } from './pick-tabs-to-park';
+import { pickTabsToSleepInRun } from './pick-tabs-to-sleep';
 import { runAutopilot, settleCutOffRuns, type AutopilotRun } from './run-autopilot';
 import { undoRun, whatIsLeft } from './undo-run';
 
@@ -186,8 +187,78 @@ describe('runAutopilot', () => {
       { url: urlOf(1), title: 'Page 1', parkedAt: NOW },
       { url: urlOf(2), title: 'Page 2', parkedAt: NOW - DAY },
     ]);
-    await settleCutOffRuns(log, () => list.list([]));
+    await settleCutOffRuns(
+      log,
+      () => list.list([]),
+      async () => [],
+    );
     expect((await log.list())[0]?.pages.map(({ url }) => url)).toEqual([urlOf(1)]);
+  });
+
+  it('logs the tabs that a cut-off run did put to sleep', async () => {
+    const { log } = setUp([]);
+    await log.plan(NOW, [
+      { action: 'sleep', url: urlOf(1), title: 'Page 1' },
+      { action: 'sleep', url: urlOf(2), title: 'Page 2' },
+    ]);
+    // Tab 3 was already asleep, and not because of this run.
+    await settleCutOffRuns(
+      log,
+      async () => [],
+      async () => [urlOf(1), urlOf(3)],
+    );
+    expect(await log.list()).toEqual([
+      { at: NOW, pages: [{ action: 'sleep', url: urlOf(1), title: 'Page 1' }] },
+    ]);
+  });
+});
+
+/** A run that parks tab 1, which is stale, and puts tab 2 to sleep, which is only idle. */
+async function runThatSleeps() {
+  const all = setUp([tab(1), tab(2, { lastAccessed: NOW - 3 * 60 * MINUTE })]);
+  const slept: number[][] = [];
+  await runAutopilot(NOW, {
+    ...all.run,
+    loadRules: async () => ({ ...RULES, sleepAfterMs: 120 * MINUTE }),
+    actions: [
+      ...all.run.actions,
+      {
+        kind: 'sleep',
+        pick: pickTabsToSleepInRun,
+        async perform(tabIds) {
+          slept.push(tabIds);
+          return { done: tabIds.map((id) => ({ url: urlOf(id), title: `Page ${id}` })) };
+        },
+      },
+    ],
+  });
+  return { ...all, slept };
+}
+
+describe('a run that also sleeps tabs', () => {
+  it('parks first, then puts the other idle tabs to sleep, and logs which is which', async () => {
+    const { batches, slept, log } = await runThatSleeps();
+    expect(batches).toEqual([[1]]);
+    expect(slept).toEqual([[2]]);
+    expect((await log.list())[0]?.pages).toEqual([
+      { action: 'park', url: urlOf(1), title: 'Page 1' },
+      { action: 'sleep', url: urlOf(2), title: 'Page 2' },
+    ]);
+  });
+
+  it('undoes the parking only, and does not call sleeping tabs gone', async () => {
+    const { log, list } = await runThatSleeps();
+    const [logged] = await log.list();
+    expect(whatIsLeft(logged!, await list.list([]))).toEqual([urlOf(1)]);
+    const restore = async (urls: string[]) => ({
+      opened: urls.length,
+      failed: 0,
+      stillListed: 0,
+    });
+    expect(await undoRun(logged!, () => list.list([]), restore)).toMatchObject({
+      opened: 1,
+      gone: 0,
+    });
   });
 });
 
