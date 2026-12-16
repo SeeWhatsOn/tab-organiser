@@ -186,6 +186,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Show nudges as system notifications | They work with the popup closed and need no access to the pages you visit. The cost is the `notifications` permission |
 | 2026-12-16 | Treat a damaged protected-sites list as unreadable, not as empty | Reading it as empty would let tabs on those sites be closed or parked |
 | 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
+| 2026-12-16 | Number eval tabs 1, 2, 3 in the case files, but send the model long ids like Chrome's | Real tab ids have about 10 digits. On the same 5 cases, Gemini Nano averaged 79% with short ids and 60% with long ones. Scores from before this change can't be compared with later ones |
 
 ## Development
 
@@ -268,7 +269,7 @@ bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_K
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-Leave out `--model` to see what the server or cloud provider offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
+Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
 **Cloud runs** use credit on your account and send the made-up tab lists to that provider. The script says which provider and model it's about to use. It takes your key only from the environment variable, never from the command line. To set it for this terminal without it showing or being saved in your shell history:
 
