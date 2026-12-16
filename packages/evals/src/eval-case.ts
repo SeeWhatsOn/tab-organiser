@@ -59,7 +59,12 @@ export function runCase(evalCase: EvalCase, ai: Ai): Promise<CaseResult> {
 // Calls `suggestTabs`, as the popup does, so the score covers the real prompt, parsing and retry.
 async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<CaseResult> {
   checkCase(name, tabs, expect);
-  const { groups, ai: outcome } = await suggestTabs({ tabs, now: NOW, ai });
+  const { groups, ai: outcome } = await suggestTabs({
+    tabs,
+    now: NOW,
+    ai,
+    aiKinds: ['groups'],
+  });
   if (outcome.state === 'failed') throw new Error(outcome.message);
   const { score, joined, separate, misses } = scoreGroups(groups, expect, tabs);
   return {
