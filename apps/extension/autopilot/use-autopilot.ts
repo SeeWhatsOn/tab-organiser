@@ -4,11 +4,11 @@ import type { ParkedTab } from '../park-list/park-list';
 import { readParkedTabs } from '../park-list/park-open-tabs';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
 import type { LoggedRun } from './activity-log';
 import type { AutopilotState } from './autopilot-state';
 import { previewRun } from './autopilot-tabs';
 import { activityLog, autopilotState, onAutopilotChange } from './chrome-autopilot-store';
+import { describeRun } from './describe-run';
 
 /** What the popup and the settings page show about Autopilot. */
 export type AutopilotView = {
@@ -63,6 +63,5 @@ export function useAutopilot(showError: ShowError): {
 async function describeNextRun(): Promise<string> {
   const { nextRunAt } = await autopilotState.load();
   if (nextRunAt === undefined) return '';
-  const { length } = await previewRun(nextRunAt);
-  return `It would park ${tabCount(length)}, if you don't use them before then.`;
+  return `It would ${describeRun(await previewRun(nextRunAt))}, if you don't use them before then.`;
 }

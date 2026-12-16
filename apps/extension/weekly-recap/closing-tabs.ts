@@ -11,6 +11,8 @@ export type ClosingTabs = {
   add(tabIds: readonly number[]): Promise<void>;
   /** Counts the tabs that have closed, and forgets those that are staying open. */
   settle(readTabs: () => Promise<TabsNow>): Promise<void>;
+  /** Call when Chrome gives an open tab a new id, as it can when the tab goes to sleep. */
+  replaceTabId(oldId: number, newId: number): Promise<void>;
 };
 
 /** Creates the note of closing tabs on top of a store. `count` is told how many have closed. */
@@ -33,6 +35,13 @@ export function createClosingTabs(
         // Saved before counting, so a tab can't be counted twice if this is cut off.
         await store.set(ids.filter((id) => open.includes(id) && stillClosing.includes(id)));
         if (closed.length > 0) await count(closed.length);
+      }),
+
+    replaceTabId: (oldId, newId) =>
+      store.inTurn(async () => {
+        const ids = await load();
+        if (!ids.includes(oldId)) return;
+        await store.set(ids.map((id) => (id === oldId ? newId : id)));
       }),
   };
 }

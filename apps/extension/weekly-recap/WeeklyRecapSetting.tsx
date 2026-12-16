@@ -46,8 +46,8 @@ export function WeeklyRecapSetting({ showError }: { showError: ShowError }) {
         Show a recap of last week in the popup
       </label>
       <small id="weekly-recap-help">
-        Counts the tabs you parked and restored, and the most you had open. Only the numbers are
-        kept, on this computer. Turning this off stops the counting and deletes them.
+        Counts the tabs you parked, restored and put to sleep, and the most you had open. Only the
+        numbers are kept, on this computer. Turning this off stops the counting and deletes them.
       </small>
       <p role="status">{status}</p>
     </section>

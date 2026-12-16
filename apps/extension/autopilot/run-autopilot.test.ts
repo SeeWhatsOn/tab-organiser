@@ -235,6 +235,8 @@ async function runThatSleeps() {
   return { ...all, slept };
 }
 
+const restoreAll = async (urls: string[]) => ({ opened: urls.length, failed: 0, stillListed: 0 });
+
 describe('a run that also sleeps tabs', () => {
   it('parks first, then puts the other idle tabs to sleep, and logs which is which', async () => {
     const { batches, slept, log } = await runThatSleeps();
@@ -250,12 +252,7 @@ describe('a run that also sleeps tabs', () => {
     const { log, list } = await runThatSleeps();
     const [logged] = await log.list();
     expect(whatIsLeft(logged!, await list.list([]))).toEqual([urlOf(1)]);
-    const restore = async (urls: string[]) => ({
-      opened: urls.length,
-      failed: 0,
-      stillListed: 0,
-    });
-    expect(await undoRun(logged!, () => list.list([]), restore)).toMatchObject({
+    expect(await undoRun(logged!, () => list.list([]), restoreAll)).toMatchObject({
       opened: 1,
       gone: 0,
     });

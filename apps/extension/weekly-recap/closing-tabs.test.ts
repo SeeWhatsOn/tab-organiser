@@ -35,6 +35,16 @@ describe('closing tabs', () => {
     expect(counted()).toBe(0);
   });
 
+  it('does not count a tab that only got a new id, as it can when it goes to sleep', async () => {
+    const { closing, settle, counted } = setUp();
+    await closing.add([1]);
+    await closing.replaceTabId(1, 10);
+    await settle([10], [10]);
+    expect(counted()).toBe(0);
+    await settle([]);
+    expect(counted()).toBe(1);
+  });
+
   it('does not read the tabs when nothing is being parked', async () => {
     const { closing, counted } = setUp();
     await closing.settle(() => Promise.reject(new Error('Not needed')));

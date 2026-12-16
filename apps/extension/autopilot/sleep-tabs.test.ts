@@ -40,6 +40,10 @@ function setUp(tabs: OpenTab[]) {
   return { api, change, asleep };
 }
 
+const failToLoad = async () => {
+  throw new Error('Damaged settings');
+};
+
 describe('sleepTabs', () => {
   it('puts the tabs to sleep, and says which', async () => {
     const { api, asleep } = setUp([tab(1), tab(2), tab(3)]);
@@ -92,10 +96,9 @@ describe('sleepTabs', () => {
 
   it('puts nothing to sleep when the settings cannot be read', async () => {
     const { api, asleep } = setUp([tab(1)]);
-    const loadRules = async () => {
-      throw new Error('Damaged settings');
-    };
-    await expect(sleepTabs([1], { ...api, loadRules }, NOW)).rejects.toThrow('Damaged settings');
+    await expect(sleepTabs([1], { ...api, loadRules: failToLoad }, NOW)).rejects.toThrow(
+      'Damaged settings',
+    );
     expect(asleep()).toEqual([]);
   });
 });

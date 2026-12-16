@@ -11,6 +11,8 @@ const load = (budget: unknown, staleAfterHours: unknown, sleep?: SleepSettings) 
     ...(sleep ?? { idleMinutes: 120, inAutopilot: false }),
   }));
 
+const noSleeping = async () => ({ idleMinutes: 120, inAutopilot: false });
+
 describe('loadRules', () => {
   it('uses the saved budget, protected sites and tab age', async () => {
     expect(await load(SAVED, 72)).toEqual({
@@ -54,9 +56,10 @@ describe('loadRules', () => {
       },
       set: async () => undefined,
     };
-    const sleep = async () => ({ idleMinutes: 120, inAutopilot: false });
-    await expect(loadRules(broken, fakeStore(72), sleep)).rejects.toThrow('storage is broken');
-    await expect(loadRules(fakeStore(SAVED), broken, sleep)).rejects.toThrow('storage is broken');
+    await expect(loadRules(broken, fakeStore(72), noSleeping)).rejects.toThrow('storage is broken');
+    await expect(loadRules(fakeStore(SAVED), broken, noSleeping)).rejects.toThrow(
+      'storage is broken',
+    );
     await expect(loadRules(fakeStore(SAVED), fakeStore(72), broken.get)).rejects.toThrow(
       'storage is broken',
     );

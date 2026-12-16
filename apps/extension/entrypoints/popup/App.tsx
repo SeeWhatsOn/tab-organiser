@@ -9,6 +9,7 @@ import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
 import { AutopilotPanel } from '../../autopilot/AutopilotPanel';
+import { SleepPanel } from '../../autopilot/SleepPanel';
 import { canPark, ParkButton, ParkManyBar } from '../../park-list/ParkControls';
 import { ParkListPanel } from '../../park-list/ParkListPanel';
 import { useParkList } from '../../park-list/use-park-list';
@@ -20,6 +21,7 @@ import { useReadLater } from '../../read-later/use-read-later';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
 import { MergePanel } from '../../tab-cleanup/MergePanel';
+import { useReplacedTabs } from '../../tab-cleanup/use-replaced-tabs';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
@@ -81,6 +83,10 @@ function App() {
   }, []);
 
   useEffect(loadTabs, [loadTabs]);
+  useReplacedTabs((oldId, newId) => {
+    setSelectedIds((ids) => ids.map((id) => (id === oldId ? newId : id)));
+    loadTabs();
+  });
   const tabCleanup = useTabCleanup(loadTabs, setError);
   const parking = useParkList(loadTabs, setError, setNotice);
   const parkableTabs = tabs.filter((tab) => canPark(tab, budgetSettings?.protectedSites));
@@ -148,6 +154,13 @@ function App() {
       <AutopilotPanel
         onTabsChanged={loadTabs}
         onOpenSettings={openSettings}
+        showError={setError}
+        showNotice={setNotice}
+      />
+
+      <SleepPanel
+        tabs={tabs}
+        onTabsChanged={loadTabs}
         showError={setError}
         showNotice={setNotice}
       />
