@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/ai';
+import { cloudProviders, type ModelSettings } from '@tab-organiser/ai';
 import { ProviderForm } from '../../ai-provider/ProviderForm';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
@@ -41,5 +41,8 @@ function describe(settings: ModelSettings): string {
       return "Chrome's built-in AI (Gemini Nano)";
     case 'local-server':
       return `${settings.model} at ${settings.baseUrl}`;
+    case 'openai':
+    case 'anthropic':
+      return `${settings.model} from ${cloudProviders[settings.provider].name}`;
   }
 }

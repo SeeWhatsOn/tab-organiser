@@ -137,3 +137,65 @@ describe('suggestTabs: when the AI goes wrong', () => {
     expect(calls).toBe(1);
   });
 });
+
+/** Groups the AI's reply for these tabs, when it puts them all in one group called "Work". */
+async function groupAll(...open: TabSnapshot[]) {
+  const reply = {
+    groups: [{ name: 'Work', tabIds: open.map(({ id }) => id), reason: 'Same job' }],
+  };
+  return (await suggestTabs({ tabs: open, now: NOW, ai: async () => JSON.stringify(reply) }))
+    .groups;
+}
+
+describe('suggestTabs: groups that are safe to create', () => {
+  // Chrome would move the tabs into one window to group them.
+  it('splits a group that covers several windows into one group per window', async () => {
+    const groups = await groupAll(
+      { ...tab(1, 'A'), windowId: 10 },
+      { ...tab(2, 'B'), windowId: 20 },
+      { ...tab(3, 'C'), windowId: 10 },
+      { ...tab(4, 'D'), windowId: 20 },
+      { ...tab(5, 'E'), windowId: 30 },
+    );
+    expect(groups).toEqual([
+      { name: 'Work', tabIds: [1, 3], reason: 'Same job', windowId: 10 },
+      { name: 'Work', tabIds: [2, 4], reason: 'Same job', windowId: 20 },
+    ]);
+  });
+
+  // Grouping would unpin a pinned tab, or take a tab out of the group the user made.
+  it('leaves out pinned tabs and tabs that are already in a group', async () => {
+    const groups = await groupAll(
+      tab(1, 'A'),
+      { ...tab(2, 'B'), pinned: true },
+      { ...tab(3, 'C'), isGrouped: true },
+      tab(4, 'D'),
+    );
+    expect(groups).toEqual([{ name: 'Work', tabIds: [1, 4], reason: 'Same job' }]);
+  });
+
+  it('does not ask the AI about tabs it could not group', async () => {
+    const prompts: string[] = [];
+    await suggestTabs({
+      tabs: [tab(1, 'A'), tab(2, 'B'), { ...tab(3, 'My grouped tab'), isGrouped: true }],
+      now: NOW,
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return GOOD_REPLY;
+      },
+    });
+    expect(prompts).toEqual([expect.not.stringContaining('My grouped tab')]);
+  });
+
+  it('puts each tab in one group at most, so accepting one cannot break up another', async () => {
+    const { groups } = await runWithReplies(
+      JSON.stringify({
+        groups: [
+          { name: 'First', tabIds: [1, 2], reason: 'Same project' },
+          { name: 'Second', tabIds: [2, 3], reason: 'Overlaps the first' },
+        ],
+      }),
+    );
+    expect(groups).toEqual([{ name: 'First', tabIds: [1, 2], reason: 'Same project' }]);
+  });
+});
