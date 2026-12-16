@@ -12,6 +12,7 @@ import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
+import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
@@ -51,6 +52,7 @@ function App() {
   const readLater = useReadLater(setError);
   const { settings } = useProviderChoice(setError);
   const { staleAfterHours, saveStaleAfterHours } = useAgeThreshold(setError);
+  const { budgetSettings } = useBudgetSettings(setError);
   const modelSetup = useModelStatus(settings, setError);
   const snapshots = tabs.flatMap((tab) => toSnapshot(tab) ?? []);
   const isModelReady = modelSetup.status?.state === 'ready';
@@ -67,14 +69,15 @@ function App() {
   const tabCleanup = useTabCleanup(loadTabs, setError);
 
   useEffect(() => {
-    // Wait for the saved threshold, so the list doesn't flash suggestions made with the default.
-    if (staleAfterHours === undefined) return;
+    // Wait for the saved settings, so the list doesn't flash suggestions made with the defaults.
+    if (staleAfterHours === undefined || !budgetSettings) return;
     let isCurrent = true;
     // Rules only, so these show at once. `useAiSuggestions` asks the model separately.
     suggestTabs({
       tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
       now,
       staleAfterMs: hoursToMs(staleAfterHours),
+      protectedSites: budgetSettings.protectedSites,
     })
       .then(({ close }) => {
         if (isCurrent) setSuggestions(close);
@@ -83,7 +86,7 @@ function App() {
     return () => {
       isCurrent = false;
     };
-  }, [tabs, now, staleAfterHours]);
+  }, [tabs, now, staleAfterHours, budgetSettings]);
 
   function openSettings() {
     browser.runtime

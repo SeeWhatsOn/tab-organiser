@@ -76,7 +76,7 @@ export function tabCount(count: number): string {
 function describeClose(counts: CloseCounts): string {
   return [
     `Closed ${tabCount(counts.closed)}.`,
-    counts.protected > 0 && `Kept ${tabCount(counts.protected)} now pinned or playing audio.`,
+    counts.protected > 0 && `Kept ${tabCount(counts.protected)} now protected.`,
     counts.waiting > 0 && `${tabCount(counts.waiting)} may be asking if you want to leave.`,
     counts.failed > 0 && `Could not close ${tabCount(counts.failed)}.`,
   ]

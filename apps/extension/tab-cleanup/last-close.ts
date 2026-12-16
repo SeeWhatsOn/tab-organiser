@@ -1,3 +1,6 @@
+import { checkTabs } from '@tab-organiser/suggestions';
+import { errorMessage } from '../read-later/error-message';
+
 /** What is needed to reopen a closed tab where it was. */
 export type ClosedTab = {
   /** The id it had while open. Chrome doesn't reuse ids until it restarts. */
@@ -17,6 +20,23 @@ export type LastCloseStore = {
 /** What happened to one tab. A `waiting` tab is asking the user if they want to leave the page. */
 export type CloseOutcome = 'closed' | 'protected' | 'waiting' | 'failed';
 
+/** A tab as it is right now. */
+export type LiveTab = {
+  url: string;
+  /** Where the tab is going, if it is loading another page. */
+  pendingUrl?: string;
+  pinned: boolean;
+  audible: boolean;
+};
+
+/** The Chrome and settings calls that closing needs, so tests can pass a fake. */
+export type TabCloser = {
+  /** Must fail if the sites can't be read. Then nothing is closed. */
+  loadProtectedSites(): Promise<string[]>;
+  readTab(id: number): Promise<LiveTab>;
+  removeTab(id: number): Promise<'closed' | 'waiting'>;
+};
+
 /** How many tabs ended each way. */
 export type CloseCounts = Record<CloseOutcome, number>;
 
@@ -27,10 +47,8 @@ export type UndoCounts = { reopened: number; failed: number };
 export type LastClose = {
   /** The tabs undo would reopen. `openIds` are the tabs open right now. */
   list(openIds: ReadonlySet<number>): Promise<ClosedTab[]>;
-  close(
-    tabs: ClosedTab[],
-    closeTab: (tab: ClosedTab) => Promise<CloseOutcome>,
-  ): Promise<CloseCounts>;
+  /** Closes the tabs that aren't protected, checking each one again first. */
+  close(tabs: ClosedTab[], closer: TabCloser): Promise<CloseCounts>;
   undo(
     openIds: ReadonlySet<number>,
     openTab: (tab: ClosedTab) => Promise<void>,
@@ -56,13 +74,18 @@ export function createLastClose(store: LastCloseStore): LastClose {
   return {
     list,
 
-    close: (tabs, closeTab) =>
+    close: (tabs, closer) =>
       inTurn(async () => {
+        const protectedSites = await loadProtectedSites(closer);
         const previous = parseTabs(await store.get());
         // Saved first, because closing a tab can also close the popup running this code.
         await store.set(tabs);
         const outcomes = await Promise.all(
-          tabs.map((tab) => closeTab(tab).catch((): CloseOutcome => 'failed')),
+          tabs.map((tab) =>
+            closeUnlessProtected(tab.id, closer, protectedSites).catch(
+              (): CloseOutcome => 'failed',
+            ),
+          ),
         );
         // A waiting tab stays in the record, as it may still close. `list` skips it while it's open.
         const kept = tabs.filter(
@@ -95,6 +118,34 @@ export function createLastClose(store: LastCloseStore): LastClose {
         return { reopened: tabs.length - remaining.length, failed: remaining.length };
       }),
   };
+}
+
+async function loadProtectedSites(closer: TabCloser): Promise<string[]> {
+  try {
+    return await closer.loadProtectedSites();
+  } catch (e: unknown) {
+    throw new Error(
+      `Your protected sites could not be read, so nothing was closed. ${errorMessage(e)}`,
+      { cause: e },
+    );
+  }
+}
+
+async function closeUnlessProtected(
+  id: number,
+  closer: TabCloser,
+  protectedSites: string[],
+): Promise<CloseOutcome> {
+  // Read right before closing, as the tab may have changed since it was suggested.
+  const { url, pendingUrl, pinned, audible } = await closer.readTab(id);
+  // A tab that is loading counts as being on both pages.
+  const pages = pendingUrl ? [url, pendingUrl] : [url];
+  const { protectedIds } = checkTabs({
+    tabs: pages.map((page) => ({ id, url: page, title: '', pinned, audible })),
+    now: 0,
+    protectedSites,
+  });
+  return protectedIds.length > 0 ? 'protected' : closer.removeTab(id);
 }
 
 function parseTabs(stored: unknown): ClosedTab[] {

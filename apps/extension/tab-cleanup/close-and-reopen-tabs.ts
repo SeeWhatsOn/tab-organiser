@@ -1,10 +1,11 @@
-import { isProtected } from '@tab-organiser/suggestions';
+import { createBudgetSettings } from '../tab-budget/budget-settings';
+import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
 import { chromeLastCloseStore } from './chrome-last-close-store';
 import {
   createLastClose,
   type ClosedTab,
   type CloseCounts,
-  type CloseOutcome,
+  type TabCloser,
   type UndoCounts,
 } from './last-close';
 
@@ -12,8 +13,21 @@ import {
 const CLOSE_WAIT_MS = 2000;
 
 const lastClose = createLastClose(chromeLastCloseStore);
+const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 
-/** Closes tabs and remembers them for undo. Tabs that are already gone count as failed. */
+const chromeTabCloser: TabCloser = {
+  loadProtectedSites: async () => (await budgetSettings.load()).protectedSites,
+  async readTab(id) {
+    const { url = '', pendingUrl, pinned, audible = false } = await browser.tabs.get(id);
+    return { url, pendingUrl, pinned, audible };
+  },
+  removeTab,
+};
+
+/**
+ * Closes tabs and remembers them for undo. Protected tabs are kept, and tabs that are already gone
+ * count as failed. Throws, with nothing closed, if the protected sites can't be read.
+ */
 export async function closeTabs(tabIds: readonly number[]): Promise<CloseCounts> {
   const wanted = new Set(tabIds);
   const tabs = (await browser.tabs.query({})).filter(
@@ -21,7 +35,7 @@ export async function closeTabs(tabIds: readonly number[]): Promise<CloseCounts>
   );
   // Closing the tab in view can close the popup, so ask Chrome to close those last.
   const ordered = tabs.toSorted((a, b) => Number(a.active) - Number(b.active));
-  const counts = await lastClose.close(ordered.flatMap(toClosedTab), closeTab);
+  const counts = await lastClose.close(ordered.flatMap(toClosedTab), chromeTabCloser);
   const found = Object.values(counts).reduce((sum, count) => sum + count, 0);
   return { ...counts, failed: counts.failed + wanted.size - found };
 }
@@ -43,16 +57,12 @@ function toClosedTab(tab: Browser.tabs.Tab): ClosedTab[] {
   return [{ id, url, windowId, index, incognito }];
 }
 
-async function closeTab({ id }: ClosedTab): Promise<CloseOutcome> {
-  // Read again right before closing. The tab may have been pinned or started playing since.
-  const tab = await browser.tabs.get(id);
-  if (isProtected({ pinned: tab.pinned, audible: tab.audible ?? false })) return 'protected';
-
+async function removeTab(id: number): Promise<'closed' | 'waiting'> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const waiting = new Promise<CloseOutcome>((resolve) => {
+  const waiting = new Promise<'waiting'>((resolve) => {
     timer = setTimeout(() => resolve('waiting'), CLOSE_WAIT_MS);
   });
-  const closed = browser.tabs.remove(id).then((): CloseOutcome => 'closed');
+  const closed = browser.tabs.remove(id).then(() => 'closed' as const);
   return Promise.race([closed, waiting]).finally(() => clearTimeout(timer));
 }
 

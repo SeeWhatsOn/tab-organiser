@@ -75,6 +75,21 @@ describe('suggestTabs: tabs that are safe', () => {
   });
 });
 
+describe('suggestTabs: protected sites', () => {
+  it('never suggests closing a tab on a site the user listed', async () => {
+    const { close } = await suggestTabs({
+      tabs: [
+        tab({ id: 1, url: 'https://mail.test/', lastAccessed: NOW - 30 * DAY }),
+        tab({ id: 2, url: 'https://mail.test/' }),
+        tab({ id: 3, lastAccessed: NOW - 30 * DAY }),
+      ],
+      now: NOW,
+      protectedSites: ['mail.test'],
+    });
+    expect(close.map((s) => s.tabId)).toEqual([3]);
+  });
+});
+
 describe('suggestTabs: duplicate tabs', () => {
   const url = 'https://example.com/same';
 
