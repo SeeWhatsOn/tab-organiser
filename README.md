@@ -40,7 +40,7 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 
 - Nothing is closed, grouped or merged until you click. An opt-in Autopilot is planned ([#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28)). Closing a tab without parking it will still need a click.
 - Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing.
-- **Close all suggested** asks you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, nothing closes.
+- **Close all suggested** asks you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and the popup says why. Check the list on the settings page and save it again.
 - The last close, one tab or a batch, can be undone until you quit Chrome. Tabs reopen in their old place, but without their back history, scroll position or tab group.
 
 ### Tab budget and protected sites

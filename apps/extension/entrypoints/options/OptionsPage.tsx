@@ -12,7 +12,7 @@ import './options.css';
 export function OptionsPage() {
   const [error, setError] = useState<string>();
   const { settings, save } = useProviderChoice(setError);
-  const { budgetSettings, saveBudgetSettings } = useBudgetSettings(setError);
+  const { settingsToEdit, saveBudgetSettings } = useBudgetSettings(setError);
   const setup = useModelStatus(settings, setError);
 
   return (
@@ -28,8 +28,8 @@ export function OptionsPage() {
           <AiSetupMessage setup={setup} />
         </>
       )}
-      {budgetSettings && (
-        <BudgetSettingsForm settings={budgetSettings} onSave={saveBudgetSettings} />
+      {settingsToEdit && (
+        <BudgetSettingsForm settings={settingsToEdit} onSave={saveBudgetSettings} />
       )}
     </main>
   );

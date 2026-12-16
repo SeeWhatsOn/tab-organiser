@@ -35,13 +35,6 @@ describe('createBudgetSettings', () => {
     expect((await load()).maxTabs).toBe(maxTabs);
   });
 
-  it.each([null, 'text', [], {}])(
-    'uses the defaults when the saved value is %j',
-    async (stored) => {
-      expect(await createBudgetSettings(fakeStore(stored)).load()).toEqual(DEFAULTS);
-    },
-  );
-
   it.each([0, -1, 1.5, 1001, '50', Number.NaN])(
     'keeps the protected sites when the saved maximum is %j',
     async (maxTabs) => {
@@ -50,11 +43,39 @@ describe('createBudgetSettings', () => {
     },
   );
 
-  it('keeps the readable sites when part of the saved list is damaged', async () => {
-    const { load } = createBudgetSettings(
-      fakeStore({ maxTabs: 50, protectedSites: ['mail.test', 7, null, 'two words'] }),
-    );
-    expect(await load()).toEqual({ maxTabs: 50, protectedSites: ['mail.test'] });
+  it.each([
+    ['sites that are not a list', { maxTabs: 50, protectedSites: 'mail.test' }],
+    ['an entry that is not text', { maxTabs: 50, protectedSites: ['mail.test', 7] }],
+    ['an entry that is not a site', { maxTabs: 50, protectedSites: ['mail.test', 'two words'] }],
+    ['no list of sites', { maxTabs: 50 }],
+    ['null', null],
+    ['text', 'text'],
+    ['a list', []],
+  ])('refuses to load %s, so no tab loses its protection', async (_, stored) => {
+    const { load } = createBudgetSettings(fakeStore(stored));
+    await expect(load()).rejects.toThrow('list of protected sites is damaged');
+  });
+});
+
+describe('createBudgetSettings: editing', () => {
+  it('reports no problem when nothing is saved', async () => {
+    expect(await createBudgetSettings(fakeStore()).loadForEditing()).toEqual({
+      settings: DEFAULTS,
+    });
+  });
+
+  it('gives what can be read of a damaged list, and says there is a problem', async () => {
+    const stored = { maxTabs: 50, protectedSites: ['mail.test', 7, null, 'two words'] };
+    const { settings, problem } = await createBudgetSettings(fakeStore(stored)).loadForEditing();
+    expect(settings).toEqual({ maxTabs: 50, protectedSites: ['mail.test'] });
+    expect(problem).toContain('list of protected sites is damaged');
+  });
+
+  it('loads again once a good list is saved', async () => {
+    const budget = createBudgetSettings(fakeStore({ maxTabs: 50, protectedSites: 'mail.test' }));
+    const repaired = { maxTabs: 50, protectedSites: ['mail.test'] };
+    await budget.save(repaired);
+    expect(await budget.load()).toEqual(repaired);
   });
 });
 

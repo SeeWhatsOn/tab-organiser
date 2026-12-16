@@ -15,16 +15,35 @@ export type BudgetSettingsStore = {
   set(settings: BudgetSettings): Promise<void>;
 };
 
+/** Settings for the settings page, which must open even when they are damaged. */
+export type EditableBudgetSettings = {
+  settings: BudgetSettings;
+  /** What is wrong with the saved settings. `settings` then holds only what could be read. */
+  problem?: string;
+};
+
+const DAMAGED_SITES =
+  'Your saved list of protected sites is damaged. Open Settings, check the list and save it again.';
+
 /** The saved budget settings. */
 export type SavedBudgetSettings = {
+  /** Fails if the protected sites are damaged, so no one acts on tabs without them. */
   load(): Promise<BudgetSettings>;
+  /** Never use this to decide what to close or park. */
+  loadForEditing(): Promise<EditableBudgetSettings>;
   save(settings: BudgetSettings): Promise<void>;
 };
 
 /** Creates the saved budget settings on top of a store. */
 export function createBudgetSettings(store: BudgetSettingsStore): SavedBudgetSettings {
+  const loadForEditing = async () => parseSettings(await store.get());
   return {
-    load: async () => parseSettings(await store.get()),
+    async load() {
+      const { settings, problem } = await loadForEditing();
+      if (problem) throw new Error(problem);
+      return settings;
+    },
+    loadForEditing,
     save: (settings) => store.set(settings),
   };
 }
@@ -42,13 +61,23 @@ export function parseSiteLines(text: string): { sites: string[]; unreadable: str
   return { sites: [...sites], unreadable };
 }
 
-// Each part falls back on its own, so a damaged maximum can't switch off the protected sites.
-function parseSettings(stored: unknown): BudgetSettings {
+// A damaged maximum falls back to the default. Damaged sites are a problem instead, because
+// reading them as "none" would leave those tabs unprotected.
+function parseSettings(stored: unknown): EditableBudgetSettings {
+  if (stored === undefined) {
+    return { settings: { maxTabs: DEFAULT_BUDGET.maxTabs, protectedSites: [] } };
+  }
   const { maxTabs, protectedSites }: Record<string, unknown> =
     typeof stored === 'object' && stored !== null ? { ...stored } : {};
+  const entries: unknown[] = Array.isArray(protectedSites) ? protectedSites : [];
+  const sites = entries.filter(isSite);
+  const isDamaged = !Array.isArray(protectedSites) || sites.length < entries.length;
   return {
-    maxTabs: isTabMaximum(maxTabs) ? maxTabs : DEFAULT_BUDGET.maxTabs,
-    protectedSites: Array.isArray(protectedSites) ? protectedSites.filter(isSite) : [],
+    settings: {
+      maxTabs: isTabMaximum(maxTabs) ? maxTabs : DEFAULT_BUDGET.maxTabs,
+      protectedSites: sites,
+    },
+    ...(isDamaged && { problem: DAMAGED_SITES }),
   };
 }
 
