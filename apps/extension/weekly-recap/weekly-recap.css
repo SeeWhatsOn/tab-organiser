@@ -1,0 +1,9 @@
+.weekly-recap-setting label,
+.weekly-recap-setting small {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.weekly-recap-setting small {
+  opacity: 0.7;
+}
