@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isOnThisComputer, parseServerAddress, staysOnThisComputer } from './server-address';
+import {
+  isOnThisComputer,
+  modelServerAddress,
+  parseServerAddress,
+  staysOnThisComputer,
+} from './server-address';
 
 function staysHere(baseUrl: string, model = 'qwen3.5:9b') {
   return staysOnThisComputer({ provider: 'local-server', baseUrl, model });
@@ -8,6 +13,10 @@ function staysHere(baseUrl: string, model = 'qwen3.5:9b') {
 describe('staysOnThisComputer', () => {
   it('is true for the built-in model', () => {
     expect(staysOnThisComputer({ provider: 'chrome-nano' })).toBe(true);
+  });
+
+  it.each(['openai', 'anthropic'] as const)('is false for %s', (provider) => {
+    expect(staysOnThisComputer({ provider, apiKey: 'made-up', model: 'any' })).toBe(false);
   });
 
   it.each([
@@ -77,5 +86,19 @@ describe('parseServerAddress', () => {
     'http://me:secret@localhost',
   ])('rejects %j', (typed) => {
     expect(parseServerAddress(typed)).toBeUndefined();
+  });
+});
+
+describe('modelServerAddress', () => {
+  it.each([
+    [{ provider: 'chrome-nano' as const }, undefined],
+    [
+      { provider: 'local-server' as const, baseUrl: 'http://localhost:1234/v1', model: 'a' },
+      'http://localhost:1234/v1',
+    ],
+    [{ provider: 'openai' as const, apiKey: '', model: 'a' }, 'https://api.openai.com/v1'],
+    [{ provider: 'anthropic' as const, apiKey: '', model: 'a' }, 'https://api.anthropic.com/v1'],
+  ])('is the only address %j needs', (settings, expected) => {
+    expect(modelServerAddress(settings)).toBe(expected);
   });
 });

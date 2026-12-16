@@ -4,6 +4,8 @@ export interface GroupSuggestion {
   name: string;
   tabIds: number[];
   reason: string;
+  /** The window that all the tabs are in, if the snapshots said. */
+  windowId?: number;
 }
 
 export interface GroupExpectation {
