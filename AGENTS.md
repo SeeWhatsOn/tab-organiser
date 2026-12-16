@@ -1,6 +1,6 @@
 # Tab Overdrive
 
-Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Local servers (Ollama, LM Studio) are opt-in. Cloud providers (#14) are planned.
+Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Local servers (Ollama, LM Studio) and cloud providers (OpenAI, Anthropic, with the user's own key) are opt-in.
 
 - **Name:** users see "Tab Overdrive". The repo and `@tab-organiser/*` packages keep their old name.
 - **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
@@ -26,15 +26,16 @@ Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Gi
 
 - **On-device by default.** Tab titles and URLs go to a cloud provider only after the user picks one and accepts a warning. Never fall back to a cloud provider on its own.
 - **Always pass the AI SDK a provider instance**, never a string model id. String ids go through Vercel's AI Gateway, which is a third party.
-- **API keys** belong to the user. Never commit, log or export them.
+- **API keys** belong to the user. Never commit, log or export them. Cloud errors are written in `packages/ai/src/cloud-problem.ts`. Never show or rethrow a provider's own error, because it can repeat the key.
 - **Suggest only, unless Autopilot is on.** Autopilot is opt-in and not built yet (#28). It may only park, group or sleep tabs, and each action must be undoable. Everything else needs a user click, and closing a tab without parking it always does.
 - **Never suggest closing** pinned tabs or tabs playing audio.
 - **Logic is pure and lives in `packages/suggestions/`.** The app calls `suggestTabs({ tabs, now, staleAfterMs, ai })`. It takes plain data in and returns plain data out. No `browser.*` calls or provider code there. Prompts and parsing are internal, and only evals import them (`@tab-organiser/suggestions/evals`).
 - **Chrome calls stay thin** in `apps/extension/entrypoints/`. They read tabs, get an `Ai` function from `packages/ai`, and apply accepted suggestions. No decision logic.
 - **Model calls live in `packages/ai/`.** It knows nothing about tabs. `createAi(settings)` returns the `Ai` function (prompt in, text out). Every provider goes through the AI SDK. Nano uses `@browser-ai/core`, pinned and patched in `packages/ai/patches/` to remove code that downloads scripts. If you upgrade it, redo the patch and check the build for `mediapipe` and `r2.dev`.
+- **Keep `@ai-sdk/openai` and `@ai-sdk/anthropic` on versions that use the same `@ai-sdk/provider-utils` as `ai`,** or the build carries two copies. Upgrade them together.
 - **Non-AI features live in the extension,** in feature folders such as `apps/extension/read-later/`. Packages are for the AI parts.
 - **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the suggestions package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
-- **Test at the seams only:** `suggestTabs` (`packages/suggestions/src/suggest-tabs.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), and saved-settings parsing, server addresses and local server status (`packages/ai/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
+- **Test at the seams only:** `suggestTabs` (`packages/suggestions/src/suggest-tabs.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), and saved-settings parsing, server addresses, local server status, and cloud status and prompts (`packages/ai/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
 - **TDD:** write the failing test first, then the minimum code to pass it.
 - **Add permissions only when a ticket needs them** (`tabGroups`, `storage`, `bookmarks`).
 - **No Claude or Claude Code attribution** in commits or PRs. This is set in `.claude/settings.json`.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/ai';
+import { modelServerAddress, type ModelSettings } from '@tab-organiser/ai';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
 import { chromeProviderStore } from './chrome-provider-store';
@@ -29,8 +29,8 @@ export function useProviderChoice(showError: ShowError): {
       .save(next)
       .then(() => {
         setSettings(next);
-        dropOtherServerAccess(next.provider === 'local-server' ? next.baseUrl : undefined).catch(
-          (e: unknown) => showError(`Could not remove old server access: ${errorMessage(e)}`),
+        dropOtherServerAccess(modelServerAddress(next)).catch((e: unknown) =>
+          showError(`Could not remove old server access: ${errorMessage(e)}`),
         );
       })
       .catch((e: unknown) => showError(`Could not save your AI settings: ${errorMessage(e)}`));
