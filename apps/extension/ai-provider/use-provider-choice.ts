@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/models';
+import type { ModelSettings } from '@tab-organiser/ai';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
 import { chromeProviderStore } from './chrome-provider-store';

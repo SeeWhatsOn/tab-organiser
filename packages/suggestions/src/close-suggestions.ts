@@ -1,29 +1,11 @@
 import { formatTabAge } from './tab-age';
+import type { TabSnapshot } from './tab-snapshot';
 
-const DAY_MS = 24 * 60 * 60_000;
-
-export const DEFAULT_STALE_AFTER_MS = 7 * DAY_MS;
-
-export interface TabSnapshot {
-  id: number;
-  url: string;
-  title: string;
-  lastAccessed?: number;
-  pinned: boolean;
-  audible: boolean;
-}
-
-export interface Suggestion {
-  kind: 'close';
+/** A tab to close, and why. */
+export interface CloseSuggestion {
   tabId: number;
   title: string;
   reason: string;
-}
-
-export interface AdviseInput {
-  tabs: TabSnapshot[];
-  now: number;
-  staleAfterMs: number;
 }
 
 function isProtected(tab: TabSnapshot): boolean {
@@ -59,9 +41,14 @@ function findDuplicates(tabs: TabSnapshot[]) {
   return { extraReasons, keeperIds };
 }
 
-export function advise({ tabs, now, staleAfterMs }: AdviseInput): Suggestion[] {
+/** Suggests closing stale tabs and extra copies, but never pinned tabs or tabs playing audio. */
+export function suggestClosing(
+  tabs: TabSnapshot[],
+  now: number,
+  staleAfterMs: number,
+): CloseSuggestion[] {
   const { extraReasons, keeperIds } = findDuplicates(tabs);
-  const suggestions: Suggestion[] = [];
+  const suggestions: CloseSuggestion[] = [];
 
   for (const tab of tabs) {
     if (isProtected(tab)) continue;
@@ -70,10 +57,9 @@ export function advise({ tabs, now, staleAfterMs }: AdviseInput): Suggestion[] {
     const isStale = tab.lastAccessed !== undefined && now - tab.lastAccessed >= staleAfterMs;
 
     if (duplicateReason) {
-      suggestions.push({ kind: 'close', tabId: tab.id, title: tab.title, reason: duplicateReason });
+      suggestions.push({ tabId: tab.id, title: tab.title, reason: duplicateReason });
     } else if (isStale && !keeperIds.has(tab.id)) {
       suggestions.push({
-        kind: 'close',
         tabId: tab.id,
         title: tab.title,
         reason: `Last opened ${formatTabAge(tab.lastAccessed, now)}`,

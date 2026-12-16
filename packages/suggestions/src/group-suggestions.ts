@@ -1,8 +1,4 @@
-import type { TabSnapshot } from './tab-advisor';
-
-export type { TabSnapshot };
-
-export type Ai = (prompt: string) => Promise<string>;
+import type { TabSnapshot } from './tab-snapshot';
 
 export interface GroupSuggestion {
   name: string;

@@ -1,4 +1,4 @@
-import { getModelStatus, type ModelSettings, type ModelStatus } from '@tab-organiser/models';
+import { getModelStatus, type ModelSettings, type ModelStatus } from '@tab-organiser/ai';
 import { errorMessage } from '../read-later/error-message';
 import { hasServerAccess } from './server-access';
 

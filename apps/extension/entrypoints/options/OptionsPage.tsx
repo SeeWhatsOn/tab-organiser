@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/models';
+import type { ModelSettings } from '@tab-organiser/ai';
 import { ProviderForm } from '../../ai-provider/ProviderForm';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';

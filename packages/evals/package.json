@@ -8,7 +8,8 @@
     "compile": "tsc --noEmit"
   },
   "dependencies": {
-    "@tab-organiser/advisor": "workspace:*"
+    "@tab-organiser/ai": "workspace:*",
+    "@tab-organiser/suggestions": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.5",

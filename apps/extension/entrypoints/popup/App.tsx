@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  advise,
-  DEFAULT_STALE_AFTER_MS,
   formatTabAge,
+  suggestTabs,
+  type CloseSuggestion,
   type TabSnapshot,
-} from '@tab-organiser/advisor';
+} from '@tab-organiser/suggestions';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
@@ -32,6 +32,7 @@ function toSnapshot(tab: Browser.tabs.Tab): TabSnapshot | undefined {
 
 function App() {
   const [tabs, setTabs] = useState<Browser.tabs.Tab[]>([]);
+  const [suggestions, setSuggestions] = useState<CloseSuggestion[]>([]);
   const [error, setError] = useState<string>();
   const [now] = useState(() => Date.now());
   const readLater = useReadLater(setError);
@@ -45,15 +46,18 @@ function App() {
       .catch((e: unknown) => setError(`Could not read tabs: ${errorMessage(e)}`));
   }, []);
 
-  const suggestions = useMemo(
-    () =>
-      advise({
-        tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
-        now,
-        staleAfterMs: DEFAULT_STALE_AFTER_MS,
-      }),
-    [tabs, now],
-  );
+  useEffect(() => {
+    let isCurrent = true;
+    // No `ai` yet, so nothing is sent to a model. The popup can't show groups until #8.
+    suggestTabs({ tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []), now })
+      .then(({ close }) => {
+        if (isCurrent) setSuggestions(close);
+      })
+      .catch((e: unknown) => setError(`Could not make suggestions: ${errorMessage(e)}`));
+    return () => {
+      isCurrent = false;
+    };
+  }, [tabs, now]);
 
   function closeTab(tabId: number) {
     browser.tabs
