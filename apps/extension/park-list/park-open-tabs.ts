@@ -2,7 +2,13 @@ import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
 import { parkList } from './chrome-park-list';
 import type { ParkedTab } from './park-list';
-import { parkTabs, type OpenTab, type ParkingApi, type ParkResult } from './park-tabs';
+import {
+  parkTabs,
+  type OpenTab,
+  type ParkingApi,
+  type ParkOptions,
+  type ParkResult,
+} from './park-tabs';
 import { restoreTabs, type RestoreCounts } from './restore-tabs';
 
 const chromeParkingApi: ParkingApi = {
@@ -15,13 +21,14 @@ const chromeParkingApi: ParkingApi = {
 
 /**
  * Parks open tabs: saves them, then closes them. Works in the popup and the service worker. Pass
- * `keepActive` when nobody clicked, so the tab in view stays open. See `parkTabs` for what fails.
+ * `keepActive` when nobody clicked, so the tab in view stays open. Pass `now` to find these tabs on
+ * the list again by their `parkedAt`. See `parkTabs` for what fails.
  */
 export function parkOpenTabs(
   tabIds: readonly number[],
-  { keepActive = false }: { keepActive?: boolean } = {},
+  { keepActive = false, now = Date.now() }: Partial<ParkOptions> = {},
 ): Promise<ParkResult> {
-  return parkTabs(tabIds, parkList, chromeParkingApi, { now: Date.now(), keepActive });
+  return parkTabs(tabIds, parkList, chromeParkingApi, { now, keepActive });
 }
 
 /** Opens parked tabs in the background, and takes each off the list once it is open. */

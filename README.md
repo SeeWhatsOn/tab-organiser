@@ -2,7 +2,7 @@
 
 A Chrome extension that helps you tame a huge number of open tabs.
 
-It looks at your open tabs and **suggests** what to do with each one. It never acts without a click.
+It looks at your open tabs and **suggests** what to do with each one. It acts only when you click, unless you turn on **Autopilot**.
 
 ## What it does
 
@@ -39,7 +39,7 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 
 ### Safety rules
 
-- Nothing is closed, grouped or merged until you click. An opt-in Autopilot is planned ([#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28)). Closing a tab without parking it will still need a click.
+- Nothing is closed, grouped or merged until you click, unless you turn on Autopilot. Autopilot only parks tabs. Closing a tab without parking it always needs a click.
 - Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing.
 - Parking saves a tab first, and closes it only once it is saved. A tab that has to stay open doesn't stay on the parked list.
 - **Close all suggested** asks you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and the popup says why. Check the list on the settings page and save it again.
@@ -87,6 +87,25 @@ Set both on the settings page (**Settings** in the popup). The toolbar icon show
 | Parked first | Just enough tabs to get back within budget, the longest unseen first. Over the topic budget, whole topics go, the longest unseen first |
 | Protected sites | `example.com` also covers `www.example.com` and `docs.example.com`. `docs.example.com` covers only itself and its own subdomains. Paths and ports are ignored |
 
+### Autopilot
+
+Off by default. It parks tabs on a timer. Turn it on from the settings page, which first shows how many tabs the first run would park, and which.
+
+| | How it works |
+|---|---|
+| **What it parks** | Tabs unused for longer than your tab age setting, then the longest unseen ones until you are back within budget |
+| **What it leaves alone** | Protected tabs, the tab in view in each window, tabs used in the last 10 minutes, incognito tabs and pages that aren't on the web |
+| **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
+| **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up |
+| **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |
+| **Undo** | The popup lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away. That run still applies your budget, so pause Autopilot to keep extra tabs open |
+
+- **Shortcut:** `Alt+Shift+P` pauses it or turns it back on. At `chrome://extensions/shortcuts` you can change it, and set keys for the 1 hour and tomorrow pauses.
+- **If a setting can't be read,** nothing is parked, and the log says why.
+- **The log** stays on this computer. It keeps up to 50 runs, about 1,000 pages and 30 days. Old runs are dropped when a new one is logged. It can list pages you have since removed from your parked tabs, so there is a **Clear this log** button.
+- **Unsent text:** text typed into a page can be lost when its tab is parked. Protect sites where you write.
+- **Still to come:** sleeping idle tabs ([#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29)) and grouping by topic ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)).
+
 ### Nudges
 
 Nudges are system notifications, so they work with the popup closed. They never name a page, and nothing happens to your tabs until you click. Turn them off on the settings page with **Show nudges**.
@@ -99,6 +118,7 @@ Nudges are system notifications, so they work with the popup closed. They never 
 - **Park** picks the oldest tabs again when you click, and never parks more than the nudge said. Tabs in view stay open. If fewer are parked, a notification says so.
 - Tabs opened in Chrome's first minute are treated as restored, and don't cause nudges.
 - Incognito tabs count towards the budget, but are never offered for parking or switching.
+- While Autopilot is on, the over-budget nudge doesn't show, because Autopilot parks those tabs. It comes back while Autopilot is paused.
 - If nothing appears, allow notifications for Chrome in your computer's settings.
 
 ## Status
@@ -125,7 +145,7 @@ Early development. Work is tracked as GitHub issues.
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
 | [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry. Includes the bookmark copy setting ([#20](https://github.com/SeeWhatsOn/tab-organiser/issues/20)) | Built (manual Chrome check pending) |
-| [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Not started |
+| [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Parking built (manual Chrome check pending). Grouping needs #30, sleeping needs #29 |
 | [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Not started |
 | [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Not started |
 | [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Jev as an opt-in provider | Not started |
@@ -151,7 +171,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Keep the hand-written JSON parsing for now, with at most one retry. AI SDK structured output works on Nano and could replace most of it later | Tested on Gemini Nano with 4 made-up tab lists (3 to 41 tabs). `@browser-ai/core` passes the schema to Chrome: every reply had the right shape, 1.5 to 2.6 times faster. Plain prompts got the shape wrong once, at 41 tabs, and the retry fixed it. They also made a wrong group from 3 unrelated tabs, which the schema runs did not. A schema can't check that tab ids are real, and it still gave one-tab groups, so those checks stay. Local servers weren't tested, and their SDK provider has it off by default |
 | 2026-12-16 | Keep one cloud API key at a time, inside the saved provider choice. Switching provider deletes it | No forgotten keys left on disk. The cost is pasting the key again if you switch back |
 | 2026-12-16 | Write our own message for every cloud error, and drop the original error | A provider's error text can repeat part of the key, and the SDK's error holds the whole prompt |
-| 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. Not built yet (#28) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
+| 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. So far it parks (#28) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
 | 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL. Not built yet (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
 | 2026-12-16 | Undo a close by reopening saved addresses, not with Chrome's `sessions` API | `sessions` would bring back page history, but it needs a new permission and lists at most 25 closed items. A batch can be bigger |
 | 2026-12-16 | Keep parked tabs in their own saved list, not in the Read later list | Parked tabs expire and leave when restored. Read later items do neither, so tabs people saved before can't be deleted by the new expiry |
@@ -160,6 +180,9 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | One rules engine, `checkTabs`, decides what is stale, duplicate, protected or over budget. `suggestTabs` uses it too. Its lists of tabs to act on never include a protected tab | One set of rules, so parking, sleeping and closing can't disagree about what is safe |
 | 2026-12-16 | Ask the AI for groups, merges and read-later hints in separate requests | Tested on Gemini Nano with made-up tabs. Alone, the read-later request found 6 of 6 articles with no wrong picks, at 16 and at 40 tabs. One combined request came back in the wrong shape in 2 of 3 runs, and made 2 wrong picks in the third. Separate requests also mean one failure doesn't lose the rest |
 | 2026-12-16 | For merges, ask the AI what each unclear URL param does, not if two tabs are the same page. Fixed rules decide the rest, and no clear answer means no merge | Asked directly, Gemini Nano called all 12 test pairs the same page, including different videos and searches. With the rules and the new question it merged 0 of 25 different pairs, and found 15 of 23 real ones |
+| 2026-12-16 | Autopilot skips missed runs, and waits after Chrome starts, the computer wakes, or a pause ends | Tabs shouldn't vanish just as you sit down. Nothing is lost by parking them later |
+| 2026-12-16 | If any setting Autopilot uses is damaged, it does nothing. Elsewhere a damaged number becomes the default | A default budget could park dozens of tabs the user chose to keep |
+| 2026-12-16 | Save a run to the log before parking, and match its tabs by the time they were parked | Chrome can stop the service worker at any point. Undo can't reopen a page that was parked again later |
 | 2026-12-16 | Show nudges as system notifications | They work with the popup closed and need no access to the pages you visit. The cost is the `notifications` permission |
 | 2026-12-16 | Treat a damaged protected-sites list as unreadable, not as empty | Reading it as empty would let tabs on those sites be closed or parked |
 | 2026-12-16 | Only group tabs that are in the same window, not pinned and not already in a group. Check again when you click **Accept** | Chrome would otherwise move tabs between windows, unpin them or take them out of your own groups |
@@ -231,7 +254,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring and expiry), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/autopilot` (the timer, pausing, what a run parks, the log and undo) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -314,6 +337,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
 | `apps/extension/entrypoints/model-bridge/` | Page the eval script uses to call Gemini Nano |
+| `apps/extension/autopilot/` | Autopilot: the timer, pause, choosing what to park, the activity log and undo, with its popup panel and settings |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring |
 | `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic |
@@ -327,7 +351,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, and when the over-budget nudge may show again. Until you quit Chrome, also the last closed tabs and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, when the over-budget nudge may show again, and Autopilot's state and activity log. Until you quit Chrome, also the last closed tabs and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
+| `alarms` | Run Autopilot on a timer, and end a pause on time | Now |
 | Access to one server address (optional) | Send prompts to the server or cloud provider you pick. Access to other addresses is given up when you save | When you click **Connect** for a local server, or **Save** for a cloud provider |
