@@ -7,6 +7,6 @@ export default defineConfig({
     name: 'Tab Overdrive',
     // Nothing is granted up front. The settings page asks for one server address at a time.
     optional_host_permissions: ['http://*/*', 'https://*/*'],
-    permissions: ['tabs', 'storage', 'bookmarks'],
+    permissions: ['tabs', 'tabGroups', 'storage', 'bookmarks'],
   },
 });
