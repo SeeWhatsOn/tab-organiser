@@ -38,6 +38,8 @@ describe('suggestTabs: without an ai function', () => {
     expect(result).toEqual({
       close: [expect.objectContaining({ tabId: 1 })],
       groups: [],
+      merges: [],
+      readLater: [],
       ai: { state: 'off' },
     });
   });

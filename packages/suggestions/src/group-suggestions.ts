@@ -1,3 +1,4 @@
+import { asId, isRecord, readReplyList } from './model-reply';
 import type { TabSnapshot } from './tab-snapshot';
 
 export interface GroupSuggestion {
@@ -34,14 +35,9 @@ export function buildGroupPrompt(tabs: TabSnapshot[]): string {
 }
 
 export function parseGroupSuggestions(text: string, tabs: TabSnapshot[]): GroupSuggestion[] {
-  const value = extractJson(text);
-  if (!isRecord(value) || !Array.isArray(value.groups)) {
-    throw new Error('Model reply JSON did not match {"groups":[...]}.');
-  }
-
   const known = new Set(tabs.map((tab) => tab.id));
   const suggestions: GroupSuggestion[] = [];
-  for (const group of value.groups) {
+  for (const group of readReplyList(text, 'groups')) {
     const parsed = parseGroup(group, known);
     if (parsed) suggestions.push(parsed);
   }
@@ -76,29 +72,4 @@ function parseGroup(group: unknown, known: Set<number>): GroupSuggestion | undef
   }
   if (tabIds.length < 2) return undefined;
   return { name: group.name, tabIds, reason: group.reason };
-}
-
-function asId(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isInteger(value)) return value;
-  if (typeof value === 'string' && /^[0-9]+$/.test(value)) return Number(value);
-  return undefined;
-}
-
-function extractJson(text: string): unknown {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const source = fenced?.[1] ?? text;
-  const start = source.indexOf('{');
-  const end = source.lastIndexOf('}');
-  if (start === -1 || end <= start) {
-    throw new Error('Model reply did not contain a JSON object.');
-  }
-  try {
-    return JSON.parse(source.slice(start, end + 1));
-  } catch {
-    throw new Error('Model reply did not contain a JSON object.');
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

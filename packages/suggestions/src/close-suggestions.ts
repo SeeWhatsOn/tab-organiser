@@ -8,12 +8,13 @@ export interface CloseSuggestion {
   reason: string;
 }
 
-function isProtected(tab: TabSnapshot): boolean {
+/** Whether a tab must never be closed: it is pinned or playing audio. */
+export function isProtected(tab: TabSnapshot): boolean {
   return tab.pinned || tab.audible;
 }
 
 /** Protected tabs win, then the most recently used, then the lowest id. `copies` must be non-empty. */
-function pickKeeper(copies: TabSnapshot[]): TabSnapshot {
+export function pickKeeper(copies: TabSnapshot[]): TabSnapshot {
   return copies.toSorted(
     (a, b) =>
       Number(isProtected(b)) - Number(isProtected(a)) ||
