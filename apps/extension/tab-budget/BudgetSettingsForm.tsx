@@ -1,0 +1,63 @@
+import { useState, type FormEvent } from 'react';
+import { MAX_TABS, MIN_TABS, parseSiteLines, type BudgetSettings } from './budget-settings';
+import './tab-budget.css';
+
+/** Lets the user set the most tabs to keep open and the sites to leave alone. */
+export function BudgetSettingsForm({
+  settings,
+  onSave,
+}: {
+  settings: BudgetSettings;
+  /** Resolves to whether the settings were saved. */
+  onSave(settings: BudgetSettings): Promise<boolean>;
+}) {
+  const [maxTabs, setMaxTabs] = useState(String(settings.maxTabs));
+  const [siteText, setSiteText] = useState(settings.protectedSites.join('\n'));
+  const [message, setMessage] = useState<string>();
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setMessage(undefined);
+    const { sites, unreadable } = parseSiteLines(siteText);
+    if (unreadable.length > 0) {
+      setMessage(`Not saved. These are not site addresses: ${unreadable.join(', ')}`);
+      return;
+    }
+    if (await onSave({ maxTabs: Number(maxTabs), protectedSites: sites })) {
+      setSiteText(sites.join('\n'));
+      setMessage('Saved.');
+    }
+  }
+
+  return (
+    <form className="budget-settings" onSubmit={submit}>
+      <h2>Tab budget</h2>
+      <label>
+        Most tabs to keep open
+        <input
+          type="number"
+          required
+          min={MIN_TABS}
+          max={MAX_TABS}
+          value={maxTabs}
+          onChange={(event) => setMaxTabs(event.target.value)}
+        />
+      </label>
+      <label>
+        Protected sites, one per line
+        <textarea
+          rows={4}
+          placeholder="mail.google.com"
+          aria-describedby="protected-sites-help"
+          value={siteText}
+          onChange={(event) => setSiteText(event.target.value)}
+        />
+      </label>
+      <small id="protected-sites-help">
+        Tabs on these sites are never suggested for closing. Subdomains are included.
+      </small>
+      <button type="submit">Save</button>
+      <p role="status">{message}</p>
+    </form>
+  );
+}
