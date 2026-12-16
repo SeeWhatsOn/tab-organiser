@@ -35,7 +35,7 @@ Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Gi
 - **Keep `@ai-sdk/openai` and `@ai-sdk/anthropic` on versions that use the same `@ai-sdk/provider-utils` as `ai`,** or the build carries two copies. Upgrade them together.
 - **Non-AI features live in the extension,** in feature folders such as `apps/extension/read-later/`. Packages are for the AI parts.
 - **Eval the model with `bun run eval`.** `packages/evals` builds the prompt from the suggestions package and runs it through the extension's model bridge. Vitest does not call Gemini Nano.
-- **Test at the seams only:** `suggestTabs` (`packages/suggestions/src/suggest-tabs.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), and saved-settings parsing, server addresses, local server status, and cloud status and prompts (`packages/ai/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
+- **Test at the seams only:** `suggestTabs` (`packages/suggestions/src/suggest-tabs.ts`), `ReadLaterList`, the saved provider choice (`apps/extension/ai-provider/provider-choice.ts`), the saved tab age in hours (`apps/extension/tab-cleanup/age-threshold.ts`), and saved-settings parsing, server addresses, local server status, and cloud status and prompts (`packages/ai/src/`). Use fixed timestamps and a fake `ai` function, store or `fetch`. The popup is checked by hand.
 - **TDD:** write the failing test first, then the minimum code to pass it.
 - **Add permissions only when a ticket needs them** (`tabGroups`, `storage`, `bookmarks`).
 - **No Claude or Claude Code attribution** in commits or PRs. This is set in `.claude/settings.json`.
