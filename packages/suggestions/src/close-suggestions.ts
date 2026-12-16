@@ -8,7 +8,8 @@ export interface CloseSuggestion {
   reason: string;
 }
 
-function isProtected(tab: TabSnapshot): boolean {
+/** True for tabs that must never be closed: pinned, or playing audio. */
+export function isProtected(tab: Pick<TabSnapshot, 'pinned' | 'audible'>): boolean {
   return tab.pinned || tab.audible;
 }
 

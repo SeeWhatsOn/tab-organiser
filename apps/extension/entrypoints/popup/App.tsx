@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   formatTabAge,
   suggestTabs,
@@ -12,6 +12,8 @@ import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
 import { useReadLater } from '../../read-later/use-read-later';
+import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
+import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import './App.css';
 
 function tabTitle(tab: Browser.tabs.Tab): string {
@@ -39,12 +41,15 @@ function App() {
   const { settings } = useProviderChoice(setError);
   const modelSetup = useModelStatus(settings, setError);
 
-  useEffect(() => {
+  const loadTabs = useCallback(() => {
     browser.tabs
       .query({})
       .then(setTabs)
       .catch((e: unknown) => setError(`Could not read tabs: ${errorMessage(e)}`));
   }, []);
+
+  useEffect(loadTabs, [loadTabs]);
+  const tabCleanup = useTabCleanup(loadTabs, setError);
 
   useEffect(() => {
     let isCurrent = true;
@@ -58,13 +63,6 @@ function App() {
       isCurrent = false;
     };
   }, [tabs, now]);
-
-  function closeTab(tabId: number) {
-    browser.tabs
-      .remove(tabId)
-      .then(() => setTabs((current) => current.filter((tab) => tab.id !== tabId)))
-      .catch((e: unknown) => setError(`Could not close tab: ${errorMessage(e)}`));
-  }
 
   function openSettings() {
     browser.runtime
@@ -85,6 +83,7 @@ function App() {
 
       <h2>Suggested to close ({suggestions.length})</h2>
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
+      <CloseAllPanel tabIds={suggestions.map(({ tabId }) => tabId)} cleanup={tabCleanup} />
       <ul className="tab-list">
         {suggestions.map((suggestion) => (
           <li key={suggestion.tabId} className="tab-row suggestion-row">
@@ -92,7 +91,7 @@ function App() {
               <div className="tab-title">{suggestion.title}</div>
               <div className="suggestion-reason">{suggestion.reason}</div>
             </div>
-            <button onClick={() => closeTab(suggestion.tabId)}>Close</button>
+            <button onClick={() => tabCleanup.close([suggestion.tabId])}>Close</button>
           </li>
         ))}
       </ul>
