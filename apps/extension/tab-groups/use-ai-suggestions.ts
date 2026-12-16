@@ -8,6 +8,7 @@ import {
   type TabSuggestions,
 } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
+import { sortOpenTabs } from './sort-open-tabs';
 import { useReplacedTabs } from '../tab-cleanup/use-replaced-tabs';
 
 /** What the AI suggested for one kind, and how far it has got. Close suggestions use rules only. */
@@ -59,13 +60,16 @@ export function useAiSuggestions(
     for (const kind of kinds) show(kind, { state: 'working' });
     for (const kind of kinds) {
       try {
-        const suggestions = await suggestTabs({
-          tabs,
-          now,
-          protectedSites,
-          ai: createAi(settings),
-          aiKinds: [kind],
-        });
+        const suggestions =
+          kind === 'groups'
+            ? await suggestTopicGroups()
+            : await suggestTabs({
+                tabs,
+                now,
+                protectedSites,
+                ai: createAi(settings),
+                aiKinds: [kind],
+              });
         const { ai: outcome } = suggestions;
         show(kind, outcome.state === 'failed' ? outcome : { state: 'done', suggestions });
       } catch (e: unknown) {
@@ -91,4 +95,10 @@ export function useAiSuggestions(
 function followTab(ai: AiSuggestions, oldId: number, newId: number): AiSuggestions {
   if (ai.state !== 'done') return ai;
   return { ...ai, suggestions: replaceTabId(ai.suggestions, oldId, newId) };
+}
+
+// Groups come from topics, so there is one set of groups and each page is sent only once.
+async function suggestTopicGroups(): Promise<Omit<TabSuggestions, 'close'>> {
+  const { groups, ai } = await sortOpenTabs();
+  return { groups, merges: [], readLater: [], ai };
 }

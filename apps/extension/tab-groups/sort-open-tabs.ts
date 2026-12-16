@@ -1,4 +1,4 @@
-import { createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
+import { compareTexts, createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
 import { applySavedTopics, sortTopics, type TopicSort } from '@tab-organiser/suggestions';
 import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
 import { createProviderChoice } from '../ai-provider/provider-choice';
@@ -16,7 +16,7 @@ const providerChoice = createProviderChoice(chromeProviderStore);
 /**
  * Sorts the open tabs into topics with the user's chosen model, and saves the result. Works in the
  * popup and the service worker. Only pages without a saved topic are sent. If the model isn't ready,
- * only saved topics are used and `ai` is "off". Incognito tabs are neither sent nor saved.
+ * only saved topics and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
  */
 export async function sortOpenTabs(): Promise<TopicSort> {
   // One at a time across the popup and the service worker, so no page is sent by both.
@@ -27,6 +27,7 @@ export async function sortOpenTabs(): Promise<TopicSort> {
     const result = await sortTopics({
       tabs,
       saved: await savedTopics.load(Date.now()),
+      compareTexts,
       ai: isReady ? withinLimits(createAi(settings)) : undefined,
     });
     const openUrls = tabs.map(({ url }) => url);

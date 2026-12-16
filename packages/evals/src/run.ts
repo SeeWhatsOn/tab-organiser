@@ -4,7 +4,13 @@ import { chooseModel, cloudNotice, modelName, withChosenModel } from './connect-
 import { runCase, type CaseResult, type EvalCase } from './eval-case';
 
 /** A finished case. One the model gave no usable answer to scores 0. */
-type Outcome = { name: string; score: number; seconds: number; failed: boolean };
+type Outcome = {
+  kind: EvalCase['kind'];
+  name: string;
+  score: number;
+  seconds: number;
+  failed: boolean;
+};
 
 const settings = await chooseModel(Bun.argv.slice(2)).catch((error: unknown) => {
   console.error(errorMessage(error));
@@ -19,7 +25,13 @@ const outcomes: Outcome[] = [];
 await withChosenModel(settings, async (ai) => {
   for (const evalCase of cases) outcomes.push(await scoreCase(evalCase, ai));
 });
-printTotal(outcomes);
+// Each kind asks for something else, so one average over all of them would mean little.
+for (const kind of new Set(cases.map((each) => each.kind))) {
+  printTotal(
+    kind,
+    outcomes.filter((outcome) => outcome.kind === kind),
+  );
+}
 
 // Misses are the result we came for. Only a case that couldn't be scored fails the run.
 if (outcomes.some(({ failed }) => failed)) process.exitCode = 1;
@@ -32,8 +44,8 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   let result: CaseResult | undefined;
   let problem = '';
   try {
-    result = await runCase(evalCase, async (prompt) => {
-      const reply = await ai(prompt);
+    result = await runCase(evalCase, async (prompt, options) => {
+      const reply = await ai(prompt, options);
       replies.push(reply);
       return reply;
     });
@@ -54,13 +66,13 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
     const lastReply = replies.at(-1);
     if (lastReply !== undefined) console.log(`  Last reply: ${lastReply.slice(0, 500)}`);
   }
-  return { name, score, seconds, failed: !result };
+  return { kind: evalCase.kind, name, score, seconds, failed: !result };
 }
 
-function printTotal(done: Outcome[]): void {
+function printTotal(kind: string, done: Outcome[]): void {
   const average = done.reduce((sum, { score }) => sum + score, 0) / done.length;
   const seconds = done.reduce((sum, outcome) => sum + outcome.seconds, 0);
-  console.log(`\n# Total: ${label}`);
+  console.log(`\n# Total for ${kind}: ${label}`);
   for (const outcome of done) {
     const time = `${outcome.seconds.toFixed(1)}s`;
     const note = outcome.failed ? '  no usable answer' : '';
