@@ -10,7 +10,7 @@ const BATCH_SIZE = 10;
 /** The pages an action was done to, and anything to warn about. */
 export type ActionResult = { done: Pick<LoggedPage, 'url' | 'title'>[]; problem?: string };
 
-/** Something Autopilot does to tabs. It must be possible to undo it. */
+/** Something Autopilot does to tabs. The user must be able to get the tab back as it was. */
 export type AutopilotAction = {
   kind: ActionKind;
   pick(tabs: OpenTab[], rules: AutopilotRules, now: number): OpenTab[];
@@ -80,19 +80,21 @@ async function runBatch(
   return true;
 }
 
-/** Logs what runs did before Chrome stopped them, going by what is on the park list. */
+/** Logs what runs did before Chrome stopped them, going by the park list and what is asleep. */
 export async function settleCutOffRuns(
   log: ActivityLog,
   readParkedTabs: () => Promise<ParkedTab[]>,
+  readSleepingUrls: () => Promise<string[]>,
 ): Promise<void> {
   const unfinished = await log.unfinished();
   if (unfinished.length === 0) return;
   const parked = await readParkedTabs();
-  for (const at of unfinished) {
-    const done = parked.filter(({ parkedAt }) => parkedAt === at);
-    await log.settle(
-      at,
-      done.map(({ url, title }) => ({ action: 'park', url, title })),
-    );
+  const sleepingUrls = new Set(await readSleepingUrls());
+  for (const { at, pages } of unfinished) {
+    const parkedThen = parked
+      .filter(({ parkedAt }) => parkedAt === at)
+      .map(({ url, title }): LoggedPage => ({ action: 'park', url, title }));
+    const slept = pages.filter(({ action, url }) => action === 'sleep' && sleepingUrls.has(url));
+    await log.settle(at, [...parkedThen, ...slept]);
   }
 }

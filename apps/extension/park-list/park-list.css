@@ -66,3 +66,27 @@
 .park-settings small {
   opacity: 0.7;
 }
+
+.park-row {
+  flex-wrap: wrap;
+}
+
+.park-row .suggestion-text {
+  flex-basis: 9rem;
+}
+
+.snooze-times {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.snooze-times:empty {
+  display: none;
+}
+
+.snooze-times p {
+  flex-basis: 100%;
+  margin: 0;
+}

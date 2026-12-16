@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import type { ShowError } from '../read-later/use-read-later';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
-import { previewRun } from './autopilot-tabs';
+import { listFocusSets } from '../focus-mode/focus-sets';
+import { previewRun, type RunPreview } from './autopilot-tabs';
 import { firstRunAt, isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
+import { describeRun } from './describe-run';
 import { formatWhen } from './format-when';
+import { SleepSettingsFields } from './SleepSettingsFields';
 import { useAutopilot } from './use-autopilot';
 import './autopilot.css';
 
@@ -14,10 +16,11 @@ const MINUTE_CHOICES = [15, 30, 60, 120, 240, 480, 1440];
 export function AutopilotSettings({ showError }: { showError: ShowError }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const { view, isBusy, run } = useAutopilot(showError);
-  /** The tabs the first run would park. Set while the user decides. */
-  const [toConfirm, setToConfirm] = useState<string[]>();
+  /** What the first run would do. Set while the user decides. */
+  const [toConfirm, setToConfirm] = useState<RunPreview>();
   if (!view) return null;
   const { state, now } = view;
+  const [focus] = listFocusSets(view.parkedTabs);
 
   const explain = () =>
     run(
@@ -46,8 +49,10 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
         {!state.isOn && 'Off. Nothing happens to your tabs unless you click.'}
         {state.isOn && isPaused(state, now) && 'On, but paused. Use the popup to turn it back on.'}
         {state.isOn && !isPaused(state, now) && 'On.'}
+        {state.isOn && focus && ` Waiting until you end your focus on ${focus.name}.`}
         {state.isOn &&
           !isPaused(state, now) &&
+          !focus &&
           state.nextRunAt !== undefined &&
           ` Next run: ${formatWhen(state.nextRunAt, now)}.`}
       </p>
@@ -71,6 +76,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
           ))}
         </select>
       </label>
+      <SleepSettingsFields showError={showError} onChange={() => setToConfirm(undefined)} />
       {state.isOn && (
         <button aria-disabled={isBusy} onClick={() => turn(false)}>
           Turn off Autopilot
@@ -85,22 +91,15 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
         <div role="alert">
           <p>
             <strong>
-              The first run, in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}, would
-              park {tabCount(toConfirm.length)} if you don’t use them before then.
+              The first run, in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}, would{' '}
+              {describeRun(toConfirm)}, if you don’t use them before then.
             </strong>
           </p>
-          {toConfirm.length > 0 && (
-            <details>
-              <summary>Show which tabs</summary>
-              <ul>
-                {toConfirm.map((title, index) => (
-                  // Titles can repeat, and this list never changes order.
-                  // eslint-disable-next-line react/no-array-index-key
-                  <li key={index}>{title}</li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <TabTitles summary="Show which tabs it would park" titles={toConfirm.toPark} />
+          <TabTitles
+            summary="Show which tabs it would put to sleep"
+            titles={toConfirm.toSleep ?? []}
+          />
           <ul>
             <li>
               Every {describeMinutes(state.everyMinutes)}, it parks tabs you haven’t used for a
@@ -111,14 +110,19 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
               the time set below, unless you star them.
             </li>
             <li>
+              {toConfirm.toSleep
+                ? 'It puts other idle tabs to sleep. They stay in the tab bar and load again when you click them.'
+                : 'It doesn’t put tabs to sleep. To add that, tick “Let Autopilot put idle tabs to sleep” above.'}
+            </li>
+            <li>
               It leaves alone the tab in view in each window, tabs used in the last 10 minutes, and
               pinned, playing, incognito and protected tabs.
             </li>
             <li>
-              Text typed into a page but not sent can be lost when its tab closes, so protect sites
-              where you write.
+              Text typed into a page but not sent can be lost when its tab closes
+              {toConfirm.toSleep && ' or goes to sleep'}, so protect sites where you write.
             </li>
-            <li>You can pause it, and undo each run, in the popup.</li>
+            <li>You can pause it, and undo the parking of each run, in the popup.</li>
           </ul>
           <button aria-disabled={isBusy} onClick={() => turn(true)}>
             Turn on
@@ -127,6 +131,22 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
         </div>
       )}
     </section>
+  );
+}
+
+function TabTitles({ summary, titles }: { summary: string; titles: string[] }) {
+  if (titles.length === 0) return null;
+  return (
+    <details>
+      <summary>{summary}</summary>
+      <ul>
+        {titles.map((title, index) => (
+          // Titles can repeat, and this list never changes order.
+          // eslint-disable-next-line react/no-array-index-key
+          <li key={index}>{title}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

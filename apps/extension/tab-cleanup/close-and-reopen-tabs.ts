@@ -47,6 +47,11 @@ export async function undoLastClose(): Promise<UndoCounts> {
   return lastClose.undo(await openTabIds(), (tab) => reopenTab(tab, newWindows));
 }
 
+/** Keeps the undo record right when Chrome gives an open tab a new id. */
+export function followTabInUndo(oldId: number, newId: number): Promise<void> {
+  return lastClose.replaceTabId(oldId, newId);
+}
+
 /** How many tabs undo would bring back. */
 export async function countUndoableTabs(): Promise<number> {
   return (await lastClose.list(await openTabIds())).length;

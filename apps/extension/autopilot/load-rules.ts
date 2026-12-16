@@ -5,6 +5,7 @@ import {
   type AgeThresholdStore,
 } from '../tab-cleanup/age-threshold';
 import type { AutopilotRules } from './pick-tabs-to-park';
+import { minutesToMs, type SleepSettings } from './sleep-settings';
 
 /**
  * Reads the settings that decide what Autopilot does. Fails if any of them is damaged. Elsewhere a
@@ -13,6 +14,7 @@ import type { AutopilotRules } from './pick-tabs-to-park';
 export async function loadRules(
   budgetStore: BudgetSettingsStore,
   ageStore: AgeThresholdStore,
+  loadSleepSettings: () => Promise<SleepSettings>,
 ): Promise<AutopilotRules> {
   const { maxTabs, protectedSites } = await createBudgetSettings(budgetStore).load();
   const savedBudget = await budgetStore.get();
@@ -24,7 +26,13 @@ export async function loadRules(
   if (savedHours !== undefined && savedHours !== staleAfterHours) {
     throw new Error('Your saved tab age is damaged. Choose it again in the popup.');
   }
-  return { maxTabs, protectedSites, staleAfterMs: hoursToMs(staleAfterHours) };
+  const { idleMinutes, inAutopilot } = await loadSleepSettings();
+  return {
+    maxTabs,
+    protectedSites,
+    staleAfterMs: hoursToMs(staleAfterHours),
+    ...(inAutopilot && { sleepAfterMs: minutesToMs(idleMinutes) }),
+  };
 }
 
 function savedMaxTabs(saved: unknown): unknown {

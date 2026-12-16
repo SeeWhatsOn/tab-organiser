@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { loadRules } from './load-rules';
+import type { SleepSettings } from './sleep-settings';
 
 const HOUR = 60 * 60_000;
 const SAVED = { maxTabs: 100, protectedSites: ['mail.test'], nudges: true };
 
 const fakeStore = (value: unknown) => ({ get: async () => value, set: async () => undefined });
-const load = (budget: unknown, staleAfterHours: unknown) =>
-  loadRules(fakeStore(budget), fakeStore(staleAfterHours));
+const load = (budget: unknown, staleAfterHours: unknown, sleep?: SleepSettings) =>
+  loadRules(fakeStore(budget), fakeStore(staleAfterHours), async () => ({
+    ...(sleep ?? { idleMinutes: 120, inAutopilot: false }),
+  }));
+
+const noSleeping = async () => ({ idleMinutes: 120, inAutopilot: false });
 
 describe('loadRules', () => {
   it('uses the saved budget, protected sites and tab age', async () => {
@@ -15,6 +20,13 @@ describe('loadRules', () => {
       protectedSites: ['mail.test'],
       staleAfterMs: 72 * HOUR,
     });
+  });
+
+  it('includes sleeping only if the user chose it', async () => {
+    const sleeps = await load(SAVED, 72, { idleMinutes: 60, inAutopilot: true });
+    expect(sleeps.sleepAfterMs).toBe(HOUR);
+    const parksOnly = await load(SAVED, 72, { idleMinutes: 60, inAutopilot: false });
+    expect(parksOnly).not.toHaveProperty('sleepAfterMs');
   });
 
   it('uses the defaults when nothing has been saved', async () => {
@@ -44,7 +56,12 @@ describe('loadRules', () => {
       },
       set: async () => undefined,
     };
-    await expect(loadRules(broken, fakeStore(72))).rejects.toThrow('storage is broken');
-    await expect(loadRules(fakeStore(SAVED), broken)).rejects.toThrow('storage is broken');
+    await expect(loadRules(broken, fakeStore(72), noSleeping)).rejects.toThrow('storage is broken');
+    await expect(loadRules(fakeStore(SAVED), broken, noSleeping)).rejects.toThrow(
+      'storage is broken',
+    );
+    await expect(loadRules(fakeStore(SAVED), fakeStore(72), broken.get)).rejects.toThrow(
+      'storage is broken',
+    );
   });
 });

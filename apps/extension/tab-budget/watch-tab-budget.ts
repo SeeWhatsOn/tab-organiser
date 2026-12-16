@@ -1,17 +1,18 @@
 import { checkTabs } from '@tab-organiser/suggestions';
 import { isActive } from '../autopilot/autopilot-state';
 import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-store';
+import { isFocusing } from '../focus-mode/focus-tabs';
 import { errorMessage } from '../read-later/error-message';
 import { countParkedTabs, parkOpenTabs } from '../park-list/park-open-tabs';
 import { countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { createBrowserStart } from './browser-start';
 import { createBudgetSettings } from './budget-settings';
 import { BUDGET_SETTINGS_KEY, chromeBudgetSettingsStore } from './chrome-budget-settings-store';
+import { overBudgetNudge } from './chrome-over-budget-nudge';
 import { chromeSavedValue } from './chrome-saved-value';
 import { drawBadge } from './draw-badge';
 import { createDuplicateCatch } from './duplicate-catch';
 import { NUDGE, showDuplicate, showOverBudget, showParkResult } from './nudge-notifications';
-import { createOverBudgetNudge } from './over-budget-nudge';
 import { describeShortfall } from './park-shortfall';
 import { readOpenTabs } from './read-open-tabs';
 
@@ -21,10 +22,6 @@ const NUDGE_PAUSE_MS = 1000;
 
 const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const browserStart = createBrowserStart(chromeSavedValue('session', 'browserStartedAt'));
-const overBudget = createOverBudgetNudge({
-  quietUntil: chromeSavedValue('local', 'overBudgetQuietUntil'),
-  offeredCount: chromeSavedValue('session', 'overBudgetOffer'),
-});
 const duplicates = createDuplicateCatch({
   watched: chromeSavedValue('session', 'newTabs'),
   offered: chromeSavedValue('session', 'duplicateOffer'),
@@ -59,6 +56,9 @@ export function watchTabBudget(): void {
     inTurn(async () => {
       if (await duplicates.closed(tabId)) await browser.notifications.clear(NUDGE.duplicate);
     });
+  });
+  browser.tabs.onReplaced.addListener((newId, oldId) => {
+    inTurn(() => duplicates.replaced(oldId, newId));
   });
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
     if (status === 'complete') inTurn(() => offerOpenTab(tabId));
@@ -96,7 +96,8 @@ async function updateBadge(): Promise<void> {
   });
   const autopilot = await autopilotState.load();
   await drawBadge(use, autopilot, Date.now());
-  const isOfferOver = use.over === 0 || !settings.nudges || isActive(autopilot, Date.now());
+  const isOfferOver =
+    use.over === 0 || !settings.nudges || isActive(autopilot, Date.now()) || (await isFocusing());
   if (isOfferOver) await browser.notifications.clear(NUDGE.overBudget);
   if (!settings.nudges) await browser.notifications.clear(NUDGE.duplicate);
 }
@@ -104,7 +105,9 @@ async function updateBadge(): Promise<void> {
 async function offerToPark(): Promise<void> {
   // Autopilot parks them itself. While it's off or paused, the user is asked as usual.
   if (isActive(await autopilotState.load(), Date.now())) return;
-  const offer = await overBudget.offer(
+  // The oldest tabs may be the ones the user is focusing on.
+  if (await isFocusing()) return;
+  const offer = await overBudgetNudge.offer(
     await readOpenTabs(),
     await budgetSettings.load(),
     Date.now(),
@@ -128,14 +131,14 @@ async function accept(id: string): Promise<void> {
 
 async function dismiss(id: string): Promise<void> {
   await browser.notifications.clear(id);
-  if (id === NUDGE.overBudget) await overBudget.dismiss(Date.now());
+  if (id === NUDGE.overBudget) await overBudgetNudge.dismiss(Date.now());
   if (id === NUDGE.duplicate) await duplicates.dismiss(Date.now());
 }
 
 async function parkOffered(): Promise<void> {
   try {
     const settings = await budgetSettings.load();
-    const accepted = await overBudget.accept(await readOpenTabs(), settings, Date.now());
+    const accepted = await overBudgetNudge.accept(await readOpenTabs(), settings, Date.now());
     if (!accepted) return;
     const result = await parkOpenTabs(accepted.parkIds, { keepActive: true });
     const shortfall = describeShortfall(accepted.offered, result);

@@ -138,3 +138,19 @@ describe('over-budget nudge: accepting', () => {
     expect(await nudge.accept(changed, SETTINGS, NOW + MINUTE)).toEqual(accepted);
   });
 });
+
+describe('over-budget nudge: after the user brings many tabs back', () => {
+  it('stays quiet for 4 hours', async () => {
+    const { nudge } = setUp();
+    await nudge.stayQuiet(NOW);
+    expect(await nudge.offer(openTabs(5), SETTINGS, NOW + 4 * HOUR - 1)).toBeUndefined();
+    expect(await nudge.offer(openTabs(5), SETTINGS, NOW + 4 * HOUR)).toBeDefined();
+  });
+
+  it('does not cut short the day of quiet after a dismissal', async () => {
+    const { nudge } = setUp();
+    await nudge.dismiss(NOW);
+    await nudge.stayQuiet(NOW + HOUR);
+    expect(await nudge.offer(openTabs(5), SETTINGS, NOW + 24 * HOUR - 1)).toBeUndefined();
+  });
+});

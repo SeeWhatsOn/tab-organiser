@@ -2,7 +2,7 @@ import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { parkList } from './chrome-park-list';
-import type { ParkedTab } from './park-list';
+import type { OpenPage, ParkedTab } from './park-list';
 import {
   parkTabs,
   type OpenTab,
@@ -24,13 +24,14 @@ const chromeParkingApi: ParkingApi = {
 /**
  * Parks open tabs: saves them, then closes them. Works in the popup and the service worker. Pass
  * `keepActive` when nobody clicked, so the tab in view stays open. Pass `now` to find these tabs on
- * the list again by their `parkedAt`. See `parkTabs` for what fails.
+ * the list again by their `parkedAt`. Pass `snoozedUntil` or `focus` to snooze them or set them
+ * aside. See `parkTabs` for what fails.
  */
 export async function parkOpenTabs(
   tabIds: readonly number[],
-  { keepActive = false, now = Date.now() }: Partial<ParkOptions> = {},
+  { now = Date.now(), ...options }: Partial<ParkOptions> = {},
 ): Promise<ParkResult> {
-  const result = await parkTabs(tabIds, parkList, chromeParkingApi, { now, keepActive });
+  const result = await parkTabs(tabIds, parkList, chromeParkingApi, { ...options, now });
   await countParkedTabs();
   return result;
 }
@@ -57,12 +58,23 @@ export async function countParkedTabs(): Promise<void> {
   );
 }
 
-/** Opens parked tabs in the background, and takes each off the list once it is open. */
-export async function restoreParkedTabs(urls: readonly string[]): Promise<RestoreCounts> {
+/**
+ * Opens parked tabs in the background, and takes each off the list once it is open. They open in
+ * the current window, unless you pass another.
+ */
+export async function restoreParkedTabs(
+  urls: readonly string[],
+  windowId?: number,
+): Promise<RestoreCounts> {
+  // One at a time, so a click at the moment a snoozed tab returns can't open the page twice.
+  return await navigator.locks.request('restoreParkedTabs', () => openAndCount(urls, windowId));
+}
+
+async function openAndCount(urls: readonly string[], windowId?: number): Promise<RestoreCounts> {
   const counting: Promise<void>[] = [];
   const counts = await restoreTabs(urls, parkList, async (url) => {
     // In the background, because switching tabs can close the popup before the list is updated.
-    await browser.tabs.create({ url, active: false });
+    await browser.tabs.create({ url, windowId, active: false });
     // Counted one by one, in case the popup is closed half way. Not waited for until the end.
     counting.push(countQuietly(weeklyRecap.recordRestored(1, Date.now())));
   });
@@ -72,8 +84,13 @@ export async function restoreParkedTabs(urls: readonly string[]): Promise<Restor
 
 /** Reads the parked tabs, leaving out any that turned out to still be open. */
 export async function readParkedTabs(): Promise<ParkedTab[]> {
+  return parkList.list(await readOpenPages());
+}
+
+/** Reads the page each open tab is on, or is loading. */
+export async function readOpenPages(): Promise<OpenPage[]> {
   const openTabs = await browser.tabs.query({});
-  return parkList.list(openTabs.map(({ id, url, pendingUrl }) => ({ id, url: pendingUrl || url })));
+  return openTabs.map(({ id, url, pendingUrl }) => ({ id, url: pendingUrl || url }));
 }
 
 function idsOf(tabs: Browser.tabs.Tab[]): number[] {

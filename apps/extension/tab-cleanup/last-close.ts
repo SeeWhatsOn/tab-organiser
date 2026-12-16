@@ -53,6 +53,8 @@ export type LastClose = {
     openIds: ReadonlySet<number>,
     openTab: (tab: ClosedTab) => Promise<void>,
   ): Promise<UndoCounts>;
+  /** Call when Chrome gives an open tab a new id, as it can when the tab goes to sleep. */
+  replaceTabId(oldId: number, newId: number): Promise<void>;
 };
 
 /** Creates the undo record on top of a store. */
@@ -116,6 +118,13 @@ export function createLastClose(store: LastCloseStore): LastClose {
           await store.set(remaining);
         }
         return { reopened: tabs.length - remaining.length, failed: remaining.length };
+      }),
+
+    replaceTabId: (oldId, newId) =>
+      inTurn(async () => {
+        const tabs = parseTabs(await store.get());
+        if (!tabs.some(({ id }) => id === oldId)) return;
+        await store.set(tabs.map((tab) => (tab.id === oldId ? { ...tab, id: newId } : tab)));
       }),
   };
 }

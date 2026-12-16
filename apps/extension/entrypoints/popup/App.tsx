@@ -9,8 +9,11 @@ import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
 import { useModelStatus } from '../../ai-status/use-model-status';
 import { AutopilotPanel } from '../../autopilot/AutopilotPanel';
+import { SleepPanel } from '../../autopilot/SleepPanel';
+import { FocusPanel } from '../../focus-mode/FocusPanel';
 import { canPark, ParkButton, ParkManyBar } from '../../park-list/ParkControls';
 import { ParkListPanel } from '../../park-list/ParkListPanel';
+import { SnoozeControl } from '../../park-list/SnoozeControl';
 import { useParkList } from '../../park-list/use-park-list';
 import { errorMessage } from '../../read-later/error-message';
 import { ReadLaterHints } from '../../read-later/ReadLaterHints';
@@ -20,6 +23,7 @@ import { useReadLater } from '../../read-later/use-read-later';
 import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
 import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
 import { MergePanel } from '../../tab-cleanup/MergePanel';
+import { useReplacedTabs } from '../../tab-cleanup/use-replaced-tabs';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
@@ -81,6 +85,10 @@ function App() {
   }, []);
 
   useEffect(loadTabs, [loadTabs]);
+  useReplacedTabs((oldId, newId) => {
+    setSelectedIds((ids) => ids.map((id) => (id === oldId ? newId : id)));
+    loadTabs();
+  });
   const tabCleanup = useTabCleanup(loadTabs, setError);
   const parking = useParkList(loadTabs, setError, setNotice);
   const parkableTabs = tabs.filter((tab) => canPark(tab, budgetSettings?.protectedSites));
@@ -111,6 +119,11 @@ function App() {
   function park(tabIds: number[]) {
     parking.park(tabIds);
     // The clicked button is about to disappear, so give keyboard focus a place to go.
+    noticeLine.current?.focus({ preventScroll: true });
+  }
+
+  function snooze(tabId: number, until: number) {
+    parking.snooze(tabId, until);
     noticeLine.current?.focus({ preventScroll: true });
   }
 
@@ -148,6 +161,21 @@ function App() {
       <AutopilotPanel
         onTabsChanged={loadTabs}
         onOpenSettings={openSettings}
+        showError={setError}
+        showNotice={setNotice}
+      />
+
+      <FocusPanel
+        tabs={tabs}
+        protectedSites={protectedSites}
+        parking={parking}
+        now={now}
+        showError={setError}
+      />
+
+      <SleepPanel
+        tabs={tabs}
+        onTabsChanged={loadTabs}
         showError={setError}
         showNotice={setNotice}
       />
@@ -232,6 +260,13 @@ function App() {
                 title={tabTitle(tab)}
                 isBusy={parking.isBusy}
                 onPark={() => tab.id !== undefined && park([tab.id])}
+              />
+            )}
+            {tab.id !== undefined && parkableTabs.includes(tab) && (
+              <SnoozeControl
+                title={tabTitle(tab)}
+                isBusy={parking.isBusy}
+                onSnooze={(until) => tab.id !== undefined && snooze(tab.id, until)}
               />
             )}
           </li>

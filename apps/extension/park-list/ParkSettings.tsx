@@ -78,8 +78,8 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
         </label>
       )}
       <small id="park-days-help">
-        Starred tabs and your Read later list are never deleted. This applies to tabs you have
-        already parked too.
+        Starred tabs, snoozed tabs, tabs set aside while you focus and your Read later list are
+        never deleted. This applies to tabs you have already parked too.
       </small>
       {toConfirm && (
         <div role="alert">

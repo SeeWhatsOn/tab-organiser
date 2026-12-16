@@ -1,47 +1,63 @@
+import { isFocusing } from '../focus-mode/focus-tabs';
 import { parkList } from '../park-list/chrome-park-list';
 import { parkOpenTabs, readParkedTabs, restoreParkedTabs } from '../park-list/park-open-tabs';
 import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
+import type { OpenTab } from '../tab-budget/open-tab';
 import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { chromeAgeThresholdStore } from '../tab-cleanup/chrome-age-threshold-store';
 import type { LoggedRun } from './activity-log';
 import { isActive } from './autopilot-state';
-import { activityLog, autopilotState } from './chrome-autopilot-store';
+import { activityLog, autopilotState, sleepSettings } from './chrome-autopilot-store';
 import { loadRules } from './load-rules';
 import { pickTabsToPark } from './pick-tabs-to-park';
+import { pickTabsToSleepInRun, type SleepRules } from './pick-tabs-to-sleep';
 import {
   runAutopilot,
   settleCutOffRuns,
   type ActionResult,
   type AutopilotRun,
 } from './run-autopilot';
+import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
 import { undoRun, type UndoCounts } from './undo-run';
 
 const chromeRun: AutopilotRun = {
   log: activityLog,
-  isAllowed: async () => isActive(await autopilotState.load(), Date.now()),
-  loadRules: () => loadRules(chromeBudgetSettingsStore, chromeAgeThresholdStore),
+  isAllowed: async () => isActive(await autopilotState.load(), Date.now()) && !(await isFocusing()),
+  loadRules: () =>
+    loadRules(chromeBudgetSettingsStore, chromeAgeThresholdStore, sleepSettings.load),
   readTabs: readOpenTabs,
-  // Sleeping (#29) and grouping (#30) go here, before parking.
-  actions: [{ kind: 'park', pick: pickTabsToPark, perform: park }],
+  // Grouping (#30) goes here, before parking. Sleeping is last, as a tab about to be parked needs no
+  // sleep, and Chrome can change a tab's id when it goes to sleep.
+  actions: [
+    { kind: 'park', pick: pickTabsToPark, perform: park },
+    { kind: 'sleep', pick: pickTabsToSleepInRun, perform: sleep },
+  ],
 };
 
-/** Does one run on the open tabs. */
+/** Does one run on the open tabs. Skips it while the user is focusing, as with a missed run. */
 export async function runOnOpenTabs(at: number): Promise<void> {
+  if (await isFocusing()) return;
   await runAutopilot(at, chromeRun);
 }
 
 /** Completes the log of runs that Chrome stopped half way. Not while a run is going. */
 export async function settleLog(): Promise<void> {
-  await settleCutOffRuns(activityLog, readParkedTabs);
+  await settleCutOffRuns(activityLog, readParkedTabs, readSleepingUrls);
 }
 
-/**
- * The titles of the tabs a run at time `at` would park, if none are used before then. Fails if a
- * run would fail now.
- */
-export async function previewRun(at: number): Promise<string[]> {
+/** The titles of the tabs a run would act on. `toSleep` is missing if it only parks. */
+export type RunPreview = { toPark: string[]; toSleep?: string[] };
+
+/** What a run at time `at` would do, if no tabs are used before then. Fails if a run would now. */
+export async function previewRun(at: number): Promise<RunPreview> {
   const rules = await chromeRun.loadRules();
-  return pickTabsToPark(await readOpenTabs(), rules, at).map(({ title, url }) => title || url);
+  const tabs = await readOpenTabs();
+  return {
+    toPark: titlesOf(pickTabsToPark(tabs, rules, at)),
+    ...(rules.sleepAfterMs !== undefined && {
+      toSleep: titlesOf(pickTabsToSleepInRun(tabs, rules, at)),
+    }),
+  };
 }
 
 /** Restores the tabs of one run that are still parked, and puts the next run off. */
@@ -49,6 +65,10 @@ export async function undoLoggedRun(run: LoggedRun): Promise<UndoCounts> {
   // First, so a run can't park the tabs again right after they open.
   await autopilotState.postpone(Date.now());
   return undoRun(run, readParkedTabs, restoreParkedTabs);
+}
+
+function titlesOf(tabs: OpenTab[]): string[] {
+  return tabs.map(({ title, url }) => title || url);
 }
 
 async function park(tabIds: number[], at: number): Promise<ActionResult> {
@@ -61,4 +81,15 @@ async function park(tabIds: number[], at: number): Promise<ActionResult> {
     done: [...entries, ...missing.map((url) => ({ url, title: url }))],
     ...(backUpError !== undefined && { problem: `Not copied to bookmarks: ${backUpError}` }),
   };
+}
+
+async function sleep(tabIds: number[], at: number): Promise<ActionResult> {
+  return { done: (await sleepOpenTabs(tabIds, at, loadSleepRulesForRun)).slept };
+}
+
+/** Undefined once the user pauses Autopilot or stops it from sleeping tabs. */
+async function loadSleepRulesForRun(): Promise<SleepRules | undefined> {
+  if (!(await chromeRun.isAllowed())) return undefined;
+  const { protectedSites, sleepAfterMs } = await chromeRun.loadRules();
+  return sleepAfterMs === undefined ? undefined : { protectedSites, sleepAfterMs };
 }

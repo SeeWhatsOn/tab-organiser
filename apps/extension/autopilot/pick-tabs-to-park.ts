@@ -9,6 +9,8 @@ export type AutopilotRules = {
   maxTabs: number;
   protectedSites: string[];
   staleAfterMs: number;
+  /** Left out unless the user chose to let Autopilot put idle tabs to sleep. */
+  sleepAfterMs?: number;
 };
 
 /** Picks the stale tabs, and enough of the longest unseen to get back within budget. */
