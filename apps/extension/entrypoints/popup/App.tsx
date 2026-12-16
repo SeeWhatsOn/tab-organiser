@@ -126,7 +126,7 @@ function App() {
         </p>
       </div>
 
-      <button onClick={openSettings}>AI settings</button>
+      <button onClick={openSettings}>Settings</button>
       <AiSetupMessage setup={modelSetup} />
 
       <TabGroupsPanel
