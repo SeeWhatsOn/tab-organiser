@@ -62,7 +62,7 @@ export function AutopilotPanel({
       </h2>
       {!state.isOn && (
         <>
-          <p>Off. It can park old tabs for you on a timer.</p>
+          <p>Off. It can park old tabs for you on a timer, and put idle ones to sleep.</p>
           <button onClick={onOpenSettings}>Set up Autopilot</button>
         </>
       )}

@@ -52,6 +52,17 @@ describe('createActivityLog', () => {
     expect(await log.list()).toEqual([{ at: NOW, pages: [page(1)] }]);
   });
 
+  it('keeps sleeping and parking apart when a run does both to tabs on one page', async () => {
+    const log = setUp();
+    const asleep: LoggedPage = { ...page(1), action: 'sleep' };
+    await log.plan(NOW, [page(1)]);
+    await log.settle(NOW, [page(1)]);
+    await log.plan(NOW, [asleep]);
+    expect(await log.unfinished()).toEqual([{ at: NOW, pages: [asleep] }]);
+    await log.settle(NOW, [asleep]);
+    expect(await log.list()).toEqual([{ at: NOW, pages: [page(1), asleep] }]);
+  });
+
   it('logs a page that was parked after its tab moved on from the planned one', async () => {
     const log = setUp();
     await log.plan(NOW, [page(1)]);
@@ -69,7 +80,7 @@ describe('createActivityLog', () => {
   it('finds runs that were cut off, and leaves their pages out until they are settled', async () => {
     const log = setUp();
     await log.plan(NOW, [page(1), page(2)]);
-    expect(await log.unfinished()).toEqual([NOW]);
+    expect(await log.unfinished()).toEqual([{ at: NOW, pages: [page(1), page(2)] }]);
     expect(await log.list()).toEqual([]);
     await log.settle(NOW, [page(2)]);
     expect(await log.unfinished()).toEqual([]);

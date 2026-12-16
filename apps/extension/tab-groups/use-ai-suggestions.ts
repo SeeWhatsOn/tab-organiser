@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createAi, type ModelSettings } from '@tab-organiser/ai';
 import {
+  replaceTabId,
   suggestTabs,
   type AiKind,
   type TabSnapshot,
   type TabSuggestions,
 } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
+import { useReplacedTabs } from '../tab-cleanup/use-replaced-tabs';
 
 /** What the AI suggested for one kind, and how far it has got. Close suggestions use rules only. */
 export type AiSuggestions =
@@ -35,9 +37,21 @@ export function useAiSuggestions(
     readLater: WAITING,
   });
   const hasAsked = useRef(false);
+  /** Tabs that got a new id, oldest first, for answers about the old ids that arrive later. */
+  const replacedIds = useRef<[oldId: number, newId: number][]>([]);
+
+  useReplacedTabs((oldId, newId) => {
+    replacedIds.current.push([oldId, newId]);
+    setAi(({ groups, merges, readLater }) => ({
+      groups: followTab(groups, oldId, newId),
+      merges: followTab(merges, oldId, newId),
+      readLater: followTab(readLater, oldId, newId),
+    }));
+  });
 
   function show(kind: AiKind, result: AiSuggestions) {
-    setAi((current) => ({ ...current, [kind]: result }));
+    const upToDate = replacedIds.current.reduce((shown, ids) => followTab(shown, ...ids), result);
+    setAi((current) => ({ ...current, [kind]: upToDate }));
   }
 
   async function ask({ settings, protectedSites }: AiRequest, kinds: AiKind[]) {
@@ -72,4 +86,9 @@ export function useAiSuggestions(
   }
 
   return { ai, retry };
+}
+
+function followTab(ai: AiSuggestions, oldId: number, newId: number): AiSuggestions {
+  if (ai.state !== 'done') return ai;
+  return { ...ai, suggestions: replaceTabId(ai.suggestions, oldId, newId) };
 }

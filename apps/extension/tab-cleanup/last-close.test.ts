@@ -230,3 +230,14 @@ describe('stored data', () => {
     expect(await createLastClose(fakeStore(stored)).list(noneOpen)).toEqual([tab(3)]);
   });
 });
+
+describe('a tab that gets a new id when it goes to sleep', () => {
+  it('is not offered for undo while it is still open', async () => {
+    const lastClose = createLastClose(fakeStore());
+    // Tab 1 asked "Leave site?" and the user stayed, so it is still open.
+    const asks = closer({ removeTab: async (id) => (id === 1 ? 'waiting' : 'closed') });
+    await lastClose.close([tab(1), tab(2)], asks);
+    await lastClose.replaceTabId(1, 100);
+    expect(await lastClose.list(new Set([100]))).toEqual([tab(2)]);
+  });
+});

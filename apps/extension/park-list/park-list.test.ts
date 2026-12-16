@@ -102,6 +102,15 @@ describe('createParkList', () => {
   });
 });
 
+describe('a tab that gets a new id when it goes to sleep', () => {
+  it('still keeps its entry off the list while it is open', async () => {
+    const list = createParkList(fakeStore([{ ...article, closingTabIds: [4, 5] }, video]));
+    await list.replaceTabId(5, 50);
+    expect(await list.list([{ id: 50, url: article.url }])).toEqual([video]);
+    expect(await list.list([{ id: 4, url: article.url }])).toEqual([video]);
+  });
+});
+
 describe('expiry', () => {
   it('deletes tabs once they have been parked for the chosen days, and says which', async () => {
     const justInTime = { ...video, parkedAt: NOW - 30 * DAY + 1 };

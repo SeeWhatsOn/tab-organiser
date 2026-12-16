@@ -154,6 +154,24 @@ describe('duplicate catch: not nagging', () => {
   });
 });
 
+describe('duplicate catch: a tab that gets a new id when it goes to sleep', () => {
+  it('still knows the new tab the offer was about', async () => {
+    const { duplicates } = setUp();
+    await open(duplicates);
+    await duplicates.replaced(9, 90);
+    const tabs = [EXISTING, { ...newTab(PAGE), id: 90 }];
+    expect((await duplicates.accept(tabs, SETTINGS, NOW))?.id).toBe(1);
+  });
+
+  it('still watches a new tab that has not settled on a page', async () => {
+    const { duplicates } = setUp();
+    await duplicates.opened(newTab(''));
+    await duplicates.replaced(9, 90);
+    const tabs = [EXISTING, { ...newTab(PAGE), id: 90 }];
+    expect(await duplicates.loaded(90, tabs, SETTINGS, NOW)).toBe(true);
+  });
+});
+
 describe('duplicate catch: changes before the user answers', () => {
   it('withdraws the offer when the new tab is closed', async () => {
     const { duplicates } = setUp();
