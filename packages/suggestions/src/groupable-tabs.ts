@@ -14,7 +14,7 @@ export function isGroupable(tab: TabSnapshot): boolean {
 export function keepGroupable(groups: GroupSuggestion[], tabs: TabSnapshot[]): GroupSuggestion[] {
   const available = new Map(tabs.filter(isGroupable).map((tab) => [tab.id, tab]));
   const kept: GroupSuggestion[] = [];
-  for (const { name, reason, tabIds } of groups) {
+  for (const { tabIds, ...group } of groups) {
     const byWindow = new Map<number | undefined, number[]>();
     for (const id of tabIds) {
       const tab = available.get(id);
@@ -22,7 +22,7 @@ export function keepGroupable(groups: GroupSuggestion[], tabs: TabSnapshot[]): G
     }
     for (const [windowId, ids] of byWindow) {
       if (ids.length < 2) continue;
-      kept.push({ name, reason, tabIds: ids, windowId });
+      kept.push({ ...group, tabIds: ids, windowId });
       for (const id of ids) available.delete(id);
     }
   }

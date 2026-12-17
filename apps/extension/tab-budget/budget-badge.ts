@@ -21,14 +21,23 @@ export type BudgetBadge = {
   title: string;
 };
 
-/** Works out the badge: green, amber from 80% of the budget, red when over it. */
-export function budgetBadge({ count, max, over }: BudgetUse): BudgetBadge {
-  const level = over > 0 ? 'red' : count >= max * NEARLY_FULL ? 'amber' : 'green';
-  const budget = over > 0 ? `${over} over your budget of ${max}` : `budget ${max}`;
+/**
+ * Works out the badge for the open tabs: green, amber from 80% of the budget, red when over it. Being
+ * over the topic budget makes it red too.
+ */
+export function budgetBadge(tabs: BudgetUse, topics?: BudgetUse): BudgetBadge {
+  const isOver = tabs.over > 0 || (topics !== undefined && topics.over > 0);
+  const level = isOver ? 'red' : tabs.count >= tabs.max * NEARLY_FULL ? 'amber' : 'green';
+  const topicPart = topics && topics.count > 0 ? `. ${describe('topic', '', topics)}` : '';
   return {
-    text: count > 999 ? '999+' : String(count),
+    text: tabs.count > 999 ? '999+' : String(tabs.count),
     level,
     ...COLOURS[level],
-    title: `Tab Overdrive: ${count} ${count === 1 ? 'tab' : 'tabs'} open, ${budget}`,
+    title: `Tab Overdrive: ${describe('tab', ' open', tabs)}${topicPart}`,
   };
+}
+
+function describe(noun: string, state: string, { count, max, over }: BudgetUse): string {
+  const budget = over > 0 ? `${over} over your budget of ${max}` : `budget ${max}`;
+  return `${count} ${noun}${count === 1 ? '' : 's'}${state}, ${budget}`;
 }

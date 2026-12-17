@@ -1,5 +1,7 @@
+import { pageKey } from '@tab-organiser/suggestions';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
+import { savedTopics } from '../tab-groups/chrome-saved-topics';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { parkList } from './chrome-park-list';
 import type { OpenPage, ParkedTab } from './park-list';
@@ -100,11 +102,14 @@ function idsOf(tabs: Browser.tabs.Tab[]): number[] {
 async function toOpenTab(tab: Browser.tabs.Tab): Promise<OpenTab> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
-  const topic = await groupName(tab.groupId);
+  const topic =
+    (await groupName(tab.groupId)) ??
+    (await savedTopics.load(Date.now())).get(pageKey(url) ?? '') ??
+    undefined;
   return { url, pendingUrl, title, pinned, audible, active, incognito, topic };
 }
 
-// Until tabs are sorted into topics (#30), the name of the tab group stands in for one.
+// The user's own name for the tab's group comes before a topic the AI found.
 async function groupName(groupId: number): Promise<string | undefined> {
   if (groupId === browser.tabGroups.TAB_GROUP_ID_NONE) return undefined;
   try {

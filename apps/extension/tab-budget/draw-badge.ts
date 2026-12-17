@@ -1,4 +1,4 @@
-import type { BudgetUse } from '@tab-organiser/suggestions';
+import type { TabCheck } from '@tab-organiser/suggestions';
 import { isPaused, type AutopilotState } from '../autopilot/autopilot-state';
 import { pausedBadge } from '../autopilot/paused-badge';
 import { budgetBadge } from './budget-badge';
@@ -8,11 +8,11 @@ import { budgetBadge } from './budget-badge';
  * paused, the badge shows that instead of the tab count.
  */
 export async function drawBadge(
-  use: BudgetUse,
+  { tabs, topics }: Pick<TabCheck, 'tabs' | 'topics'>,
   autopilot: AutopilotState,
   now: number,
 ): Promise<void> {
-  const budget = budgetBadge(use);
+  const budget = budgetBadge(tabs, topics);
   const { text, background, color, title } = isPaused(autopilot, now)
     ? pausedBadge(budget, autopilot, now)
     : budget;

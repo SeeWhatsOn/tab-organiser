@@ -4,6 +4,8 @@ import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-sto
 import { isFocusing } from '../focus-mode/focus-tabs';
 import { errorMessage } from '../read-later/error-message';
 import { countParkedTabs, parkOpenTabs } from '../park-list/park-open-tabs';
+import { TOPICS_KEY } from '../tab-groups/chrome-saved-topics';
+import { readTabsWithTopics } from '../tab-groups/sort-open-tabs';
 import { countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { createBrowserStart } from './browser-start';
 import { createBudgetSettings } from './budget-settings';
@@ -40,7 +42,9 @@ export function watchTabBudget(): void {
   refreshBadge();
 
   browser.storage.local.onChanged.addListener((changes) => {
-    if (BUDGET_SETTINGS_KEY in changes || AUTOPILOT_KEY in changes) refreshBadge();
+    if ([BUDGET_SETTINGS_KEY, AUTOPILOT_KEY, TOPICS_KEY].some((key) => key in changes)) {
+      refreshBadge();
+    }
   });
 
   browser.tabs.onCreated.addListener((tab) => {
@@ -61,7 +65,10 @@ export function watchTabBudget(): void {
     inTurn(() => duplicates.replaced(oldId, newId));
   });
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
-    if (status === 'complete') inTurn(() => offerOpenTab(tabId));
+    if (status !== 'complete') return;
+    // The new page can have another topic.
+    refreshBadge();
+    inTurn(() => offerOpenTab(tabId));
   });
 
   browser.notifications.onButtonClicked.addListener((id, buttonIndex) => {
@@ -89,15 +96,18 @@ async function updateBadge(): Promise<void> {
   await countParkedTabs();
   // The count needs no protected sites, so it still shows when those are damaged.
   const { settings } = await budgetSettings.loadForEditing();
-  const { tabs: use } = checkTabs({
-    tabs: openTabs,
+  const use = checkTabs({
+    tabs: await readTabsWithTopics(),
     now: Date.now(),
-    budget: { maxTabs: settings.maxTabs },
+    budget: settings,
   });
   const autopilot = await autopilotState.load();
   await drawBadge(use, autopilot, Date.now());
   const isOfferOver =
-    use.over === 0 || !settings.nudges || isActive(autopilot, Date.now()) || (await isFocusing());
+    use.tabs.over + use.topics.over === 0 ||
+    !settings.nudges ||
+    isActive(autopilot, Date.now()) ||
+    (await isFocusing());
   if (isOfferOver) await browser.notifications.clear(NUDGE.overBudget);
   if (!settings.nudges) await browser.notifications.clear(NUDGE.duplicate);
 }
@@ -108,7 +118,7 @@ async function offerToPark(): Promise<void> {
   // The oldest tabs may be the ones the user is focusing on.
   if (await isFocusing()) return;
   const offer = await overBudgetNudge.offer(
-    await readOpenTabs(),
+    await readTabsWithTopics(),
     await budgetSettings.load(),
     Date.now(),
   );
@@ -138,7 +148,7 @@ async function dismiss(id: string): Promise<void> {
 async function parkOffered(): Promise<void> {
   try {
     const settings = await budgetSettings.load();
-    const accepted = await overBudgetNudge.accept(await readOpenTabs(), settings, Date.now());
+    const accepted = await overBudgetNudge.accept(await readTabsWithTopics(), settings, Date.now());
     if (!accepted) return;
     const result = await parkOpenTabs(accepted.parkIds, { keepActive: true });
     const shortfall = describeShortfall(accepted.offered, result);

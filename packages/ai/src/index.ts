@@ -1,6 +1,8 @@
-export type { Ai } from './ai-function';
+export type { Ai, AiOptions, ReplySchema } from './ai-function';
 export { downloadModel, getModelStatus } from './check-model';
 export { cloudProviders } from './cloud-providers';
+export { compareTexts } from './compare-texts';
+export type { CompareTexts } from './compare-texts';
 export { createAi } from './create-ai';
 export { listLocalModels } from './local-server-status';
 export type {

@@ -6,7 +6,12 @@ import {
   type BudgetSettingsStore,
 } from './budget-settings';
 
-const DEFAULTS: BudgetSettings = { maxTabs: 30, protectedSites: [], nudges: true };
+const DEFAULTS: BudgetSettings = {
+  maxTabs: 30,
+  maxTopics: 8,
+  protectedSites: [],
+  nudges: true,
+};
 
 function fakeStore(initial?: unknown): BudgetSettingsStore {
   let value = initial;
@@ -25,7 +30,7 @@ describe('createBudgetSettings', () => {
 
   it('keeps changed settings after a restart', async () => {
     const store = fakeStore();
-    const changed = { maxTabs: 50, protectedSites: ['mail.test'], nudges: false };
+    const changed = { maxTabs: 50, maxTopics: 5, protectedSites: ['mail.test'], nudges: false };
     await createBudgetSettings(store).save(changed);
     expect(await createBudgetSettings(store).load()).toEqual(changed);
   });
@@ -40,11 +45,21 @@ describe('createBudgetSettings', () => {
     expect((await load()).nudges).toBe(true);
   });
 
+  it('allows 8 topics for settings saved before there was a topic budget', async () => {
+    const { load } = createBudgetSettings(fakeStore({ maxTabs: 50, protectedSites: [] }));
+    expect((await load()).maxTopics).toBe(8);
+  });
+
+  it.each([0, 1.5, 101, '5', null])('allows 8 topics when the saved maximum is %j', async (max) => {
+    const saved = { maxTabs: 50, maxTopics: max, protectedSites: [] };
+    expect((await createBudgetSettings(fakeStore(saved)).load()).maxTopics).toBe(8);
+  });
+
   it.each([0, -1, 1.5, 1001, '50', Number.NaN])(
     'keeps the protected sites when the saved maximum is %j',
     async (maxTabs) => {
       const { load } = createBudgetSettings(fakeStore({ maxTabs, protectedSites: ['mail.test'] }));
-      expect(await load()).toEqual({ maxTabs: 30, protectedSites: ['mail.test'], nudges: true });
+      expect(await load()).toEqual({ ...DEFAULTS, protectedSites: ['mail.test'] });
     },
   );
 
@@ -72,13 +87,13 @@ describe('createBudgetSettings: editing', () => {
   it('gives what can be read of a damaged list, and says there is a problem', async () => {
     const stored = { maxTabs: 50, protectedSites: ['mail.test', 7, null, 'two words'] };
     const { settings, problem } = await createBudgetSettings(fakeStore(stored)).loadForEditing();
-    expect(settings).toEqual({ maxTabs: 50, protectedSites: ['mail.test'], nudges: true });
+    expect(settings).toEqual({ ...DEFAULTS, maxTabs: 50, protectedSites: ['mail.test'] });
     expect(problem).toContain('list of protected sites is damaged');
   });
 
   it('loads again once a good list is saved', async () => {
     const budget = createBudgetSettings(fakeStore({ maxTabs: 50, protectedSites: 'mail.test' }));
-    const repaired = { maxTabs: 50, protectedSites: ['mail.test'], nudges: true };
+    const repaired = { maxTabs: 50, maxTopics: 8, protectedSites: ['mail.test'], nudges: true };
     await budget.save(repaired);
     expect(await budget.load()).toEqual(repaired);
   });

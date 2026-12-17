@@ -24,6 +24,29 @@ export interface PageIdentity {
  * pick the content.
  */
 export function identifyPage({ url, title }: TabSnapshot): PageIdentity | undefined {
+  const address = readAddress(url);
+  if (!address) return undefined;
+  // Sites add an unread count, such as "(3) Inbox".
+  const plainTitle = title.replace(/^\(\d+\+?\)\s*/, '').trim();
+  return {
+    key: JSON.stringify([...address.parts, plainTitle]),
+    unclearParams: address.unclearParams,
+  };
+}
+
+/**
+ * Names the page at an address, for saving its topic. Leaves out the title, tracking, places on the
+ * page and params that rarely change the content. Undefined if it isn't a web page.
+ */
+export function pageKey(url: string): string | undefined {
+  const address = readAddress(url);
+  return address && JSON.stringify(address.parts);
+}
+
+/** The parts of an address that pick the page, and the params that might. */
+function readAddress(
+  url: string,
+): { parts: unknown[]; unclearParams: Map<string, string> } | undefined {
   if (!URL.canParse(url)) return undefined;
   const { protocol, origin, pathname, searchParams, hash } = new URL(url);
   if (protocol !== 'https:' && protocol !== 'http:') return undefined;
@@ -40,16 +63,7 @@ export function identifyPage({ url, title }: TabSnapshot): PageIdentity | undefi
       unclearParams.set(name, earlier === undefined ? value : `${earlier}, ${value}`);
     }
   });
-  // Sites add an unread count, such as "(3) Inbox".
-  const plainTitle = title.replace(/^\(\d+\+?\)\s*/, '').trim();
-  const key = JSON.stringify([
-    origin,
-    pathname,
-    pageParams.toSorted(),
-    pageFragment(hash),
-    plainTitle,
-  ]);
-  return { key, unclearParams };
+  return { parts: [origin, pathname, pageParams.toSorted(), pageFragment(hash)], unclearParams };
 }
 
 /** Web apps put routes and settings in the fragment. A plain `#section` is a place on the page. */

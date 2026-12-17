@@ -2,11 +2,18 @@
 // an embedding feature that downloads a script at runtime, which Chrome extensions must not do.
 // `patches/` removes that feature from the build. Recheck the build if you upgrade the package.
 import { BrowserAIChatLanguageModel } from '@browser-ai/core';
-import { generateText } from 'ai';
+import { generateText, jsonSchema, NoObjectGeneratedError, Output } from 'ai';
+import type { AiOptions } from './ai-function';
 import { chromeLanguageModel, monitorDownload, textOptions } from './chrome-language-model';
 
-/** Sends one prompt to Chrome's built-in Gemini Nano, through the AI SDK, and returns its reply. */
-export async function promptChromeNano(prompt: string): Promise<string> {
+/**
+ * Sends one prompt to Chrome's built-in Gemini Nano, through the AI SDK, and returns its reply. Chrome
+ * makes the reply fit `replySchema`, if there is one.
+ */
+export async function promptChromeNano(
+  prompt: string,
+  { replySchema }: AiOptions = {},
+): Promise<string> {
   const chromeModel = chromeLanguageModel();
   if (!chromeModel) {
     // The eval runner looks for this wording to decide whether to open a Chrome window.
@@ -37,8 +44,13 @@ export async function promptChromeNano(prompt: string): Promise<string> {
       prompt,
       maxRetries: 0,
       abortSignal: session.signal,
+      ...(replySchema && { output: Output.object({ schema: jsonSchema(replySchema) }) }),
     });
     return text;
+  } catch (e: unknown) {
+    // Such as a reply that was cut off. The caller reads replies itself, and can ask again.
+    if (NoObjectGeneratedError.isInstance(e) && e.text) return e.text;
+    throw e;
   } finally {
     session.abort();
   }

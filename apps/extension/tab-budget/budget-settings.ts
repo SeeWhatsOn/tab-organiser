@@ -2,10 +2,14 @@ import { DEFAULT_BUDGET, parseSite } from '@tab-organiser/suggestions';
 
 export const MIN_TABS = 1;
 export const MAX_TABS = 1000;
+export const MIN_TOPICS = 1;
+export const MAX_TOPICS = 100;
 
 /** The user's tab budget, and the sites whose tabs must be left alone. */
 export type BudgetSettings = {
   maxTabs: number;
+  /** The most topics to have open at once. */
+  maxTopics: number;
   protectedSites: string[];
   /** Whether to mention being over budget and pages that are already open. */
   nudges: boolean;
@@ -67,16 +71,19 @@ export function parseSiteLines(text: string): { sites: string[]; unreadable: str
 // reading them as "none" would leave those tabs unprotected.
 function parseSettings(stored: unknown): EditableBudgetSettings {
   if (stored === undefined) {
-    return { settings: { maxTabs: DEFAULT_BUDGET.maxTabs, protectedSites: [], nudges: true } };
+    return { settings: { ...DEFAULT_BUDGET, protectedSites: [], nudges: true } };
   }
-  const { maxTabs, protectedSites, nudges }: Record<string, unknown> =
+  const { maxTabs, maxTopics, protectedSites, nudges }: Record<string, unknown> =
     typeof stored === 'object' && stored !== null ? { ...stored } : {};
   const entries: unknown[] = Array.isArray(protectedSites) ? protectedSites : [];
   const sites = entries.filter(isSite);
   const isDamaged = !Array.isArray(protectedSites) || sites.length < entries.length;
   return {
     settings: {
-      maxTabs: isTabMaximum(maxTabs) ? maxTabs : DEFAULT_BUDGET.maxTabs,
+      maxTabs: isWholeNumber(maxTabs, MIN_TABS, MAX_TABS) ? maxTabs : DEFAULT_BUDGET.maxTabs,
+      maxTopics: isWholeNumber(maxTopics, MIN_TOPICS, MAX_TOPICS)
+        ? maxTopics
+        : DEFAULT_BUDGET.maxTopics,
       protectedSites: sites,
       nudges: nudges !== false,
     },
@@ -84,10 +91,8 @@ function parseSettings(stored: unknown): EditableBudgetSettings {
   };
 }
 
-function isTabMaximum(value: unknown): value is number {
-  return (
-    typeof value === 'number' && Number.isInteger(value) && value >= MIN_TABS && value <= MAX_TABS
-  );
+function isWholeNumber(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }
 
 function isSite(value: unknown): value is string {
