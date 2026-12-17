@@ -1,8 +1,12 @@
 import { DEFAULT_BUDGET, parseSite } from '@tab-organiser/suggestions';
 
+/** The smallest tab budget the user can set. */
 export const MIN_TABS = 1;
+/** The largest tab budget the user can set. */
 export const MAX_TABS = 1000;
+/** The smallest topic budget the user can set. */
 export const MIN_TOPICS = 1;
+/** The largest topic budget the user can set. */
 export const MAX_TOPICS = 100;
 
 /** The user's tab budget, and the sites whose tabs must be left alone. */

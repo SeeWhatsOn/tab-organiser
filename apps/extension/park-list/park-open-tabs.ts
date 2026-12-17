@@ -10,7 +10,7 @@ import { openInNormalWindow } from './normal-window';
 import type { OpenPage, ParkedTab } from './park-list';
 import {
   parkTabs,
-  type OpenTab,
+  type LiveTabDetails,
   type ParkingApi,
   type ParkOptions,
   type ParkResult,
@@ -19,7 +19,7 @@ import { restoreTabs, type RestoreCounts } from './restore-tabs';
 
 const chromeParkingApi: ParkingApi = {
   ...chromeTabCloser,
-  readTab: async (id) => toOpenTab(await browser.tabs.get(id)),
+  readTab: async (id) => readLiveTab(await browser.tabs.get(id)),
   async backUp(pages) {
     await bookmarkCopy.copyIfOn(pages);
   },
@@ -102,7 +102,7 @@ function idsOf(tabs: Browser.tabs.Tab[]): number[] {
   return tabs.flatMap(({ id }) => id ?? []);
 }
 
-async function toOpenTab(tab: Browser.tabs.Tab): Promise<OpenTab> {
+async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
   const savedTopic = (await savedTopics.load(Date.now())).get(pageKey(url) ?? '');

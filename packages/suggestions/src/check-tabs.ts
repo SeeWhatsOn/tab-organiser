@@ -4,7 +4,7 @@ import {
   DEFAULT_BUDGET,
   groupByTopic,
   measureBudget,
-  pickTabsToPark,
+  pickTabsOverBudget,
   type BudgetUse,
   type TabBudget,
 } from './tab-budget';
@@ -74,6 +74,6 @@ export function checkTabs({
     protectedIds: [...protectedIds],
     staleIds: tabs.filter((tab) => canPick(tab) && isStale(tab)).map((tab) => tab.id),
     duplicates: findDuplicates(tabs, protectedIds, canPick),
-    parkFirstIds: pickTabsToPark(tabs, tabUse.over, topicUse.over, canPick),
+    parkFirstIds: pickTabsOverBudget(tabs, tabUse.over, topicUse.over, canPick),
   };
 }

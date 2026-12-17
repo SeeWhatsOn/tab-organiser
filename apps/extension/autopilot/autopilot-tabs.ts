@@ -18,7 +18,7 @@ import {
   type AutopilotRun,
 } from './run-autopilot';
 import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
-import { undoRun, type UndoCounts } from './undo-run';
+import { undoRun, type RunUndoCounts } from './undo-run';
 
 const chromeRun: AutopilotRun = {
   log: activityLog,
@@ -61,7 +61,7 @@ export async function previewRun(at: number): Promise<RunPreview> {
 }
 
 /** Restores the tabs of one run that are still parked, and puts the next run off. */
-export async function undoLoggedRun(run: LoggedRun): Promise<UndoCounts> {
+export async function undoLoggedRun(run: LoggedRun): Promise<RunUndoCounts> {
   // First, so a run can't park the tabs again right after they open.
   await autopilotState.postpone(Date.now());
   return undoRun(run, readParkedTabs, restoreParkedTabs);

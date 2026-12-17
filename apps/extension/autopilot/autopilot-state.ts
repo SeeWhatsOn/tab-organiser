@@ -1,7 +1,7 @@
 import { pauseEnd, type PauseChoice, type PauseEnd } from './pause-end';
 
-export const MIN_MINUTES = 5;
-export const MAX_MINUTES = 24 * 60;
+const MIN_MINUTES = 5;
+const MAX_MINUTES = 24 * 60;
 
 const DEFAULT_MINUTES = 60;
 const MINUTE_MS = 60_000;

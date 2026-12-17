@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createParkList, type ParkListStore } from './park-list';
-import { parkTabs, type OpenTab, type ParkingApi } from './park-tabs';
+import { parkTabs, type LiveTabDetails, type ParkingApi } from './park-tabs';
 import { restoreTabs } from './restore-tabs';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const LATER = NOW + 60_000;
 
-function tab(id: number, change: Partial<OpenTab> = {}): OpenTab {
+function tab(id: number, change: Partial<LiveTabDetails> = {}): LiveTabDetails {
   return {
     url: `https://example.com/${id}`,
     title: `Page ${id}`,
@@ -23,7 +23,7 @@ function parked(id: number, parkedAt = NOW) {
   return { url: `https://example.com/${id}`, title: `Page ${id}`, parkedAt };
 }
 
-function setUp(tabs: Record<number, OpenTab>, stored?: unknown) {
+function setUp(tabs: Record<number, LiveTabDetails>, stored?: unknown) {
   const open = new Map(Object.entries(tabs).map(([id, each]) => [Number(id), each]));
   const backedUp: string[] = [];
   let value = stored;

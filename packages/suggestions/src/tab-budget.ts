@@ -34,7 +34,7 @@ export function groupByTopic(tabs: TabSnapshot[]): Map<string, TabSnapshot[]> {
  * Picks the tabs to park to get back within budget, the longest unseen first. Picks fewer if
  * there aren't enough tabs that `canPick` allows.
  */
-export function pickTabsToPark(
+export function pickTabsOverBudget(
   tabs: TabSnapshot[],
   tabsOver: number,
   topicsOver: number,
