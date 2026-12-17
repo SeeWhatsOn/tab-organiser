@@ -16,8 +16,8 @@ function tab(
   return { id, title, url, pinned: false, audible: false, windowId: 1, isGrouped: false, ...state };
 }
 
-function reply(...topics: { name: string; tabs: unknown[] }[]): string {
-  return JSON.stringify({ topics });
+function reply(...groups: { name: string; tabs: unknown[] }[]): string {
+  return JSON.stringify({ groups });
 }
 
 /** Sorts with a fake model that gives these replies in order, then an empty one. */
@@ -55,7 +55,7 @@ describe('sortTopics: asking the model', () => {
   it('sends short numbers and addresses, without tab ids, params or browser pages', async () => {
     const { prompts } = await sortWith([RAMEN, UDON, BLANK], new Map(), reply());
     expect(prompts[0]).toContain(
-      '1\tRamen recipe\tfood.test/ramen\n2\tUdon broth\tnoodles.test/udon',
+      '1: Ramen recipe (food.test/ramen)\n2: Udon broth (noodles.test/udon)',
     );
     expect(prompts[0]).not.toMatch(/90\d|utm_source|New Tab/);
   });

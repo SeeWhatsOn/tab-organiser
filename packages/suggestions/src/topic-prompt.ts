@@ -15,33 +15,33 @@ export type TopicQuestion = {
   read(reply: string): Map<TabSnapshot, string>;
 };
 
-/** Builds the request. `openTopics` are the topics other open tabs already have. */
+/**
+ * Builds the request. `openTopics` are the topics other open tabs already have. Tested on Gemini
+ * Nano: one line per tab worked better than a table, above all for pages that share a site.
+ */
 export function askForTopics(tabs: TabSnapshot[], openTopics: string[]): TopicQuestion {
-  const numbered = numberTabs(tabs.map((tab) => ({ ...tab, url: shortAddress(tab.url) })));
-  const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+  const numbered = numberTabs(tabs);
+  const names = openTopics.map((name) => JSON.stringify(name)).join(', ');
   return {
     prompt: [
-      'Group related browser tabs by topic. Reply with JSON only.',
-      'Shape: {"topics":[{"name":"string","tabs":[1,2]}]}',
-      'Judge by the subject of the page, not the site it is on.',
-      'Give each topic a short name and the ids of its tabs.',
-      ...(openTopics.length > 0
+      'Group related browser tabs. Judge by the subject of the page, not the site it is on. Give each group a short name and the numbers of its tabs. Leave out tabs that do not belong with another tab.',
+      ...(names
         ? [
-            `If a tab fits one of these topics, use that name: ${openTopics.map((name) => JSON.stringify(name)).join(', ')}`,
-            'Leave out tabs that fit none of them and do not belong with another tab.',
+            `These groups already exist: ${names}. If a tab belongs in one, use exactly that name, even for a single tab.`,
           ]
-        : ['Leave out tabs that do not belong with another tab.']),
+        : []),
+      'Reply with JSON only, in this shape: {"groups":[{"name":"string","tabs":[1,2]}]}',
       '',
-      numbered.table,
+      ...tabs.map(({ title, url }, index) => `${index + 1}: ${title} (${shortAddress(url)})`),
     ].join('\n'),
     replySchema: topicSchema(tabs.length),
     read(reply) {
       const topics = new Map<TabSnapshot, string>();
-      for (const topic of readReplyList(reply, 'topics')) {
-        if (!isRecord(topic) || !isFilledText(topic.name) || !Array.isArray(topic.tabs)) continue;
-        const name = numbered.withoutNumbers(topic.name).trim().slice(0, MAX_NAME_LENGTH);
-        for (const value of topic.tabs) {
-          const tab = byId.get(numbered.find(value)?.id ?? -1);
+      for (const group of readReplyList(reply, 'groups')) {
+        if (!isRecord(group) || !isFilledText(group.name) || !Array.isArray(group.tabs)) continue;
+        const name = numbered.withoutNumbers(group.name).trim().slice(0, MAX_NAME_LENGTH);
+        for (const value of group.tabs) {
+          const tab = numbered.find(value);
           if (tab && !topics.has(tab)) topics.set(tab, name);
         }
       }
@@ -61,7 +61,7 @@ function topicSchema(tabCount: number): ReplySchema {
   return {
     type: 'object',
     properties: {
-      topics: {
+      groups: {
         type: 'array',
         maxItems: MAX_TOPICS,
         items: {
@@ -79,7 +79,7 @@ function topicSchema(tabCount: number): ReplySchema {
         },
       },
     },
-    required: ['topics'],
+    required: ['groups'],
     additionalProperties: false,
   };
 }
