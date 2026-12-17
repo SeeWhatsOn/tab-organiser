@@ -241,3 +241,25 @@ describe('checkTabs: topic budget', () => {
     expect(result.parkFirstIds).toEqual([]);
   });
 });
+
+describe('checkTabs: incognito duplicates', () => {
+  const url = 'https://example.com/same';
+
+  it('never pairs an incognito tab with a normal copy', () => {
+    const { duplicates } = check([tab({ id: 1, url }), tab({ id: 2, url, incognito: true })]);
+    expect(duplicates).toEqual([]);
+  });
+
+  it('still pairs two incognito copies, apart from the normal ones', () => {
+    const { duplicates } = check([
+      tab({ id: 1, url }),
+      tab({ id: 2, url, incognito: true }),
+      tab({ id: 3, url, incognito: false }),
+      tab({ id: 4, url, incognito: true }),
+    ]);
+    expect(duplicates.map(({ tabIds }) => tabIds)).toEqual([
+      [1, 3],
+      [2, 4],
+    ]);
+  });
+});

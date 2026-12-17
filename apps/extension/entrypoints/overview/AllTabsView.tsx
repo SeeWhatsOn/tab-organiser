@@ -78,7 +78,10 @@ export function AllTabsView({
                 <div className="tab-url">{url || '(no URL)'}</div>
                 <div className="tab-age">{formatTabAge(tab.lastAccessed, now)}</div>
               </div>
-              {url && <SaveForLaterButton url={url} title={title} readLater={readLater} />}
+              {/* The list is kept after the window closes, so private pages must not go on it. */}
+              {url && !tab.incognito && (
+                <SaveForLaterButton url={url} title={title} readLater={readLater} />
+              )}
               {isParkable && (
                 <>
                   <ParkButton title={title} isBusy={parking.isBusy} onPark={() => onPark([id])} />
