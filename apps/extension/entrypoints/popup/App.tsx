@@ -92,6 +92,9 @@ function App() {
   });
   const tabCleanup = useTabCleanup(loadTabs, setError);
   const parking = useParkList(loadTabs, setError, setNotice);
+  const tabsByTitle = tabs.toSorted((a, b) =>
+    tabTitle(a).localeCompare(tabTitle(b), undefined, { numeric: true }),
+  );
   const parkableTabs = tabs.filter((tab) => canPark(tab, budgetSettings?.protectedSites));
   const suggestedIds = suggestions.map(({ tabId }) => tabId);
   const selectedToPark = parkableTabs
@@ -245,7 +248,7 @@ function App() {
         showError={setError}
       />
       <ul className="tab-list">
-        {tabs.map((tab, index) => (
+        {tabsByTitle.map((tab, index) => (
           <li key={tab.id ?? `no-id-${index}`} className="tab-row suggestion-row park-row">
             {tab.id !== undefined && parkableTabs.includes(tab) && (
               <input
