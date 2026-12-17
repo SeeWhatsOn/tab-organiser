@@ -97,7 +97,7 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
         <div role="alert">
           <p>
             Not saved yet. You have {tabCount(toConfirm.count)} parked {dayCount(toConfirm.days)}{' '}
-            ago or more. With this setting, they are deleted the next time you open the popup.
+            ago or more. With this setting, they are deleted the next time you open Tab Overdrive.
           </p>
           <button onClick={() => run(() => saveDays(toConfirm.days))}>
             Save, and delete {tabCount(toConfirm.count)}

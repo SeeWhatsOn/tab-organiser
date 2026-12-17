@@ -10,6 +10,7 @@ export function CloseAllPanel({
   tabIds,
   parkableIds,
   isParking,
+  canCloseAll = true,
   onPark,
   cleanup,
 }: {
@@ -17,6 +18,8 @@ export function CloseAllPanel({
   /** Those of the suggested tabs that can be parked. */
   parkableIds: number[];
   isParking: boolean;
+  /** Whether to offer closing too, not only parking. */
+  canCloseAll?: boolean;
   onPark(tabIds: number[]): void;
   cleanup: TabCleanup;
 }) {
@@ -73,7 +76,7 @@ export function CloseAllPanel({
               Park all suggested
             </button>
           )}
-          {tabIds.length > 0 && (
+          {canCloseAll && tabIds.length > 0 && (
             <button aria-disabled={isBusy} onClick={() => ask('close', tabIds)}>
               Close all suggested
             </button>

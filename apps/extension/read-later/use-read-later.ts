@@ -40,7 +40,7 @@ export function useReadLater(
       .add(page, Date.now())
       .then((updated) => {
         setItems(updated);
-        showNotice(`Saved "${page.title}" to the Read later list in this popup.`);
+        showNotice(`Saved "${page.title}" to your Read later list.`);
         return copyToBookmarks(page);
       })
       .catch((e: unknown) => showError(`Could not save for later: ${errorMessage(e)}`));
@@ -50,7 +50,7 @@ export function useReadLater(
     try {
       if (!(await bookmarkCopy.copyIfOn([page]))) return;
       showNotice(
-        `Saved "${page.title}" to the Read later list in this popup, and to your "Read later" bookmark folder.`,
+        `Saved "${page.title}" to your Read later list, and to your "Read later" bookmark folder.`,
       );
     } catch (e: unknown) {
       showError(`Saved to the list, but not copied to bookmarks: ${errorMessage(e)}`);

@@ -28,3 +28,21 @@ export function tabsInView(tabs: readonly OpenTab[]): Set<number> {
 export function isWebPage(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }
+
+/**
+ * Leaves out this extension's own pages, so they are never counted, sorted or put away. `ownAddress`
+ * is how their addresses start. A tab beside one in a split view still counts as in view.
+ */
+export function leaveOutOwnPages(tabs: readonly OpenTab[], ownAddress: string): OpenTab[] {
+  const isOwn = ({ url }: OpenTab) => url.startsWith(ownAddress);
+  const ownViews = new Set(
+    tabs.flatMap((tab) => (isOwn(tab) && tab.active ? (tab.splitViewId ?? []) : [])),
+  );
+  return tabs
+    .filter((tab) => !isOwn(tab))
+    .map((tab) =>
+      tab.splitViewId !== undefined && ownViews.has(tab.splitViewId)
+        ? { ...tab, active: true }
+        : tab,
+    );
+}

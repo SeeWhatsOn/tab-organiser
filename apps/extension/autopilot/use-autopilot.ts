@@ -45,7 +45,12 @@ export function useAutopilot(showError: ShowError): {
   useEffect(() => {
     reload();
     const stops = [onAutopilotChange(reload), onParkListChange(reload)];
-    return () => stops.forEach((stop) => stop());
+    // A page can stay open for days, so its times and preview would go out of date.
+    document.addEventListener('visibilitychange', reload);
+    return () => {
+      stops.forEach((stop) => stop());
+      document.removeEventListener('visibilitychange', reload);
+    };
   }, [reload]);
 
   function run(action: () => Promise<void>, failure: string) {

@@ -65,8 +65,8 @@ export function SleepSettingsFields({
       </label>
       <p id="sleep-settings-help" className="autopilot-note">
         Sleeping frees memory. The tab stays in the tab bar and loads again when you click it, so
-        text you typed but didn’t send can be lost. Protect sites where you write. The popup has a
-        button that does this once, with Autopilot on or off.
+        text you typed but didn’t send can be lost. Protect sites where you write. The Tab Overdrive
+        page has a button that does this once, with Autopilot on or off.
       </p>
     </>
   );

@@ -13,7 +13,9 @@ export function TopicSettings({ showError }: { showError: ShowError }) {
     savedTopics
       .clear()
       .then(() =>
-        setStatus('Deleted. Your open tabs are sorted again when you next open the popup.'),
+        setStatus(
+          'Deleted. Your open tabs are sorted again when you next open the Tab Overdrive page.',
+        ),
       )
       .catch((e: unknown) => showError(`Could not delete your saved topics: ${errorMessage(e)}`));
   }

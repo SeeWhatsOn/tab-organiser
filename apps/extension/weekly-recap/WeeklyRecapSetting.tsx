@@ -43,7 +43,7 @@ export function WeeklyRecapSetting({ showError }: { showError: ShowError }) {
           aria-describedby="weekly-recap-help"
           onChange={(event) => turn(event.target.checked)}
         />{' '}
-        Show a recap of last week in the popup
+        Show a recap of last week on the Tab Overdrive page
       </label>
       <small id="weekly-recap-help">
         Counts the tabs you parked, restored and put to sleep, and the most you had open. Only the

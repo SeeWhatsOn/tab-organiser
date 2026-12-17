@@ -47,7 +47,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
       </h2>
       <p>
         {!state.isOn && 'Off. Nothing happens to your tabs unless you click.'}
-        {state.isOn && isPaused(state, now) && 'On, but paused. Use the popup to turn it back on.'}
+        {state.isOn && isPaused(state, now) && 'On, but paused. Turn it back on in the popup.'}
         {state.isOn && !isPaused(state, now) && 'On.'}
         {state.isOn && focus && ` Waiting until you end your focus on ${focus.name}.`}
         {state.isOn &&
@@ -122,7 +122,10 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
               Text typed into a page but not sent can be lost when its tab closes
               {toConfirm.toSleep && ' or goes to sleep'}, so protect sites where you write.
             </li>
-            <li>You can pause it, and undo the parking of each run, in the popup.</li>
+            <li>
+              You can pause it in the popup, and undo the parking of each run on the Tab Overdrive
+              page.
+            </li>
           </ul>
           <button aria-disabled={isBusy} onClick={() => turn(true)}>
             Turn on

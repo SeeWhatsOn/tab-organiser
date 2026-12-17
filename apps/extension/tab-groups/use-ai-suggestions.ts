@@ -32,7 +32,7 @@ const WAITING: AiSuggestions = { state: 'waiting' };
 const HEAD_START_MS = 10_000;
 
 /**
- * Asks the chosen model about the open tabs, once per popup opening. Each kind is its own request,
+ * Asks the chosen model about the open tabs, once per page load. Each kind is its own request,
  * so one can show while another is worked on, and one that fails or stalls doesn't stop the rest. Later changes to the tabs don't start a new request.
  */
 export function useAiSuggestions(

@@ -18,13 +18,15 @@ const PAUSE_CHOICES: { choice: PauseChoice; label: string }[] = [
   { choice: 'until-resumed', label: 'Until I turn it back on' },
 ];
 
-/** Autopilot in the popup: what it does next, pausing it, and what it did with undo. */
+/** Autopilot: what it does next, pausing it and, if `showLog`, what it did with undo. */
 export function AutopilotPanel({
+  showLog,
   onTabsChanged,
   onOpenSettings,
   showError,
   showNotice,
 }: {
+  showLog: boolean;
   onTabsChanged(): void;
   onOpenSettings(): void;
   showError: ShowError;
@@ -109,25 +111,27 @@ export function AutopilotPanel({
           Change shortcuts at chrome://extensions/shortcuts.
         </p>
       )}
-      <ActivityLogList
-        runs={runs}
-        parkedTabs={parkedTabs}
-        now={now}
-        isBusy={isBusy}
-        onUndo={(logged) =>
-          act(async () => {
-            const counts = await undoLoggedRun(logged);
-            onTabsChanged();
-            return describeUndo(counts);
-          }, 'Could not undo the run')
-        }
-        onClear={(clear) =>
-          act(async () => {
-            await clear();
-            return 'Cleared the log. Parked tabs are still under Parked tabs.';
-          }, 'Could not clear the log')
-        }
-      />
+      {showLog && (
+        <ActivityLogList
+          runs={runs}
+          parkedTabs={parkedTabs}
+          now={now}
+          isBusy={isBusy}
+          onUndo={(logged) =>
+            act(async () => {
+              const counts = await undoLoggedRun(logged);
+              onTabsChanged();
+              return describeUndo(counts);
+            }, 'Could not undo the run')
+          }
+          onClear={(clear) =>
+            act(async () => {
+              await clear();
+              return 'Cleared the log. Parked tabs are still under Parked tabs.';
+            }, 'Could not clear the log')
+          }
+        />
+      )}
     </section>
   );
 }

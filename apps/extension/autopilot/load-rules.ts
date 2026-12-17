@@ -24,7 +24,7 @@ export async function loadRules(
   const staleAfterHours = await createAgeThreshold(ageStore).load();
   const savedHours = await ageStore.get();
   if (savedHours !== undefined && savedHours !== staleAfterHours) {
-    throw new Error('Your saved tab age is damaged. Choose it again in the popup.');
+    throw new Error('Your saved tab age is damaged. Choose it again on the Tab Overdrive page.');
   }
   const { idleMinutes, inAutopilot } = await loadSleepSettings();
   return {

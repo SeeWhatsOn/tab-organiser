@@ -31,7 +31,7 @@ export function TabGroupsPanel({
   const titles = new Map(tabs.map((tab) => [tab.id, tab.title]));
   const groups = (ai.state === 'done' ? ai.suggestions.groups : [])
     .filter((group) => !answered.includes(group))
-    // A tab closed in this popup leaves its group, and a group needs two tabs.
+    // A tab closed on this page leaves its group, and a group needs two tabs.
     .map((group) => ({ group, tabIds: group.tabIds.filter((id) => titles.has(id)) }))
     .filter(({ tabIds }) => tabIds.length >= 2);
 

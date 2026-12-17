@@ -67,3 +67,20 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+/* Stays in view, because the failed button can be far down the list. */
+.app-messages {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.app-messages p {
+  margin: 0;
+}
+
+.app-messages p:not(:empty) {
+  padding: 0.5rem 0;
+}

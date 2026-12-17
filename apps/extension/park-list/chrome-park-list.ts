@@ -3,7 +3,8 @@ import { createExpireAfterDays } from './expire-after-days';
 import { createParkList } from './park-list';
 
 const LIST_KEY = 'parkedTabs';
-const EXPIRY_KEY = 'parkExpireAfterDays';
+/** Where the number of days is kept in `chrome.storage.local`, for noticing changes. */
+export const EXPIRY_KEY = 'parkExpireAfterDays';
 
 /** The park list, kept in `chrome.storage.local`. Works in the popup and the service worker. */
 export const parkList = createParkList(chromeSharedValue('local', LIST_KEY));

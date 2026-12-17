@@ -1,16 +1,19 @@
 import { chromeSharedValue } from './chrome-saved-value';
 import { createLastInView } from './last-in-view';
-import type { OpenTab } from './open-tab';
+import { leaveOutOwnPages, type OpenTab } from './open-tab';
 
 /** `tabs.SPLIT_VIEW_ID_NONE`, which is missing before Chrome 140. */
 const NO_SPLIT_VIEW = -1;
 
 const lastInView = createLastInView(chromeSharedValue('session', 'lastInView'));
 
-/** Reads the open tabs in every window. `lastAccessed` is when the user was last on the tab. */
+/**
+ * Reads the open tabs in every window, without this extension's own pages. `lastAccessed` is when the
+ * user was last on the tab.
+ */
 export async function readOpenTabs(): Promise<OpenTab[]> {
   const tabs = (await browser.tabs.query({})).flatMap(toOpenTab);
-  return lastInView.apply(tabs, Date.now());
+  return leaveOutOwnPages(await lastInView.apply(tabs, Date.now()), browser.runtime.getURL('/'));
 }
 
 /** Saves which tabs are in view, so `readOpenTabs` knows when the user leaves them. */

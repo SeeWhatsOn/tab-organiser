@@ -26,7 +26,7 @@ export function MergePanel({
 
   const merges = (ai.state === 'done' ? ai.suggestions.merges : [])
     .filter((merge) => !rejected.includes(merge))
-    // Tabs closed in this popup leave their merge. Once accepted, the whole merge goes.
+    // Tabs closed on this page leave their merge. Once accepted, the whole merge goes.
     .flatMap((merge) => {
       const current = recheckMerge(merge, tabs);
       return current ? { merge, current } : [];

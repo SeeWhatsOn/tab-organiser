@@ -5,7 +5,7 @@ import { weeklyRecap } from './chrome-weekly-recap';
 import { describeRecap } from './describe-recap';
 import type { Recap } from './weekly-recap';
 
-/** Last week's recap in the popup. Shows nothing once dismissed, or if there is nothing to tell. */
+/** Last week's recap. Shows nothing once dismissed, or if there is nothing to tell. */
 export function WeeklyRecapPanel({
   now,
   showError,

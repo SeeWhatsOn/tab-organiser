@@ -61,15 +61,30 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 
 | Goal | How |
 |---|---|
-| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick in the popup (uses Chrome's `lastAccessed` time) |
+| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (uses Chrome's `lastAccessed` time) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
 | **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
-| **Park tabs** | Saves tabs, then closes them. Search, restore or star them in the popup |
+| **Park tabs** | Saves tabs, then closes them. Search, restore or star them on the full page |
 | **Focus** | Parks everything except one tab group, and brings it all back when you end the focus |
 | **Snooze a tab** | Closes a tab and opens it again later, at a time you pick |
 | **Sleep idle tabs** | Unloads tabs you haven't used for a while, to free memory. They stay in the tab bar and load again when you click them |
 | **Save tabs for later** | Adds tabs to a "Read later" list without closing them. The list survives restarts |
 | **Send them elsewhere** | Exports the list as Markdown or JSON, copies it, or saves it to a "Read later" bookmark folder |
+
+### The popup and the full page
+
+The popup is for quick actions. Click **Open Tab Overdrive** in it for everything else.
+
+| Popup | Full page |
+|---|---|
+| Your tab count and budget | **Tidy up:** tabs to close, groups, merges and read-later hints |
+| **Park all suggested** | **All tabs:** every open tab from A to Z, to save, park or snooze |
+| Start or end a focus | **Saved:** parked tabs and the Read later list |
+| Pause Autopilot | **Autopilot:** what each run did, undo, and putting idle tabs to sleep |
+
+The page opens once: the button goes back to it if it's already open. Its tab list stays up to date while you look at it. The AI looks at your tabs once each time the page loads, so click **Check again** to ask again.
+
+Tab Overdrive's own pages, including Settings, don't count towards your budget. They are never suggested for closing or sent to an AI.
 
 ### Privacy: on-device AI by default
 
@@ -83,7 +98,7 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 | **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 | **OpenAI** or **Anthropic** with your own key | Sent to that provider, after you accept a warning |
 
-Whichever you pick, tabs are sent each time you open the popup. You aren't asked again.
+Whichever you pick, tabs are sent each time the full page loads: when you open it, click **Check again**, or go back to it after changing your AI, budget or parked-tab settings. You aren't asked again. Opening the popup sends nothing.
 
 **Incognito tabs** are never sent to any of these, not even the one on this computer. **Tabs on your protected sites** are sent only to an AI on this computer. If your list of protected sites can't be read, nothing is sent at all.
 
@@ -95,14 +110,14 @@ Your API key:
 
 OpenAI is asked not to store your requests. Both providers may still keep data for a time under their own policies.
 
-If the chosen AI isn't ready, the popup says what to fix. It never switches to another provider by itself. Age and exact-duplicate checks work without it.
+If the chosen AI isn't ready, the full page says what to fix. It never switches to another provider by itself. Age and exact-duplicate checks work without it.
 
 ### Safety rules
 
 - Nothing is closed, grouped or merged until you click, unless you turn on Autopilot. Autopilot only parks tabs and, if you choose, puts them to sleep. Closing a tab without parking it always needs a click.
 - Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing, and never put to sleep.
 - Parking saves a tab first, and closes it only once it is saved. A tab that has to stay open doesn't stay on the parked list.
-- **Park all suggested** is the main button for suggested tabs, because it keeps the pages. **Close all suggested** is next to it. Both ask you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and the popup says why. Check the list on the settings page and save it again.
+- **Park all suggested** is the main button for suggested tabs, because it keeps the pages. **Close all suggested** is next to it. Both ask you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and you are told why. Check the list on the settings page and save it again.
 - A merge shows which tab it keeps and which it closes. If the tab to keep has closed or moved to another page by the time you accept, nothing closes.
 - The last close, one tab, a merge or a batch, can be undone until you quit Chrome. Tabs reopen in their old place, but without their back history, scroll position or tab group.
 
@@ -131,7 +146,7 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 | Opening it again | **Restore** opens it in the background and takes it off the list. Never in an incognito window | **Reopen** opens it and leaves it on the list |
 
 - **Topics:** parked tabs are grouped by topic, then by day. The topic is the name of the tab group the tab was in, or else the [topic the AI found](#topics). **Restore all** opens a whole topic.
-- **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup after that, and the popup says how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
+- **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup or the full page after that, and you are told how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
 - **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**Settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.
@@ -154,7 +169,7 @@ A focus lasts through a Chrome restart. It is over once none of its tabs are lef
 
 ### Snooze
 
-Click **Snooze** on a tab in the popup. It shows on the parked list with the time it opens again.
+Click **Snooze** on a tab under **All tabs** on the full page. It shows on the parked list with the time it opens again.
 
 | Choice | Opens again |
 |---|---|
@@ -192,7 +207,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
 | **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up. It also waits while you focus |
 | **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |
-| **Undo** | The popup lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away. Sleeping has no undo button: click a tab to wake it. The next run still applies your budget, so pause Autopilot to keep extra tabs open |
+| **Undo** | The full page lists what each run parked. **Undo** reopens the tabs from that run that are still parked, and puts the next run a whole interval away. Sleeping has no undo button: click a tab to wake it. The next run still applies your budget, so pause Autopilot to keep extra tabs open |
 
 - **Shortcut:** `Alt+Shift+P` pauses it or turns it back on. At `chrome://extensions/shortcuts` you can change it, and set keys for the 1 hour and tomorrow pauses.
 - **If a setting can't be read,** nothing is parked or put to sleep, and the log says why.
@@ -203,7 +218,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 
 ### Sleeping idle tabs
 
-Click **Put 5 tabs to sleep** in the popup, or let Autopilot do it. A sleeping tab keeps its place, title and tab group, and still counts towards your budget. It can still be parked or closed.
+Click **Put 5 tabs to sleep** under **Autopilot** on the full page, or let Autopilot do it. A sleeping tab keeps its place, title and tab group, and still counts towards your budget. It can still be parked or closed.
 
 | | How it works |
 |---|---|
@@ -214,7 +229,7 @@ Click **Put 5 tabs to sleep** in the popup, or let Autopilot do it. A sleeping t
 
 ### Topics
 
-Open the popup and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups. Each says why its tabs belong together. Accepting one adds its tabs to an open group of the same name in that window, or makes a new group.
+Open the full page and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups. Each says why its tabs belong together. Accepting one adds its tabs to an open group of the same name in that window, or makes a new group.
 
 | Step | What happens | Sent to the AI |
 |---|---|---|
@@ -222,7 +237,7 @@ Open the popup and your tabs are sorted into topics. The **Suggested groups** yo
 | 2. Matching words | A tab that clearly shares words with the tabs of an open topic joins it | No |
 | 3. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
-- **A page that has a topic is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time you open the popup.
+- **A page that has a topic is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
 - **A page that fits no topic is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
 - **The same page** means the same site, path and params that pick the content. A new title, tracking or a place on the page doesn't count as a new page.
 - **Saved on this computer:** the page's address and its topic, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved topics** on the settings page removes them all.
@@ -248,12 +263,12 @@ Nudges are system notifications, so they work with the popup closed. They never 
 
 ### Weekly recap
 
-Once a week is over, the popup sums it up: "Last week: parked 12, restored 3, slept 5, peak tabs 48." Peak tabs is the most you had open at once.
+Once a week is over, the full page sums it up: "Last week: parked 12, restored 3, slept 5, peak tabs 48." Peak tabs is the most you had open at once.
 
 | | How it works |
 |---|---|
 | **A week** | Monday to Sunday, in local time |
-| **When it shows** | From the next Monday, until you dismiss it or a newer week takes its place. If you don't open the popup for several weeks, you only see the latest finished one |
+| **When it shows** | From the next Monday, until you dismiss it or a newer week takes its place. If you don't open the full page for several weeks, you only see the latest finished one |
 | **Part of a week** | After installing, or turning it back on, it says which day counting began |
 | **Nothing to tell** | No recap shows if nothing was parked, restored or slept |
 | **What counts** | Tabs you park, restore or put to sleep yourself, and those Autopilot parks or puts to sleep. Undoing a run counts as restoring. Snoozing a tab, or setting it aside for a focus, counts as parking, and its return counts as restoring. A tab that stays open doesn't count as parked, and tabs Chrome puts to sleep itself don't count |
@@ -351,6 +366,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Not built yet | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 | 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
+| 2026-12-17 | Move most of the popup to a full page, and ask the AI only there | The popup had grown to 11 sections, and it closes when you click elsewhere, which lost suggestions still loading. Asking in both would send tabs twice. The cost is that topics are only updated when the page loads |
 
 ## Development
 
@@ -419,7 +435,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -428,7 +444,7 @@ Evals send made-up tab lists to a real model, through the same calls the app use
 | Kind | What it tests |
 |---|---|
 | `groups` | Asking for groups in one request with `suggestTabs`. The popup did this before topics. Kept to compare with |
-| `topics` | Sorting the same tabs into topics with `sortTopics`, as the popup does |
+| `topics` | Sorting the same tabs into topics with `sortTopics`, as the full page does |
 | `new tabs, tier 2 alone` | New tabs in a window that is already sorted, matched by words only |
 | `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
 | `topics, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
@@ -500,7 +516,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 
 | Path | Purpose |
 |---|---|
-| `apps/extension/entrypoints/popup/` | React popup UI |
+| `apps/extension/entrypoints/popup/` | Popup with quick actions |
+| `apps/extension/entrypoints/overview/` | Full page: tidy up, all tabs, saved pages and Autopilot |
 | `apps/extension/entrypoints/options/` | Settings page |
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, the AI's hints, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |

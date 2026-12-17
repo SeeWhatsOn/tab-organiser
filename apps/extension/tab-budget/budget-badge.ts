@@ -33,8 +33,13 @@ export function budgetBadge(tabs: BudgetUse, topics?: BudgetUse): BudgetBadge {
     text: tabs.count > 999 ? '999+' : String(tabs.count),
     level,
     ...COLOURS[level],
-    title: `Tab Overdrive: ${describe('tab', ' open', tabs)}${topicPart}`,
+    title: `Tab Overdrive: ${describeTabCount(tabs)}${topicPart}`,
   };
+}
+
+/** The tab count against the budget, such as "42 tabs open, 12 over your budget of 30". */
+export function describeTabCount(tabs: BudgetUse): string {
+  return describe('tab', ' open', tabs);
 }
 
 function describe(noun: string, state: string, { count, max, over }: BudgetUse): string {
