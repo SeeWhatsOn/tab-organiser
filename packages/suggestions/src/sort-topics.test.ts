@@ -161,6 +161,18 @@ describe('sortTopics: what it leaves alone', () => {
     expect(topics).toEqual([undefined, undefined, 'My dinner']);
   });
 
+  it('never sends, saves or groups an incognito tab', async () => {
+    const secret = { ...UDON, incognito: true };
+    const { prompts, found, groups } = await sortWith(
+      [RAMEN, BIKE, secret],
+      new Map(),
+      reply({ name: 'Noodles', tabs: [1, 3] }),
+    );
+    expect(prompts[0]).not.toContain('Udon');
+    expect(found.size).toBe(2);
+    expect(groups).toEqual([]);
+  });
+
   it('suggests no group across windows or with tabs that are already in one', async () => {
     const elsewhere = { ...UDON, windowId: 2 };
     const { groups } = await sortWith(

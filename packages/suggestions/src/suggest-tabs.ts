@@ -68,11 +68,12 @@ export async function suggestTabs({
   if (!ai) return { close, ...results, ai: { state: 'off' } };
 
   const protectedIds = new Set(checkTabs({ tabs, now, protectedSites }).protectedIds);
+  const sendable = tabs.filter(({ incognito }) => !incognito);
   let outcome: AiOutcome = { state: 'done' };
   // One at a time, because a model on this computer can only work on one prompt anyway.
   for (const kind of aiKinds) {
     try {
-      Object.assign(results, await askFor(kind, ai, tabs, protectedIds));
+      Object.assign(results, await askFor(kind, ai, sendable, protectedIds));
     } catch (e: unknown) {
       if (outcome.state !== 'failed') outcome = { state: 'failed', message: messageOf(e) };
     }

@@ -56,6 +56,20 @@ describe('suggestTabs: groups from the AI', () => {
     expect(prompts[0]).toContain('3\tBBC News\thttps://example.com/3');
   });
 
+  it('never sends an incognito tab', async () => {
+    const prompts: string[] = [];
+    await suggestTabs({
+      tabs: [...tabs, { ...tab(4, 'Private page'), incognito: true }],
+      now: NOW,
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return GOOD_REPLY;
+      },
+    });
+    expect(prompts.join()).toContain('BBC News');
+    expect(prompts.join()).not.toContain('Private page');
+  });
+
   it('reads JSON wrapped in a markdown fence, with ids as text', async () => {
     const { groups } = await runWithReplies(
       [

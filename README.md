@@ -83,6 +83,8 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 | **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 | **OpenAI** or **Anthropic** with your own key | Sent to that provider, after you accept a warning |
 
+**Incognito tabs** are never sent to any of these, not even the one on this computer.
+
 Your API key:
 
 - **Is stored unencrypted on this computer**, in `chrome.storage.local`. It is never synced, logged, exported or put in error messages.

@@ -43,14 +43,15 @@ export type TopicSort = {
 
 /**
  * Sorts the open tabs into topics. A tab that has a topic, or whose page is in `saved`, is never
- * sent to the model. Pinned tabs and pages that aren't on the web aren't either.
+ * sent to the model. Pinned tabs, incognito tabs and pages that aren't on the web aren't either.
  */
 export async function sortTopics({
-  tabs,
+  tabs: allTabs,
   saved,
   compareTexts,
   ai,
 }: SortTopicsInput): Promise<TopicSort> {
+  const tabs = allTabs.filter(({ incognito }) => !incognito);
   const matches = compareTexts
     ? await matchOpenTopics(compareTexts, tabs, saved)
     : new Map<string, string>();
@@ -63,12 +64,18 @@ export async function sortTopics({
   const outcome: AiOutcome = ai
     ? await findTopics(ai, tabs, known, named, found)
     : { state: 'off' };
-  const sorted = applySavedTopics(tabs, new Map([...known, ...found]));
+  const topics: SavedTopics = new Map([...known, ...found]);
+  const sorted = applySavedTopics(tabs, topics);
   const groups = [...groupByTopic(sorted)].map(([name, topicTabs]) => ({
     name,
     tabIds: topicTabs.map(({ id }) => id),
   }));
-  return { tabs: sorted, groups: keepGroupable(groups, tabs), found, ai: outcome };
+  return {
+    tabs: applySavedTopics(allTabs, topics),
+    groups: keepGroupable(groups, tabs),
+    found,
+    ai: outcome,
+  };
 }
 
 /** Gives a page without a topic the open topic it clearly matches, if there is one. */

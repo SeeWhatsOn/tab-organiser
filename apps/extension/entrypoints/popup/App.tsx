@@ -47,6 +47,7 @@ function toSnapshot(tab: Browser.tabs.Tab): TabSnapshot | undefined {
     pinned: tab.pinned,
     audible: tab.audible ?? false,
     windowId: tab.windowId,
+    incognito: tab.incognito,
     isGrouped: tab.groupId !== browser.tabGroups.TAB_GROUP_ID_NONE,
   };
 }
