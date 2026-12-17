@@ -102,7 +102,7 @@ If the chosen AI isn't ready, the popup says what to fix. It never switches to a
 - Nothing is closed, grouped or merged until you click, unless you turn on Autopilot. Autopilot only parks tabs and, if you choose, puts them to sleep. Closing a tab without parking it always needs a click.
 - Pinned tabs, tabs playing audio and tabs on sites you list are protected. They are never suggested for closing, and never put to sleep.
 - Parking saves a tab first, and closes it only once it is saved. A tab that has to stay open doesn't stay on the parked list.
-- **Close all suggested** asks you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and the popup says why. Check the list on the settings page and save it again.
+- **Park all suggested** is the main button for suggested tabs, because it keeps the pages. **Close all suggested** is next to it. Both ask you to confirm first. Tabs are checked again as they close, so one that has just become protected stays open. If your protected sites can't be read, or any saved entry is damaged, nothing closes and the popup says why. Check the list on the settings page and save it again.
 - A merge shows which tab it keeps and which it closes. If the tab to keep has closed or moved to another page by the time you accept, nothing closes.
 - The last close, one tab, a merge or a batch, can be undone until you quit Chrome. Tabs reopen in their old place, but without their back history, scroll position or tab group.
 
@@ -214,7 +214,7 @@ Click **Put 5 tabs to sleep** in the popup, or let Autopilot do it. A sleeping t
 
 ### Topics
 
-Open the popup and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups. Each says why its tabs belong together.
+Open the popup and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups. Each says why its tabs belong together. Accepting one adds its tabs to an open group of the same name in that window, or makes a new group.
 
 | Step | What happens | Sent to the AI |
 |---|---|---|

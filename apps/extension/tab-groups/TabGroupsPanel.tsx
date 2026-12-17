@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { GroupSuggestion, TabSnapshot } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
 import type { ShowError } from '../read-later/use-read-later';
-import { createTabGroups } from './create-tab-groups';
+import { createTabGroups, type GroupedCounts } from './create-tab-groups';
 import type { AiSuggestions } from './use-ai-suggestions';
 import './tab-groups.css';
 
@@ -52,8 +52,8 @@ export function TabGroupsPanel({
     setIsCreating(true);
     readTabs()
       .then((openTabs) => createTabGroups(group, openTabs))
-      .then((grouped) => {
-        setResult(describeResult(group.name, grouped, shown));
+      .then((counts) => {
+        setResult(describeResult(group.name, counts, shown));
         remove(group);
       })
       .catch((e: unknown) => showError(`Could not create the group: ${errorMessage(e)}`))
@@ -106,9 +106,10 @@ export function TabGroupsPanel({
   );
 }
 
-function describeResult(name: string, grouped: number, shown: number): string {
+function describeResult(name: string, { grouped, joined }: GroupedCounts, shown: number): string {
   if (grouped === 0) return `"${name}" was not created, because its tabs have changed.`;
   const left = shown - grouped;
-  if (left <= 0) return `Created "${name}".`;
-  return `Created "${name}" without ${left} ${left === 1 ? 'tab that has' : 'tabs that have'} changed.`;
+  const done = joined > 0 ? `Added to your open group "${name}"` : `Created "${name}"`;
+  if (left <= 0) return `${done}.`;
+  return `${done} without ${left} ${left === 1 ? 'tab that has' : 'tabs that have'} changed.`;
 }
