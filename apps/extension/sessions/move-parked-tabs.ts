@@ -4,7 +4,7 @@ import { uniquePages, type Session, type SessionList, type SessionPage } from '.
 
 /**
  * Moves parked tabs into sessions, once: one session for each focus, and one for each topic. Tabs
- * without a topic, snoozed tabs and tabs still closing stay parked. Safe to run again: a session
+ * without a topic, and snoozed or still-closing tabs outside a focus, stay parked. Safe to run again: a session
  * is found again by an id made from its focus or topic, and `moved` stops later runs from taking
  * new parks. Changes nothing if the parked tabs are damaged.
  */
@@ -39,8 +39,9 @@ function planMove(parked: readonly ParkedTab[]): { made: Session[]; movedTabs: P
   const made = new Map<string, Session>();
   const movedTabs: ParkedTab[] = [];
   for (const tab of parked) {
-    // A snoozed tab opens again by itself from the parked list, and leaves it then.
-    if (tab.snoozedUntil !== undefined || tab.closingTabIds) continue;
+    // A snoozed tab opens again by itself from the parked list, and leaves it then. A focus always
+    // moves, even a tab still closing, or nothing would show it and the focus could never end.
+    if (!tab.focus && (tab.snoozedUntil !== undefined || tab.closingTabIds)) continue;
     const from = tab.focus
       ? {
           id: `moved-focus:${tab.focus.startedAt}`,

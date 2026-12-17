@@ -84,6 +84,17 @@ describe('moveParkedTabs', () => {
     expect(await parkList.list([])).toEqual([loose, snoozed]);
   });
 
+  it('moves a focus tab that was still closing, so the focus can be ended from its session', async () => {
+    const closing: ParkedTab = { ...essay, url: 'https://docs.test/notes', closingTabIds: [7] };
+    const { parkList, sessions, move } = setUp([essay, closing]);
+    await move();
+    expect((await sessions.list())[0]?.pages.map(({ url }) => url)).toEqual([
+      essay.url,
+      closing.url,
+    ]);
+    expect(await parkList.list([])).toEqual([]);
+  });
+
   it('does nothing the second time, even with new parks that have a topic', async () => {
     const { parkList, sessions, move } = setUp([kyoto]);
     await move();

@@ -117,6 +117,36 @@ describe('saveSession', () => {
     expect(openIds()).toEqual([2]);
   });
 
+  it('takes a page out of the session again if its tab stayed open at the last check', async () => {
+    const { api, sessions, openIds } = setUp({ 1: tab(1), 2: tab(2) });
+    // Tab 2 starts playing audio between the first read and closing.
+    let reads = 0;
+    const read = api.readTab;
+    api.readTab = async (id) => {
+      const found = await read(id);
+      if (id === 2 && ++reads > 1) return { ...found, audible: true };
+      return found;
+    };
+    const { session, counts } = await saveSession([1, 2], 'Trip', sessions, api, NOW);
+    expect(counts).toMatchObject({ closed: 1, protected: 1 });
+    expect(openIds()).toEqual([2]);
+    expect(session?.pages.map(({ url }) => url)).toEqual(['https://example.com/1']);
+    expect((await sessions.list())[0]?.pages.map(({ url }) => url)).toEqual([
+      'https://example.com/1',
+    ]);
+  });
+
+  it('removes the session again if none of its tabs closed', async () => {
+    const { api, sessions, openIds } = setUp({ 1: tab(1) });
+    api.removeTab = async () => {
+      throw new Error('Tab is being dragged');
+    };
+    const { session } = await saveSession([1], 'Trip', sessions, api, NOW);
+    expect(session).toBeUndefined();
+    expect(await sessions.list()).toEqual([]);
+    expect(openIds()).toEqual([1]);
+  });
+
   it('saves nothing and closes nothing when no tab can be saved', async () => {
     const { api, sessions, openIds } = setUp({ 1: tab(1, { pinned: true }) });
     const { session } = await saveSession([1], 'Pinned', sessions, api, NOW);

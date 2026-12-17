@@ -101,8 +101,9 @@ describe('createSessionList', () => {
     },
   );
 
-  it('keeps sessions it cannot read when it saves a change, and drops damaged pages alone', async () => {
+  it('keeps sessions and pages it cannot read when it saves a change', async () => {
     const unreadable = [{ id: 'old', name: 'No pages' }, null];
+    const badPages = [{ url: 'not a url', title: 'Bad' }, null];
     const store = fakeStore([
       ...unreadable,
       {
@@ -110,13 +111,23 @@ describe('createSessionList', () => {
         name: 'Mixed',
         summary: 'Notes',
         createdAt: NOW,
-        pages: [kyoto, { url: 'not a url', title: 'Bad' }, null],
-        extra: 1,
+        pages: [kyoto, ...badPages],
       },
     ]);
     const sessions = createSessionList(store, counter());
     expect(await sessions.list()).toEqual([
       { id: 'mixed', name: 'Mixed', summary: 'Notes', createdAt: NOW, pages: [kyoto] },
+    ]);
+    await sessions.rename('mixed', 'Renamed');
+    expect(await store.get()).toEqual([
+      ...unreadable,
+      {
+        id: 'mixed',
+        name: 'Renamed',
+        summary: 'Notes',
+        createdAt: NOW,
+        pages: [kyoto, ...badPages],
+      },
     ]);
     await sessions.remove('mixed');
     expect(await store.get()).toEqual(unreadable);

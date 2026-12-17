@@ -57,10 +57,16 @@ const DAMAGED =
 export function createSessionList(store: SharedValue, newId: () => string): SessionList {
   function change(edit: (sessions: Session[]) => Session[]): Promise<void> {
     return store.inTurn(async () => {
-      const { sessions: before, unreadable } = await readStored(store);
+      const { sessions: before, unreadable, badPages } = await readStored(store);
       const after = edit(before);
-      // Sessions that can't be read are saved again as they were, so a change never deletes them.
-      if (after !== before) await store.set([...unreadable, ...after]);
+      if (after === before) return;
+      // Sessions and pages that can't be read are saved again as they were, so a change never
+      // deletes them. A page goes only when its session is deleted.
+      const withBadPages = after.map((session) => {
+        const bad = badPages.get(session.id);
+        return bad ? { ...session, pages: [...session.pages, ...bad] } : session;
+      });
+      await store.set([...unreadable, ...withBadPages]);
     });
   }
 
@@ -102,23 +108,35 @@ export function uniquePages(pages: readonly SessionPage[]): SessionPage[] {
   return [...byUrl.values()];
 }
 
-type StoredSessions = { sessions: Session[]; unreadable: unknown[] };
+/** The sessions that can be read, those that can't, and each session's pages that can't. */
+type StoredSessions = {
+  sessions: Session[];
+  unreadable: unknown[];
+  badPages: Map<string, unknown[]>;
+};
 
 async function readStored(store: SharedValue): Promise<StoredSessions> {
   const stored = await store.get();
-  if (stored === undefined) return { sessions: [], unreadable: [] };
+  if (stored === undefined) return { sessions: [], unreadable: [], badPages: new Map() };
   if (!Array.isArray(stored)) throw new Error(DAMAGED);
   const sessions: Session[] = [];
   const unreadable: unknown[] = [];
+  const badPages = new Map<string, unknown[]>();
   for (const value of stored as unknown[]) {
     const session = parseSession(value);
-    if (session) sessions.push(session);
-    else unreadable.push(value);
+    if (!session) {
+      unreadable.push(value);
+      continue;
+    }
+    sessions.push(session);
+    const pages = isRecord(value) && Array.isArray(value.pages) ? (value.pages as unknown[]) : [];
+    const bad = pages.filter((page) => !parsePage(page));
+    if (bad.length > 0) badPages.set(session.id, bad);
   }
-  return { sessions, unreadable };
+  return { sessions, unreadable, badPages };
 }
 
-// A damaged page is dropped on its own, so it can't cost the user the whole session.
+// A damaged page is left out on its own, so it can't cost the user the whole session.
 function parseSession(value: unknown): Session | undefined {
   if (!isRecord(value)) return undefined;
   const { id, name, summary, createdAt, pages, focus } = value;

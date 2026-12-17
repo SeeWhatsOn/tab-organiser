@@ -104,8 +104,13 @@ export async function openSavedPages(
       counts.failed += 1;
     }
   }
-  await countQuietly(weeklyRecap.recordRestored(counts.opened, Date.now()));
+  await countReopenedPages(counts.opened);
   return counts;
+}
+
+/** Counts pages opened again from a session for the weekly recap. A failed count is ignored. */
+export async function countReopenedPages(count: number): Promise<void> {
+  if (count > 0) await countQuietly(weeklyRecap.recordRestored(count, Date.now()));
 }
 
 /** Reads the parked tabs, leaving out any that turned out to still be open. */

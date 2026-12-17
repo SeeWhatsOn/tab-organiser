@@ -8,12 +8,12 @@ import type { Session } from './session-list';
 export function useSessions(showError: ShowError): Session[] | undefined {
   const [sessions, setSessions] = useState<Session[]>();
   useEffect(() => {
-    const reload = () => {
+    function reload() {
       sessionList
         .list()
         .then(setSessions)
         .catch((e: unknown) => showError(`Could not read your sessions: ${errorMessage(e)}`));
-    };
+    }
     reload();
     return onSessionsChange(reload);
   }, [showError]);

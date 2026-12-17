@@ -1,5 +1,5 @@
 import { findNormalWindow } from '../open-tabs/normal-window';
-import { chromeParkingApi, countParkedTabs } from '../park-list/park-open-tabs';
+import { chromeParkingApi, countParkedTabs, countReopenedPages } from '../park-list/park-open-tabs';
 import { parkList } from '../park-list/chrome-park-list';
 import { chromeSavedValue, chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { moveParkedTabs } from './move-parked-tabs';
@@ -49,7 +49,9 @@ export async function saveOpenTabsAsSession(
 export async function reopenSavedSession(id: string, url?: string): Promise<ReopenCounts> {
   const session = (await sessionList.list()).find((each) => each.id === id);
   if (!session) return { opened: 0, failed: 0 };
-  return reopenSession(session, url, chromeReopenApi);
+  const counts = await reopenSession(session, url, chromeReopenApi);
+  await countReopenedPages(counts.opened);
+  return counts;
 }
 
 /** Calls back when sessions change, from any page or the service worker. Returns a way to stop. */
