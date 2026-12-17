@@ -1,11 +1,11 @@
 import type { ReplySchema } from '@tab-organiser/ai/ai-function';
 import { isFilledText, isRecord, readReplyList } from './model-reply';
 import { numberTabs } from './numbered-tabs';
+import { shortAddress } from './short-address';
 import type { TabSnapshot } from './tab-snapshot';
 
 const MAX_TOPICS = 10;
 const MAX_NAME_LENGTH = 40;
-const MAX_PATH_LENGTH = 60;
 
 /** One request to sort tabs into topics, and how to read its reply. */
 export type TopicQuestion = {
@@ -48,12 +48,6 @@ export function askForTopics(tabs: TabSnapshot[], openTopics: string[]): TopicQu
       return topics;
     },
   };
-}
-
-/** The site and path are enough to judge a page by. Params are long and can be private. */
-function shortAddress(url: string): string {
-  const { hostname, pathname } = new URL(url);
-  return hostname.replace(/^www\./, '') + pathname.slice(0, MAX_PATH_LENGTH);
 }
 
 // Every list and text has a limit, so a small model can't go on and on.

@@ -31,6 +31,14 @@ async function hintsFrom(tabs: TabSnapshot[], readLater: unknown[]) {
 }
 
 describe('suggestTabs: read-later hints from the AI', () => {
+  it('sends the site and path, never the rest of the address', async () => {
+    const reset = 'https://www.shop.example/reset?token=made-up-token-123#step-2';
+    const { prompts } = await hintsFrom([tab(1, 'Choose a new password', { url: reset })], []);
+    expect(prompts[0]).toContain('shop.example/reset');
+    expect(prompts[0]).not.toContain('made-up-token');
+    expect(prompts[0]).not.toContain('step-2');
+  });
+
   it('returns the tab and a reason', async () => {
     const { readLater } = await hintsFrom(
       [tab(1, 'How tides work'), tab(2, 'Inbox')],
