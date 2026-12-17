@@ -20,11 +20,17 @@ function tab(id: number, place: Partial<ClosedTab> = {}): ClosedTab {
 
 function fakeStore(initial?: unknown) {
   let value = initial;
+  let last: Promise<unknown> = Promise.resolve();
   const store: LastCloseStore = {
     get: async () => value,
     set: async (next) => {
       // Copy through JSON, as chrome.storage does.
       value = JSON.parse(JSON.stringify(next));
+    },
+    inTurn: (change) => {
+      const result = last.then(change);
+      last = result.catch(() => undefined);
+      return result;
     },
   };
   return store;
@@ -80,7 +86,7 @@ describe('closing', () => {
   it('closes nothing when the tabs cannot be saved', async () => {
     const closed: number[] = [];
     const lastClose = createLastClose({
-      get: async () => undefined,
+      ...fakeStore(),
       set: async () => {
         throw new Error('Storage is full');
       },
@@ -232,6 +238,24 @@ describe('stored data', () => {
 });
 
 describe('a tab that gets a new id when it goes to sleep', () => {
+  it('keeps its new id when the service worker saves that while the popup is closing tabs', async () => {
+    const store = fakeStore();
+    const inServiceWorker = createLastClose(store);
+    let following: Promise<void> | undefined;
+    const asks = closer({
+      readTab: async (id) => live(id, { pinned: id === 2 }),
+      removeTab: async () => {
+        following = inServiceWorker.replaceTabId(1, 100);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return 'waiting';
+      },
+    });
+    const inPopup = createLastClose(store);
+    await inPopup.close([tab(1), tab(2)], asks);
+    await following;
+    expect(await inPopup.list(new Set([100]))).toEqual([]);
+  });
+
   it('is not offered for undo while it is still open', async () => {
     const lastClose = createLastClose(fakeStore());
     // Tab 1 asked "Leave site?" and the user stayed, so it is still open.

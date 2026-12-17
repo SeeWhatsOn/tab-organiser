@@ -6,6 +6,7 @@ import type { LocalServerSettings } from './model-settings';
 export async function promptLocalServer(
   { baseUrl, model }: LocalServerSettings,
   prompt: string,
+  signal: AbortSignal,
 ): Promise<string> {
   const server = createOpenAICompatible({ name: 'local-server', baseURL: baseUrl });
   const { text } = await generateText({
@@ -13,6 +14,7 @@ export async function promptLocalServer(
     prompt,
     temperature: 0,
     maxRetries: 0,
+    abortSignal: signal,
   });
   return text;
 }

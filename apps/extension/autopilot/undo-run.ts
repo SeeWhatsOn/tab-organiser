@@ -3,7 +3,7 @@ import type { RestoreCounts } from '../park-list/restore-tabs';
 import type { LoggedPage, LoggedRun } from './activity-log';
 
 /** How an undo went. `gone` tabs were already restored, removed or expired, or never closed. */
-export type UndoCounts = RestoreCounts & { gone: number };
+export type RunUndoCounts = RestoreCounts & { gone: number };
 
 /**
  * The pages of a run that undo would bring back: those still parked since that run. Tabs it put to
@@ -25,7 +25,7 @@ export async function undoRun(
   run: LoggedRun,
   readParkedTabs: () => Promise<ParkedTab[]>,
   restore: (urls: string[]) => Promise<RestoreCounts>,
-): Promise<UndoCounts> {
+): Promise<RunUndoCounts> {
   const urls = whatIsLeft(run, await readParkedTabs());
   return { ...(await restore(urls)), gone: run.pages.filter(isParked).length - urls.length };
 }

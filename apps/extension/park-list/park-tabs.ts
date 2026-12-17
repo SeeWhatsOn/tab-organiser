@@ -7,20 +7,24 @@ import {
   type LiveTab,
   type TabCloser,
 } from '../tab-cleanup/last-close';
+import { isWebPage } from '../tab-budget/open-tab';
 import type { ParkedFocus, ParkedTab, ParkList } from './park-list';
 
 /** An open tab, as it is right now. */
-export type OpenTab = LiveTab & {
+export type LiveTabDetails = LiveTab & {
   title: string;
-  /** Whether it is the tab in view in its window. */
+  /** Whether it is the tab in use in its window. Closing it can close the popup. */
   active: boolean;
+  /** Whether the user can see it. In a split view, that is both halves. */
+  isInView: boolean;
   incognito: boolean;
+  lastAccessed?: number;
   topic?: string;
 };
 
 /** The Chrome and settings calls that parking needs, so tests can pass a fake. */
 export type ParkingApi = Omit<TabCloser, 'readTab'> & {
-  readTab(id: number): Promise<OpenTab>;
+  readTab(id: number): Promise<LiveTabDetails>;
   /** Copies pages to bookmarks, if the user has turned that on. */
   backUp(pages: { url: string; title: string }[]): Promise<void>;
   /** Told which tabs are about to close, for counting them. The park goes on if it fails. */
@@ -40,10 +44,13 @@ export type ParkResult = {
   backUpError?: string;
 };
 
+/** When the tabs are parked, what else must stay open, and what to save with the tabs. */
 export type ParkOptions = {
   now: number;
-  /** Treats the tab in view in each window as protected. Use it when nobody clicked. */
+  /** Treats the tabs in view in each window as protected. Use it when nobody clicked. */
   keepActive?: boolean;
+  /** Treats tabs used after this time as protected. Use it when nobody clicked. */
+  unusedSince?: number;
   /** Snoozes the tabs: they open again by themselves at this time. */
   snoozedUntil?: number;
   /** Sets the tabs aside for this focus. */
@@ -63,13 +70,16 @@ export async function parkTabs(
   api: ParkingApi,
   options: ParkOptions,
 ): Promise<ParkResult> {
-  const { keepActive = false } = options;
+  const { keepActive = false, unusedSince } = options;
   const counts = { parked: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
   const protectedSites = await loadProtectedSites(api);
 
-  async function readTab(id: number): Promise<OpenTab> {
+  async function readTab(id: number): Promise<LiveTabDetails> {
     const tab = await api.readTab(id);
-    return keepActive && tab.active ? { ...tab, pinned: true } : tab;
+    const isInUse =
+      (keepActive && tab.isInView) ||
+      (unusedSince !== undefined && (tab.lastAccessed ?? Infinity) > unusedSince);
+    return isInUse ? { ...tab, pinned: true } : tab;
   }
 
   const tabs: TabToPark[] = [];
@@ -167,12 +177,12 @@ async function saveEntries(
  * Whether the tab can be saved and opened again later. Chrome limits which other addresses an
  * extension can open, and saving an incognito tab would leave a trace of it.
  */
-export function canReopen(tab: Pick<OpenTab, 'url' | 'pendingUrl' | 'incognito'>): boolean {
-  return !tab.incognito && /^https?:/.test(pageOf(tab));
+export function canReopen(tab: Pick<LiveTabDetails, 'url' | 'pendingUrl' | 'incognito'>): boolean {
+  return !tab.incognito && isWebPage(pageOf(tab));
 }
 
 /** The page the tab is on, or the one it is loading. */
-function pageOf({ url, pendingUrl }: Pick<OpenTab, 'url' | 'pendingUrl'>): string {
+function pageOf({ url, pendingUrl }: Pick<LiveTabDetails, 'url' | 'pendingUrl'>): string {
   return pendingUrl || url;
 }
 

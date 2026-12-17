@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageKey } from '@tab-organiser/suggestions';
+import { pageKey, type SavedTopics } from '@tab-organiser/suggestions';
 import { fakeSavedValue } from '../tab-budget/fake-saved-value';
 import { createSavedTopics } from './saved-topics';
 
@@ -20,9 +20,9 @@ function setUp(initial?: unknown) {
   return { store, topics: createSavedTopics(store) };
 }
 
-const FOUND = new Map([
+const FOUND: SavedTopics = new Map<string, string | { timesSent: number }>([
   [key(RAMEN), 'Noodles'],
-  [key(NEWS), null],
+  [key(NEWS), { timesSent: 2 }],
 ]);
 
 describe('createSavedTopics', () => {
@@ -56,6 +56,11 @@ describe('createSavedTopics', () => {
     expect(loaded.has(key(NEWS))).toBe(false);
   });
 
+  it('counts a page saved before sends were counted as sent once', async () => {
+    const { topics } = setUp([{ page: key(NEWS), topic: null, lastSeenAt: NOW }]);
+    expect(await topics.load(NOW)).toEqual(new Map([[key(NEWS), { timesSent: 1 }]]));
+  });
+
   it('deletes everything when cleared', async () => {
     const { store, topics } = setUp();
     await topics.save(FOUND, [RAMEN], NOW);
@@ -69,6 +74,7 @@ describe('createSavedTopics', () => {
     ['a future time', [{ page: key(RAMEN), topic: 'Noodles', lastSeenAt: NOW + 2 * DAY }]],
     ['a topic that is not text', [{ page: key(RAMEN), topic: 7, lastSeenAt: NOW }]],
     ['an empty topic', [{ page: key(RAMEN), topic: '', lastSeenAt: NOW }]],
+    ['a bad count', [{ page: key(NEWS), topic: null, timesSent: 'x', lastSeenAt: NOW }]],
     ['no page', [{ topic: 'Noodles', lastSeenAt: NOW }]],
   ])('skips damaged data: %s', async (_, stored) => {
     expect(await setUp(stored).topics.load(NOW)).toEqual(new Map());

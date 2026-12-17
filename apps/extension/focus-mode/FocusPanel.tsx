@@ -68,17 +68,19 @@ export function FocusPanel({
     }, 'Could not start the focus');
   }
 
-  const bringBack = (startedAt: number) =>
+  function bringBack(startedAt: number) {
     act(
       async () => describeRestore(await bringBackFocusSet(startedAt)),
       'Could not bring your tabs back',
     );
+  }
 
-  const leaveParked = (startedAt: number) =>
+  function leaveParked(startedAt: number) {
     act(async () => {
       await leaveFocusSetParked(startedAt);
       return 'Focus ended. The other tabs are under Parked tabs.';
     }, 'Could not end the focus');
+  }
 
   return (
     <section className="focus-mode" aria-labelledby="focus-heading">

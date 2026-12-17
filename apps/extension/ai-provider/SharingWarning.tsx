@@ -12,7 +12,8 @@ export function SharingWarning({
     <div className="sharing-warning">
       <p role="alert">
         <strong>Your tab titles and URLs will leave this computer.</strong> They will be sent to{' '}
-        {recipient} each time you ask for AI suggestions.
+        {recipient} whenever you open the popup, without asking again. Incognito tabs and tabs on
+        your protected sites are never sent.
       </p>
       <label>
         <input

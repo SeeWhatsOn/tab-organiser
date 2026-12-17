@@ -1,5 +1,6 @@
 import { errorMessage } from '../read-later/error-message';
 import { onParkListChange, parkList } from './chrome-park-list';
+import { findNormalWindow } from './normal-window';
 import { restoreParkedTabs } from './park-open-tabs';
 import { nextReopenAt, reopenSnoozedTabs, type ReopenApi } from './reopen-snoozed-tabs';
 
@@ -7,10 +8,10 @@ const ALARM = 'reopenSnoozedTabs';
 const RETRY_MINUTES = 5;
 
 const chromeReopenApi: ReopenApi = {
-  findWindow,
-  async readOpenUrls() {
-    const tabs = await browser.tabs.query({});
-    return tabs.flatMap((tab) => (tab.incognito ? [] : tab.pendingUrl || tab.url || []));
+  findWindow: findNormalWindow,
+  async readOpenPages() {
+    const tabs = (await browser.tabs.query({})).filter(({ incognito }) => !incognito);
+    return tabs.map(({ id, url, pendingUrl }) => ({ id, url: pendingUrl || url }));
   },
   restore: restoreParkedTabs,
 };
@@ -56,17 +57,4 @@ async function step(): Promise<void> {
   const next = nextReopenAt(await parkList.list([]), now);
   if (next === undefined) await browser.alarms.clear(ALARM);
   else await browser.alarms.create(ALARM, { when: next });
-}
-
-/** The normal window the user is in, or any other. Never an incognito one. */
-async function findWindow(): Promise<number | undefined> {
-  const windows = (await browser.windows.getAll({ windowTypes: ['normal'] })).filter(
-    ({ incognito }) => !incognito,
-  );
-  if (windows.length === 0) return undefined;
-  // Fails when the last window in use has gone. Any window will do then.
-  const last = await browser.windows
-    .getLastFocused({ windowTypes: ['normal'] })
-    .catch(() => undefined);
-  return (windows.find(({ id }) => id === last?.id) ?? windows[0])?.id;
 }

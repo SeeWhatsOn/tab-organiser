@@ -8,7 +8,7 @@ import { isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
 import { formatWhen } from './format-when';
 import type { PauseChoice } from './pause-end';
-import type { UndoCounts } from './undo-run';
+import type { RunUndoCounts } from './undo-run';
 import { useAutopilot } from './use-autopilot';
 import './autopilot.css';
 
@@ -147,7 +147,7 @@ function usePauseShortcut(): string {
   return shortcut;
 }
 
-function describeUndo({ opened, failed, stillListed, gone }: UndoCounts): string {
+function describeUndo({ opened, failed, stillListed, gone }: RunUndoCounts): string {
   return [
     `Opened ${tabCount(opened)} in the background.`,
     gone > 0 && `${tabCount(gone)} had already been restored, removed or deleted.`,

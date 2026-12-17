@@ -67,11 +67,12 @@ describe('suggestTabs: read-later hints from the AI', () => {
         tab(2, 'Pinned mail', { pinned: true }),
         tab(3, 'Playing video', { audible: true }),
         tab(4, 'Browser settings', { url: 'chrome://settings' }),
+        tab(5, 'Private reading', { incognito: true }),
       ],
-      [1, 2, 3, 4].map((tabId) => ({ tabId, reason: 'Looks long' })),
+      [1, 2, 3, 4, 5].map((tabId) => ({ tabId, reason: 'Looks long' })),
     );
     expect(prompts[0]).toContain('Grouped article');
-    expect(prompts[0]).not.toMatch(/Pinned mail|Playing video|Browser settings/);
+    expect(prompts[0]).not.toMatch(/Pinned mail|Playing video|Browser settings|Private reading/);
     expect(readLater.map(({ tabId }) => tabId)).toEqual([1]);
   });
 

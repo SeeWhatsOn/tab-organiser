@@ -78,6 +78,16 @@ describe('suggestTabs: merges from the AI', () => {
     expect(prompts[0]).not.toMatch(/Diary|mood|secret|utm_source/);
   });
 
+  it('never asks about an incognito tab, or pairs one with a normal tab', async () => {
+    const { prompts, ids } = await findMerges([
+      tab(1, `${ARTICLE}?view=full`),
+      tab(2, `${ARTICLE}?view=print`, { incognito: true }),
+      tab(3, `${ARTICLE}#top`, { incognito: true }),
+    ]);
+    expect(prompts).toEqual([]);
+    expect(ids).toEqual([]);
+  });
+
   it('does not ask about a param that is the same in every tab', async () => {
     const { prompts, ids } = await findMerges([
       tab(1, `${ARTICLE}?lang=en`),

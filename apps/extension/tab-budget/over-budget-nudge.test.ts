@@ -83,6 +83,15 @@ describe('over-budget nudge: when it shows', () => {
     });
   });
 
+  it('never offers the other half of a split view that is in use', async () => {
+    const [inUse, ...others] = openTabs(5);
+    const tabs = [
+      { ...inUse!, splitViewId: 7 },
+      ...others.map((each) => (each.id === 5 ? { ...each, splitViewId: 7 } : each)),
+    ];
+    expect(await setUp().nudge.offer(tabs, SETTINGS, NOW)).toMatchObject({ parkIds: [4, 3] });
+  });
+
   it('stays quiet when there is nothing it could park', async () => {
     const tabs = openTabs(5).map((each) => ({ ...each, pinned: true }));
     expect(await setUp().nudge.offer(tabs, SETTINGS, NOW)).toBeUndefined();

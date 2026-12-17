@@ -2,12 +2,15 @@ import { pageKey } from '@tab-organiser/suggestions';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
 import { savedTopics } from '../tab-groups/chrome-saved-topics';
+import { tabsInView } from '../tab-budget/open-tab';
+import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { parkList } from './chrome-park-list';
+import { openInNormalWindow } from './normal-window';
 import type { OpenPage, ParkedTab } from './park-list';
 import {
   parkTabs,
-  type OpenTab,
+  type LiveTabDetails,
   type ParkingApi,
   type ParkOptions,
   type ParkResult,
@@ -16,7 +19,7 @@ import { restoreTabs, type RestoreCounts } from './restore-tabs';
 
 const chromeParkingApi: ParkingApi = {
   ...chromeTabCloser,
-  readTab: async (id) => toOpenTab(await browser.tabs.get(id)),
+  readTab: async (id) => readLiveTab(await browser.tabs.get(id)),
   async backUp(pages) {
     await bookmarkCopy.copyIfOn(pages);
   },
@@ -25,7 +28,8 @@ const chromeParkingApi: ParkingApi = {
 
 /**
  * Parks open tabs: saves them, then closes them. Works in the popup and the service worker. Pass
- * `keepActive` when nobody clicked, so the tab in view stays open. Pass `now` to find these tabs on
+ * `keepActive` when nobody clicked, so the tabs in view stay open, and `unusedSince` to keep
+ * tabs used after that time too. Pass `now` to find these tabs on
  * the list again by their `parkedAt`. Pass `snoozedUntil` or `focus` to snooze them or set them
  * aside. See `parkTabs` for what fails.
  */
@@ -62,7 +66,7 @@ export async function countParkedTabs(): Promise<void> {
 
 /**
  * Opens parked tabs in the background, and takes each off the list once it is open. They open in
- * the current window, unless you pass another.
+ * a normal window, never an incognito one, unless you pass another.
  */
 export async function restoreParkedTabs(
   urls: readonly string[],
@@ -75,8 +79,7 @@ export async function restoreParkedTabs(
 async function openAndCount(urls: readonly string[], windowId?: number): Promise<RestoreCounts> {
   const counting: Promise<void>[] = [];
   const counts = await restoreTabs(urls, parkList, async (url) => {
-    // In the background, because switching tabs can close the popup before the list is updated.
-    await browser.tabs.create({ url, windowId, active: false });
+    await openInNormalWindow(url, windowId);
     // Counted one by one, in case the popup is closed half way. Not waited for until the end.
     counting.push(countQuietly(weeklyRecap.recordRestored(1, Date.now())));
   });
@@ -99,14 +102,28 @@ function idsOf(tabs: Browser.tabs.Tab[]): number[] {
   return tabs.flatMap(({ id }) => id ?? []);
 }
 
-async function toOpenTab(tab: Browser.tabs.Tab): Promise<OpenTab> {
+async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
+  const savedTopic = (await savedTopics.load(Date.now())).get(pageKey(url) ?? '');
   const topic =
-    (await groupName(tab.groupId)) ??
-    (await savedTopics.load(Date.now())).get(pageKey(url) ?? '') ??
-    undefined;
-  return { url, pendingUrl, title, pinned, audible, active, incognito, topic };
+    (await groupName(tab.groupId)) ?? (typeof savedTopic === 'string' ? savedTopic : undefined);
+  // Only one half of a split view is active, so the other tabs are needed to know.
+  const openTabs = await readOpenTabs();
+  const isInView = tab.id !== undefined && tabsInView(openTabs).has(tab.id);
+  const lastAccessed = openTabs.find(({ id }) => id === tab.id)?.lastAccessed;
+  return {
+    url,
+    pendingUrl,
+    title,
+    pinned,
+    audible,
+    active,
+    isInView,
+    incognito,
+    lastAccessed,
+    topic,
+  };
 }
 
 // The user's own name for the tab's group comes before a topic the AI found.

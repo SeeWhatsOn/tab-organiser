@@ -56,6 +56,42 @@ describe('suggestTabs: groups from the AI', () => {
     expect(prompts[0]).toContain('3\tBBC News\thttps://example.com/3');
   });
 
+  it('never sends an incognito tab', async () => {
+    const prompts: string[] = [];
+    await suggestTabs({
+      tabs: [...tabs, { ...tab(4, 'Private page'), incognito: true }],
+      now: NOW,
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return GOOD_REPLY;
+      },
+    });
+    expect(prompts.join()).toContain('BBC News');
+    expect(prompts.join()).not.toContain('Private page');
+  });
+
+  it.each(['groups', 'merges', 'readLater'] as const)(
+    'never sends a tab on a site to keep from the AI, when asked for %s',
+    async (kind) => {
+      const prompts: string[] = [];
+      await suggestTabs({
+        tabs: [
+          ...tabs,
+          { ...tab(4, 'My bank'), url: 'https://my.bank.test/a?view=full' },
+          { ...tab(5, 'My bank'), url: 'https://my.bank.test/a?view=print' },
+        ],
+        now: NOW,
+        unsentSites: ['bank.test'],
+        aiKinds: [kind],
+        ai: async (prompt) => {
+          prompts.push(prompt);
+          return GOOD_REPLY;
+        },
+      });
+      expect(prompts.join()).not.toMatch(/bank/);
+    },
+  );
+
   it('reads JSON wrapped in a markdown fence, with ids as text', async () => {
     const { groups } = await runWithReplies(
       [

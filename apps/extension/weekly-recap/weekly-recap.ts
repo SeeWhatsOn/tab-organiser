@@ -1,4 +1,4 @@
-import type { SavedValue } from '../tab-budget/saved-value';
+import type { SharedValue } from '../tab-budget/saved-value';
 import { weekBefore, weekOf } from './week';
 
 /** What was counted in one week. Only numbers, never pages. */
@@ -10,12 +10,6 @@ export type Recap = WeekCounts & {
   week: string;
   /** When counting began, if that was part way through the week. */
   from?: number;
-};
-
-/** A saved value that several pages and the service worker can change safely. */
-export type SharedValue = SavedValue & {
-  /** Runs changes one at a time, including changes from other pages and the service worker. */
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
 };
 
 /** Counts what happens to tabs, for a recap of last week. Keeps two weeks at most. */
@@ -46,15 +40,16 @@ const NOTHING: WeekCounts = { parked: 0, restored: 0, slept: 0, peakTabs: 0 };
 export function createWeeklyRecap(store: SharedValue): WeeklyRecap {
   const load = async () => parseState(await store.get());
 
-  const change = (edit: (state: RecapState) => RecapState): Promise<void> =>
-    store.inTurn(async () => {
+  function change(edit: (state: RecapState) => RecapState): Promise<void> {
+    return store.inTurn(async () => {
       const before = await load();
       const after = edit(before);
       if (after !== before) await store.set(after.isOn ? after : { isOn: false });
     });
+  }
 
-  const record = (now: number, edit: (counts: WeekCounts) => WeekCounts) =>
-    change((state) => {
+  function record(now: number, edit: (counts: WeekCounts) => WeekCounts): Promise<void> {
+    return change((state) => {
       if (!state.isOn) return state;
       const week = weekOf(now);
       const before = state.weeks[week] ?? NOTHING;
@@ -67,9 +62,12 @@ export function createWeeklyRecap(store: SharedValue): WeeklyRecap {
         weeks: { ...Object.fromEntries(kept), [week]: after },
       };
     });
+  }
 
-  const add = (kind: 'parked' | 'restored' | 'slept') => (count: number, now: number) =>
-    record(now, (counts) => (count > 0 ? { ...counts, [kind]: counts[kind] + count } : counts));
+  function add(kind: 'parked' | 'restored' | 'slept') {
+    return (count: number, now: number) =>
+      record(now, (counts) => (count > 0 ? { ...counts, [kind]: counts[kind] + count } : counts));
+  }
 
   return {
     recordParked: add('parked'),

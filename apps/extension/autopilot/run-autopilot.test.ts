@@ -108,6 +108,15 @@ describe('pickTabsToPark', () => {
     const tabs = [tab(1, change), tab(2, { active: true }), tab(3, { lastAccessed: recent })];
     expect(ids(pickTabsToPark(tabs, { ...RULES, maxTabs: 1 }, NOW))).toEqual([3]);
   });
+
+  it('never picks either half of a split view that is in use', () => {
+    const tabs = [
+      tab(1, { active: true, splitViewId: 7 }),
+      tab(2, { splitViewId: 7 }),
+      tab(3, { splitViewId: 8 }),
+    ];
+    expect(ids(pickTabsToPark(tabs, RULES, NOW))).toEqual([3]);
+  });
 });
 
 describe('runAutopilot', () => {

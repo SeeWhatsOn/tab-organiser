@@ -3,8 +3,8 @@
 // `patches/` removes that feature from the build. Recheck the build if you upgrade the package.
 import { BrowserAIChatLanguageModel } from '@browser-ai/core';
 import { generateText, jsonSchema, NoObjectGeneratedError, Output } from 'ai';
-import type { AiOptions } from './ai-function';
 import { chromeLanguageModel, monitorDownload, textOptions } from './chrome-language-model';
+import type { SendPrompt } from './time-limit';
 
 /**
  * Sends one prompt to Chrome's built-in Gemini Nano, through the AI SDK, and returns its reply. Chrome
@@ -12,7 +12,7 @@ import { chromeLanguageModel, monitorDownload, textOptions } from './chrome-lang
  */
 export async function promptChromeNano(
   prompt: string,
-  { replySchema }: AiOptions = {},
+  { replySchema, signal }: Parameters<SendPrompt>[1],
 ): Promise<string> {
   const chromeModel = chromeLanguageModel();
   if (!chromeModel) {
@@ -43,7 +43,7 @@ export async function promptChromeNano(
       model,
       prompt,
       maxRetries: 0,
-      abortSignal: session.signal,
+      abortSignal: AbortSignal.any([session.signal, signal]),
       ...(replySchema && { output: Output.object({ schema: jsonSchema(replySchema) }) }),
     });
     return text;

@@ -9,7 +9,7 @@ import type { LoggedRun } from './activity-log';
 import { isActive } from './autopilot-state';
 import { activityLog, autopilotState, sleepSettings } from './chrome-autopilot-store';
 import { loadRules } from './load-rules';
-import { pickTabsToPark } from './pick-tabs-to-park';
+import { JUST_USED_MS, pickTabsToPark } from './pick-tabs-to-park';
 import { pickTabsToSleepInRun, type SleepRules } from './pick-tabs-to-sleep';
 import {
   runAutopilot,
@@ -18,7 +18,7 @@ import {
   type AutopilotRun,
 } from './run-autopilot';
 import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
-import { undoRun, type UndoCounts } from './undo-run';
+import { undoRun, type RunUndoCounts } from './undo-run';
 
 const chromeRun: AutopilotRun = {
   log: activityLog,
@@ -61,7 +61,7 @@ export async function previewRun(at: number): Promise<RunPreview> {
 }
 
 /** Restores the tabs of one run that are still parked, and puts the next run off. */
-export async function undoLoggedRun(run: LoggedRun): Promise<UndoCounts> {
+export async function undoLoggedRun(run: LoggedRun): Promise<RunUndoCounts> {
   // First, so a run can't park the tabs again right after they open.
   await autopilotState.postpone(Date.now());
   return undoRun(run, readParkedTabs, restoreParkedTabs);
@@ -72,7 +72,12 @@ function titlesOf(tabs: OpenTab[]): string[] {
 }
 
 async function park(tabIds: number[], at: number): Promise<ActionResult> {
-  const { parkedUrls, backUpError } = await parkOpenTabs(tabIds, { keepActive: true, now: at });
+  const { parkedUrls, backUpError } = await parkOpenTabs(tabIds, {
+    keepActive: true,
+    now: at,
+    // A run takes a while, so the user can go back to a tab after it was picked.
+    unusedSince: at - JUST_USED_MS,
+  });
   // The list also holds tabs that may still close, once the user answers "Leave site?".
   const saved = await parkList.list([]).catch(() => []);
   const entries = saved.filter(({ parkedAt }) => parkedAt === at);

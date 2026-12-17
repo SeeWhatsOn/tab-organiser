@@ -2,17 +2,43 @@ import { useRef, useState } from 'react';
 import { tabCount, type TabCleanup } from './use-tab-cleanup';
 import './close-all.css';
 
-/** Closes every suggested tab after a confirm step, and undoes the last close. */
-export function CloseAllPanel({ tabIds, cleanup }: { tabIds: number[]; cleanup: TabCleanup }) {
-  // The tabs the question is about. Kept, so a suggestion that appears later isn't closed too.
-  const [idsToConfirm, setIdsToConfirm] = useState<number[]>();
-  const message = useRef<HTMLParagraphElement>(null);
-  const { undoCount, isBusy, status } = cleanup;
+/** What the user is asked to confirm. The tabs are kept, so one suggested later isn't included. */
+type Question = { action: 'park' | 'close'; ids: number[] };
 
-  function confirmClose(ids: number[]) {
-    setIdsToConfirm(undefined);
-    cleanup.close(ids);
+/** Parks or closes every suggested tab after a confirm step, and undoes the last close. */
+export function CloseAllPanel({
+  tabIds,
+  parkableIds,
+  isParking,
+  onPark,
+  cleanup,
+}: {
+  tabIds: number[];
+  /** Those of the suggested tabs that can be parked. */
+  parkableIds: number[];
+  isParking: boolean;
+  onPark(tabIds: number[]): void;
+  cleanup: TabCleanup;
+}) {
+  const [question, setQuestion] = useState<Question>();
+  const message = useRef<HTMLParagraphElement>(null);
+  const { undoCount, status } = cleanup;
+  const isBusy = cleanup.isBusy || isParking;
+
+  function ask(action: Question['action'], ids: number[]) {
+    if (!isBusy) setQuestion({ action, ids });
+  }
+
+  function confirm({ action, ids }: Question) {
+    setQuestion(undefined);
     // The clicked button is about to disappear, so give keyboard focus a place to go.
+    message.current?.focus();
+    if (action === 'park') onPark(ids);
+    else cleanup.close(ids);
+  }
+
+  function cancel() {
+    setQuestion(undefined);
     message.current?.focus();
   }
 
@@ -24,27 +50,53 @@ export function CloseAllPanel({ tabIds, cleanup }: { tabIds: number[]; cleanup: 
   return (
     <div className="close-all">
       <p role="status" ref={message} tabIndex={-1}>
-        {idsToConfirm ? `Close ${tabCount(idsToConfirm.length)}? You can undo this.` : status}
+        {question ? describeQuestion(question, tabIds.length) : status}
       </p>
-      {idsToConfirm && (
-        <button onClick={() => confirmClose(idsToConfirm)}>
-          Yes, close {tabCount(idsToConfirm.length)}
-        </button>
-      )}
-      {(idsToConfirm || tabIds.length > 0) && (
-        // One button for both, so focus lands on Cancel and a double click can't close anything.
-        <button
-          aria-disabled={isBusy}
-          onClick={() => !isBusy && setIdsToConfirm(idsToConfirm ? undefined : tabIds)}
-        >
-          {idsToConfirm ? 'Cancel' : 'Close all suggested'}
-        </button>
-      )}
-      {undoCount > 0 && !idsToConfirm && (
-        <button aria-disabled={isBusy} onClick={undo}>
-          Undo close ({tabCount(undoCount)})
-        </button>
+      {question ? (
+        <>
+          {/* Ignores the second half of a double click on the button that was here before. */}
+          <button onClick={({ detail }) => detail < 2 && confirm(question)}>
+            Yes, {question.action} {tabCount(question.ids.length)}
+          </button>
+          <button ref={focusOnce} onClick={cancel}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <>
+          {parkableIds.length > 0 && (
+            <button
+              className="main-action"
+              aria-disabled={isBusy}
+              onClick={() => ask('park', parkableIds)}
+            >
+              Park all suggested
+            </button>
+          )}
+          {tabIds.length > 0 && (
+            <button aria-disabled={isBusy} onClick={() => ask('close', tabIds)}>
+              Close all suggested
+            </button>
+          )}
+          {undoCount > 0 && (
+            <button aria-disabled={isBusy} onClick={undo}>
+              Undo close ({tabCount(undoCount)})
+            </button>
+          )}
+        </>
       )}
     </div>
   );
+}
+
+/** Focuses a button when it appears, so pressing Enter twice changes nothing. */
+function focusOnce(button: HTMLButtonElement | null) {
+  button?.focus();
+}
+
+function describeQuestion({ action, ids }: Question, suggested: number): string {
+  if (action === 'close') return `Close ${tabCount(ids.length)}? You can undo this.`;
+  const left = suggested - ids.length;
+  const kept = left > 0 ? ` ${tabCount(left)} can't be parked.` : '';
+  return `Park ${tabCount(ids.length)}? You can restore them from Parked tabs.${kept}`;
 }

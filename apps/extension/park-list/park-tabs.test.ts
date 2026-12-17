@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { createParkList, type ParkListStore } from './park-list';
-import { parkTabs, type OpenTab, type ParkingApi } from './park-tabs';
+import { parkTabs, type LiveTabDetails, type ParkingApi } from './park-tabs';
 import { restoreTabs } from './restore-tabs';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const LATER = NOW + 60_000;
 
-function tab(id: number, change: Partial<OpenTab> = {}): OpenTab {
+function tab(id: number, change: Partial<LiveTabDetails> = {}): LiveTabDetails {
   return {
     url: `https://example.com/${id}`,
     title: `Page ${id}`,
     pinned: false,
     audible: false,
     active: false,
+    isInView: false,
     incognito: false,
     ...change,
   };
@@ -22,7 +23,7 @@ function parked(id: number, parkedAt = NOW) {
   return { url: `https://example.com/${id}`, title: `Page ${id}`, parkedAt };
 }
 
-function setUp(tabs: Record<number, OpenTab>, stored?: unknown) {
+function setUp(tabs: Record<number, LiveTabDetails>, stored?: unknown) {
   const open = new Map(Object.entries(tabs).map(([id, each]) => [Number(id), each]));
   const backedUp: string[] = [];
   let value = stored;
@@ -236,9 +237,31 @@ describe('parkTabs', () => {
   });
 
   it('can leave the tab in view alone, for parking nobody clicked', async () => {
-    const { api, list, openIds } = setUp({ 1: tab(1, { active: true }), 2: tab(2) });
+    const { api, list, openIds } = setUp({ 1: tab(1, { isInView: true }), 2: tab(2) });
     const { counts } = await parkTabs([1, 2], list, api, { now: NOW, keepActive: true });
     expect(counts).toEqual({ ...none, parked: 1, protected: 1 });
+    expect(openIds()).toEqual([1]);
+  });
+
+  it('leaves a tab alone that came into view by the time it would close', async () => {
+    const { api, list, open, openIds } = setUp({ 1: tab(1), 2: tab(2) });
+    const noteClosing = async () => void open.set(1, tab(1, { isInView: true }));
+    await parkTabs([1, 2], list, { ...api, noteClosing }, { now: NOW, keepActive: true });
+    expect(await list.list([])).toEqual([parked(2)]);
+    expect(openIds()).toEqual([1]);
+  });
+
+  it.each([
+    ['was used', { lastAccessed: NOW + 1 }],
+    ['has no known last use', { lastAccessed: undefined }],
+  ])('can leave a tab alone that %s by the time it would close', async (_name, change) => {
+    const old = { lastAccessed: NOW - 1 };
+    const { api, list, open, openIds } = setUp({ 1: tab(1, old), 2: tab(2, old) });
+    const noteClosing = async () => void open.set(1, tab(1, change));
+    const options = { now: NOW, unusedSince: NOW };
+    const { counts } = await parkTabs([1, 2], list, { ...api, noteClosing }, options);
+    expect(counts).toEqual({ ...none, parked: 1, protected: 1 });
+    expect(await list.list([])).toEqual([parked(2)]);
     expect(openIds()).toEqual([1]);
   });
 

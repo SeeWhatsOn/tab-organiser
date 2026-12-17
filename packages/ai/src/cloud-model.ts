@@ -13,6 +13,7 @@ export async function promptCloudModel(
   settings: CloudSettings,
   prompt: string,
   fetchFn?: typeof fetch,
+  signal?: AbortSignal,
 ): Promise<string> {
   const badKey = keyProblem(settings);
   if (badKey) throw new Error(badKey.message);
@@ -23,6 +24,7 @@ export async function promptCloudModel(
     prompt,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0,
+    abortSignal: signal,
     // OpenAI keeps replies for 30 days unless told not to.
     providerOptions: { openai: { store: false } },
   }).catch((e: unknown) => {

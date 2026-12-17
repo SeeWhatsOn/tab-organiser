@@ -1,4 +1,4 @@
-/** Used when nothing valid is saved. */
+/** Used until the user picks a time. */
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 3650;
 
@@ -10,6 +10,7 @@ export type ExpireAfterDaysStore = {
 
 /** The saved time, in whole days, that a parked tab is kept. */
 export type ExpireAfterDays = {
+  /** Fails if the saved time is damaged. Guessing it could delete tabs the user wants to keep. */
   load(): Promise<number>;
   save(days: number): Promise<void>;
 };
@@ -23,6 +24,10 @@ export function createExpireAfterDays(store: ExpireAfterDaysStore): ExpireAfterD
 }
 
 function parseDays(stored: unknown): number {
-  if (typeof stored !== 'number' || !Number.isInteger(stored)) return DEFAULT_DAYS;
-  return stored >= 1 && stored <= MAX_DAYS ? stored : DEFAULT_DAYS;
+  if (stored === undefined) return DEFAULT_DAYS;
+  const isValid = typeof stored === 'number' && Number.isInteger(stored);
+  if (isValid && stored >= 1 && stored <= MAX_DAYS) return stored;
+  throw new Error(
+    'The saved time to keep parked tabs is damaged, so none are deleted. Open Settings and choose it again.',
+  );
 }

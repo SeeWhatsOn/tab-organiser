@@ -9,6 +9,11 @@
   padding: 0.4em 0.7em;
 }
 
+.close-all .main-action {
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+
 .close-all p {
   flex-basis: 100%;
   margin: 0;
