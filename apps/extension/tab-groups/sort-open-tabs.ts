@@ -12,7 +12,7 @@ import type { OpenTab } from '../tab-budget/open-tab';
 import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { savedTopics } from './chrome-saved-topics';
 
-/** Gemini Nano sometimes never answers, and a new request then usually works. */
+/** Gemini Nano sometimes never answers. A new request can work, so it gets one more try. */
 const NANO_LIMITS = { waitMs: 60_000, tries: 2 };
 /** Other models can be slow, and asking again can cost money. */
 const OTHER_LIMITS = { waitMs: 5 * 60_000, tries: 1 };
