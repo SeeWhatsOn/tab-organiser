@@ -1,4 +1,4 @@
-import type { SharedValue } from './weekly-recap';
+import type { SharedValue } from '../tab-budget/saved-value';
 
 /** The tabs that are open now, and those of them that parking is still waiting to close. */
 export type TabsNow = { open: readonly number[]; stillClosing: readonly number[] };

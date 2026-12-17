@@ -1,4 +1,4 @@
-import { chromeSavedValue } from '../tab-budget/chrome-saved-value';
+import { chromeSharedValue } from '../tab-budget/chrome-saved-value';
 import { createActivityLog } from './activity-log';
 import { createAutopilotState } from './autopilot-state';
 import { createSleepSettings } from './sleep-settings';
@@ -9,13 +9,13 @@ const LOG_KEY = 'autopilotLog';
 const SLEEP_KEY = 'sleepSettings';
 
 /** Whether Autopilot is on or paused, kept in `chrome.storage.local`. */
-export const autopilotState = createAutopilotState(lockedStore(AUTOPILOT_KEY));
+export const autopilotState = createAutopilotState(chromeSharedValue('local', AUTOPILOT_KEY));
 
 /** The activity log, kept in `chrome.storage.local`. It never leaves this computer. */
-export const activityLog = createActivityLog(lockedStore(LOG_KEY));
+export const activityLog = createActivityLog(chromeSharedValue('local', LOG_KEY));
 
 /** When tabs count as idle, and if Autopilot sleeps them, kept in `chrome.storage.local`. */
-export const sleepSettings = createSleepSettings(lockedStore(SLEEP_KEY));
+export const sleepSettings = createSleepSettings(chromeSharedValue('local', SLEEP_KEY));
 
 /** Calls back when the state, the log or the sleep settings change, from any page. */
 export function onAutopilotChange(callback: () => void): () => void {
@@ -24,13 +24,4 @@ export function onAutopilotChange(callback: () => void): () => void {
   }
   browser.storage.local.onChanged.addListener(listener);
   return () => browser.storage.local.onChanged.removeListener(listener);
-}
-
-function lockedStore(key: string) {
-  return {
-    ...chromeSavedValue('local', key),
-    // Web Locks are shared by all the extension's pages and its service worker.
-    inTurn: async <T>(change: () => Promise<T>): Promise<T> =>
-      await navigator.locks.request(key, change),
-  };
 }

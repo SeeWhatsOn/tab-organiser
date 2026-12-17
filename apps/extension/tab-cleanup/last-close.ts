@@ -15,6 +15,8 @@ export type ClosedTab = {
 export type LastCloseStore = {
   get(): Promise<unknown>;
   set(tabs: ClosedTab[]): Promise<void>;
+  /** Runs actions one at a time, including those from other pages and the service worker. */
+  inTurn<T>(action: () => Promise<T>): Promise<T>;
 };
 
 /** What happened to one tab. A `waiting` tab is asking the user if they want to leave the page. */
@@ -59,16 +61,6 @@ export type LastClose = {
 
 /** Creates the undo record on top of a store. */
 export function createLastClose(store: LastCloseStore): LastClose {
-  // Actions run one at a time, so two quick clicks can't overwrite each other.
-  let lastAction: Promise<unknown> = Promise.resolve();
-
-  function inTurn<T>(action: () => Promise<T>): Promise<T> {
-    const result = lastAction.then(action);
-    // A failed action must not block the next one. The caller still sees the error.
-    lastAction = result.catch(() => undefined);
-    return result;
-  }
-
   async function list(openIds: ReadonlySet<number>): Promise<ClosedTab[]> {
     return parseTabs(await store.get()).filter((tab) => !openIds.has(tab.id));
   }
@@ -77,7 +69,7 @@ export function createLastClose(store: LastCloseStore): LastClose {
     list,
 
     close: (tabs, closer) =>
-      inTurn(async () => {
+      store.inTurn(async () => {
         const protectedSites = await loadProtectedSites(closer);
         const previous = parseTabs(await store.get());
         // Saved first, because closing a tab can also close the popup running this code.
@@ -101,7 +93,7 @@ export function createLastClose(store: LastCloseStore): LastClose {
       }),
 
     undo: (openIds, openTab) =>
-      inTurn(async () => {
+      store.inTurn(async () => {
         // Left to right, so each tab's old position is right by the time it is reopened.
         const tabs = (await list(openIds)).toSorted(
           (a, b) => a.windowId - b.windowId || a.index - b.index,
@@ -121,7 +113,7 @@ export function createLastClose(store: LastCloseStore): LastClose {
       }),
 
     replaceTabId: (oldId, newId) =>
-      inTurn(async () => {
+      store.inTurn(async () => {
         const tabs = parseTabs(await store.get());
         if (!tabs.some(({ id }) => id === oldId)) return;
         await store.set(tabs.map((tab) => (tab.id === oldId ? { ...tab, id: newId } : tab)));

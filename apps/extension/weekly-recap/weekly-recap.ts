@@ -1,4 +1,4 @@
-import type { SavedValue } from '../tab-budget/saved-value';
+import type { SharedValue } from '../tab-budget/saved-value';
 import { weekBefore, weekOf } from './week';
 
 /** What was counted in one week. Only numbers, never pages. */
@@ -10,12 +10,6 @@ export type Recap = WeekCounts & {
   week: string;
   /** When counting began, if that was part way through the week. */
   from?: number;
-};
-
-/** A saved value that several pages and the service worker can change safely. */
-export type SharedValue = SavedValue & {
-  /** Runs changes one at a time, including changes from other pages and the service worker. */
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
 };
 
 /** Counts what happens to tabs, for a recap of last week. Keeps two weeks at most. */

@@ -1,5 +1,5 @@
 import { pageKey, type SavedTopics } from '@tab-organiser/suggestions';
-import type { SavedValue } from '../tab-budget/saved-value';
+import type { SharedValue } from '../tab-budget/saved-value';
 
 const DAY_MS = 24 * 60 * 60_000;
 const KEEP_UNSEEN_MS = 30 * DAY_MS;
@@ -7,11 +7,6 @@ const MAX_PAGES = 2000;
 
 /** Null means no topic fitted the page. */
 type SavedTopic = { page: string; topic: string | null; lastSeenAt: number };
-
-/** Where topics are kept. `inTurn` stops two pages from overwriting each other's changes. */
-export type TopicStore = SavedValue & {
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
-};
 
 /** The topic of each page that has been sorted, so it is never sent to a model again. */
 export type TopicMemory = {
@@ -22,7 +17,7 @@ export type TopicMemory = {
 };
 
 /** Creates the saved topics on top of a store. Damaged entries are skipped. */
-export function createSavedTopics(store: TopicStore): TopicMemory {
+export function createSavedTopics(store: SharedValue): TopicMemory {
   const loadEntries = async (now: number) =>
     readEntries(await store.get()).filter(
       // A time in the future means damage, or that the clock has changed.
