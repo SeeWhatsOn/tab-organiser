@@ -56,7 +56,10 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   const score = result?.score ?? 0;
 
   console.log(`${label} | ${percent(score)} | ${seconds.toFixed(1)}s`);
-  if (replies.length > 1) console.log('The first reply could not be read, so it was asked again.');
+  if (evalCase.kind === 'topics, one tab at a time') console.log(`Requests: ${replies.length}`);
+  else if (replies.length > 1) {
+    console.log('The first reply could not be read, so it was asked again.');
+  }
   if (result) {
     console.log(`Checks passed: ${result.checks}`);
     for (const line of result.suggested) console.log(`  ${line}`);

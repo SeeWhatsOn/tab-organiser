@@ -3,6 +3,7 @@ import {
   sortTopics,
   suggestTabs,
   type GroupSuggestion,
+  type SavedTopics,
   type TabSnapshot,
 } from '@tab-organiser/suggestions';
 import { scoreGroups, type GroupExpectation } from '@tab-organiser/suggestions/evals';
@@ -31,8 +32,11 @@ export type NewTabsCase = Omit<GroupCase, 'kind'> & {
   topicNames: string[];
 };
 
+/** Opens the tabs of a group case one by one, and sorts after each, as when pages pile up. */
+export type ArrivingCase = Omit<GroupCase, 'kind'> & { kind: 'topics, one tab at a time' };
+
 /** Every kind of case. Add a kind here and in `runCase`. */
-export type EvalCase = GroupCase | TopicCase | NewTabsCase;
+export type EvalCase = GroupCase | TopicCase | NewTabsCase | ArrivingCase;
 
 /** What a kind of case reports back, whatever it tests. */
 export type CaseResult = {
@@ -73,6 +77,8 @@ export function runCase(evalCase: EvalCase, ai: Ai): Promise<CaseResult> {
       return runGroupCase(evalCase, ai);
     case 'topics':
       return runTopicCase(evalCase, ai);
+    case 'topics, one tab at a time':
+      return runArrivingCase(evalCase, ai);
     case 'new tabs, tier 2 alone':
       return runNewTabsCase(evalCase);
     case 'new tabs, tier 2 and AI':
@@ -105,6 +111,21 @@ async function runTopicCase({ name, tabs, expect }: TopicCase, ai: Ai): Promise<
   checkCase(name, tabs, expect);
   const { groups, ai: outcome } = await sortTopics({ tabs, saved: new Map(), compareTexts, ai });
   if (outcome.state === 'failed') throw new Error(outcome.message);
+  return scoreResult(groups, expect, tabs);
+}
+
+/** Keeps what is found between sorts, as the app does. Only the groups at the end are scored. */
+async function runArrivingCase({ name, tabs, expect }: ArrivingCase, ai: Ai): Promise<CaseResult> {
+  checkCase(name, tabs, expect);
+  let saved: SavedTopics = new Map();
+  let groups: GroupSuggestion[] = [];
+  for (const [index] of tabs.entries()) {
+    const open = tabs.slice(0, index + 1);
+    const sorted = await sortTopics({ tabs: open, saved, compareTexts, ai });
+    if (sorted.ai.state === 'failed') throw new Error(sorted.ai.message);
+    saved = new Map([...saved, ...sorted.found]);
+    groups = sorted.groups;
+  }
   return scoreResult(groups, expect, tabs);
 }
 

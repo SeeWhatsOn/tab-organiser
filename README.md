@@ -429,6 +429,7 @@ Evals send made-up tab lists to a real model, through the same calls the app use
 | `topics` | Sorting the same tabs into topics with `sortTopics`, as the popup does |
 | `new tabs, tier 2 alone` | New tabs in a window that is already sorted, matched by words only |
 | `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
+| `topics, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
 
 ```bash
 bun run eval                                                # Gemini Nano, in Chrome
@@ -446,7 +447,7 @@ Leave out `--model` to see the choices. For a cloud provider, those are only the
 read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press Enter
 ```
 
-**The score** for `groups` and `topics` is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. For new tabs, it is the share that got the right topic, or rightly got none. The command only fails if a case gets no usable answer.
+**The score** for `groups`, `topics` and `topics, one tab at a time` is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. For new tabs, it is the share that got the right topic, or rightly got none. The command only fails if a case gets no usable answer.
 
 **To add a case:**
 
