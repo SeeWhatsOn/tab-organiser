@@ -83,7 +83,7 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 | **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 | **OpenAI** or **Anthropic** with your own key | Sent to that provider, after you accept a warning |
 
-**Incognito tabs** are never sent to any of these, not even the one on this computer.
+**Incognito tabs** are never sent to any of these, not even the one on this computer. **Tabs on your protected sites** are sent only to an AI on this computer. If your list of protected sites can't be read, nothing is sent at all.
 
 Your API key:
 
@@ -224,6 +224,7 @@ Open the popup and your tabs are sorted into topics. The **Suggested groups** yo
 - **The same page** means the same site, path and params that pick the content. A new title, tracking or a place on the page doesn't count as a new page.
 - **Saved on this computer:** the page's address and its topic, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved topics** on the settings page removes them all.
 - **Changing your AI provider** keeps saved topics, so pages aren't sent again to the new one.
+- **Protected sites:** if your AI isn't on this computer, pages on them are never sent. They can still join a topic by matching words, which happens on this computer.
 - **Never sent or saved:** incognito tabs, pinned tabs, pages that aren't `http` or `https`, and the names you give your tab groups.
 - **A limit:** a page that fitted no topic isn't compared with later ones. Delete your saved topics to sort everything again.
 

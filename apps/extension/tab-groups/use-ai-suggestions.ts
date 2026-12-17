@@ -9,6 +9,7 @@ import {
 } from '@tab-organiser/suggestions';
 import { errorMessage } from '../read-later/error-message';
 import { sortOpenTabs } from './sort-open-tabs';
+import { unsentSites } from './unsent-sites';
 import { useReplacedTabs } from '../tab-cleanup/use-replaced-tabs';
 
 /** What the AI suggested for one kind, and how far it has got. Close suggestions use rules only. */
@@ -67,6 +68,7 @@ export function useAiSuggestions(
                 tabs,
                 now,
                 protectedSites,
+                unsentSites: unsentSites(settings, protectedSites),
                 ai: createAi(settings),
                 aiKinds: [kind],
               });

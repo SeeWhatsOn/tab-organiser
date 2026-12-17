@@ -3,6 +3,7 @@ import type { CompareTexts } from '@tab-organiser/ai/compare-texts';
 import { askTwice, messageOf } from './ask-twice';
 import type { GroupSuggestion } from './group-suggestions';
 import { keepGroupable } from './groupable-tabs';
+import { createSiteMatcher } from './protected-sites';
 import { pageKey } from './same-page';
 import type { AiOutcome } from './suggest-tabs';
 import { groupByTopic } from './tab-budget';
@@ -28,6 +29,8 @@ export type SortTopicsInput = {
   /** Finds clear matches with open topics, so fewer tabs go to the model. */
   compareTexts?: CompareTexts;
   ai?: Ai;
+  /** Sites whose pages must not reach the model. They can still match an open topic by words. */
+  unsentSites?: string[];
 };
 
 /** The open tabs by topic. Nothing here has been acted on. */
@@ -50,6 +53,7 @@ export async function sortTopics({
   saved,
   compareTexts,
   ai,
+  unsentSites = [],
 }: SortTopicsInput): Promise<TopicSort> {
   const tabs = allTabs.filter(({ incognito }) => !incognito);
   const matches = compareTexts
@@ -57,12 +61,14 @@ export async function sortTopics({
     : new Map<string, string>();
   // The user can close a group they named, so a match with one is worked out again each time.
   const named = modelTopics(tabs, saved);
+  const isUnsent = createSiteMatcher(unsentSites);
+  const sendable = tabs.filter(({ url }) => !isUnsent(url));
   const found = new Map<string, string | null>(
     [...matches].filter(([, name]) => named.includes(name)),
   );
   const known: SavedTopics = new Map([...saved, ...matches]);
   const outcome: AiOutcome = ai
-    ? await findTopics(ai, tabs, known, named, found)
+    ? await findTopics(ai, sendable, known, modelTopics(sendable, saved), found)
     : { state: 'off' };
   const topics: SavedTopics = new Map([...known, ...found]);
   const sorted = applySavedTopics(tabs, topics);

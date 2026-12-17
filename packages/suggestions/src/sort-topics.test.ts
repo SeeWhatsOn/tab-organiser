@@ -173,6 +173,29 @@ describe('sortTopics: what it leaves alone', () => {
     expect(groups).toEqual([]);
   });
 
+  it('never sends a page on a site to keep from the AI, or a topic that only such pages have', async () => {
+    const bank = tab(905, 'My bank', 'https://my.bank.test/loans');
+    const bank2 = tab(906, 'Loan rates', 'https://my.bank.test/rates');
+    const prompts: string[] = [];
+    const { found } = await sortTopics({
+      tabs: [RAMEN, UDON, BIKE, bank, bank2, tab(907, 'Bank letter', 'https://bank.test/letter')],
+      saved: await savedFrom(
+        [RAMEN, UDON, bank, bank2],
+        reply({ name: 'Noodles', tabs: [1, 2] }, { name: 'Debt', tabs: [3, 4] }),
+      ),
+      unsentSites: ['bank.test'],
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return reply();
+      },
+    });
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('"Noodles"');
+    expect(prompts[0]).not.toMatch(/bank|Loan|Debt/i);
+    // Not saved either, so it can still be sorted once the AI is one that stays on this computer.
+    expect(found.size).toBe(1);
+  });
+
   it('suggests no group across windows or with tabs that are already in one', async () => {
     const elsewhere = { ...UDON, windowId: 2 };
     const { groups } = await sortWith(

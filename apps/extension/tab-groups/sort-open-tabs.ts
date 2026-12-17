@@ -8,9 +8,12 @@ import {
 import { applySavedTopics, sortTopics, type TopicSort } from '@tab-organiser/suggestions';
 import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
 import { createProviderChoice } from '../ai-provider/provider-choice';
+import { createBudgetSettings } from '../tab-budget/budget-settings';
+import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
 import type { OpenTab } from '../tab-budget/open-tab';
 import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { savedTopics } from './chrome-saved-topics';
+import { unsentSites } from './unsent-sites';
 
 /** Gemini Nano sometimes never answers. A new request can work, so it gets one more try. */
 const NANO_LIMITS = { waitMs: 60_000, tries: 2 };
@@ -19,17 +22,20 @@ const OTHER_LIMITS = { waitMs: 5 * 60_000, tries: 1 };
 /** Chrome stops a service worker after 30 seconds without a call to an extension API. */
 const KEEP_ALIVE_MS = 20_000;
 
+const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const providerChoice = createProviderChoice(chromeProviderStore);
 
 /**
  * Sorts the open tabs into topics with the user's chosen model, and saves the result. Works in the
  * popup and the service worker. Only pages without a saved topic are sent. If the model isn't ready,
  * only saved topics and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
+ * Fails, with nothing sent, if the protected sites can't be read.
  */
 export async function sortOpenTabs(): Promise<TopicSort> {
   // One at a time across the popup and the service worker, so no page is sent by both.
   return await navigator.locks.request('sortTopics', async () => {
     const tabs = (await readTabsWithGroupNames()).filter(({ incognito }) => !incognito);
+    const { protectedSites } = await budgetSettings.load();
     const settings = await providerChoice.load();
     const isReady = (await getModelStatus(settings)).state === 'ready';
     const result = await sortTopics({
@@ -37,6 +43,7 @@ export async function sortOpenTabs(): Promise<TopicSort> {
       saved: await savedTopics.load(Date.now()),
       compareTexts,
       ai: isReady ? withinLimits(createAi(settings), settings) : undefined,
+      unsentSites: unsentSites(settings, protectedSites),
     });
     const openUrls = tabs.map(({ url }) => url);
     await savedTopics.save(result.found, openUrls, Date.now());

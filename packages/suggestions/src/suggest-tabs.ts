@@ -12,6 +12,7 @@ import {
   type MergeSuggestion,
 } from './merge-suggestions';
 import { numberTabs } from './numbered-tabs';
+import { createSiteMatcher } from './protected-sites';
 import {
   buildReadLaterPrompt,
   findReadable,
@@ -40,6 +41,8 @@ export type SuggestTabsInput = {
   staleAfterMs?: number;
   /** Sites whose tabs are never suggested for closing, such as `example.com`. */
   protectedSites?: string[];
+  /** Sites whose tabs must not reach the AI. Only the rules look at those tabs. */
+  unsentSites?: string[];
   ai?: Ai;
   /** What to ask the AI for. Everything if left out. */
   aiKinds?: AiKind[];
@@ -60,6 +63,7 @@ export async function suggestTabs({
   now,
   staleAfterMs,
   protectedSites,
+  unsentSites = [],
   ai,
   aiKinds = ALL_AI_KINDS,
 }: SuggestTabsInput): Promise<TabSuggestions> {
@@ -68,7 +72,8 @@ export async function suggestTabs({
   if (!ai) return { close, ...results, ai: { state: 'off' } };
 
   const protectedIds = new Set(checkTabs({ tabs, now, protectedSites }).protectedIds);
-  const sendable = tabs.filter(({ incognito }) => !incognito);
+  const isUnsent = createSiteMatcher(unsentSites);
+  const sendable = tabs.filter(({ incognito, url }) => !incognito && !isUnsent(url));
   let outcome: AiOutcome = { state: 'done' };
   // One at a time, because a model on this computer can only work on one prompt anyway.
   for (const kind of aiKinds) {

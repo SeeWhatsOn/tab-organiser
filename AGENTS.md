@@ -26,7 +26,7 @@ Run `bun run lint`, `bun run compile` and `bun run test` before every commit. Gi
 ## Conventions
 
 - **On-device by default.** Tab titles and URLs go to a cloud provider only after the user picks one and accepts a warning. Never fall back to a cloud provider on its own.
-- **Never send an incognito tab to any model.** `suggestTabs` and `sortTopics` leave out tabs with `incognito` set, so always fill it in.
+- **Never send an incognito tab to any model.** `suggestTabs` and `sortTopics` leave out tabs with `incognito` set, so always fill it in. Pass `unsentSites(settings, protectedSites)` (`apps/extension/tab-groups/unsent-sites.ts`) with every request, so protected sites stay on this computer.
 - **Always pass the AI SDK a provider instance**, never a string model id. String ids go through Vercel's AI Gateway, which is a third party.
 - **API keys** belong to the user. Never commit, log or export them. Cloud errors are written in `packages/ai/src/cloud-problem.ts`. Never show or rethrow a provider's own error, because it can repeat the key.
 - **Suggest only, unless Autopilot is on.** Autopilot (`apps/extension/autopilot/`) is opt-in. It may only park, group or sleep tabs, and each action must be undoable. A sleeping tab needs no undo button, because clicking it wakes it. So far it parks, then sleeps. Sleeping is its own opt-in (`sleep-settings.ts`), so never assume it from Autopilot being on. Add grouping (#30) to `actions` in `autopilot-tabs.ts`, before parking. If any setting it needs can't be read, it must do nothing. Everything else needs a user click, and closing a tab without parking it always does.
