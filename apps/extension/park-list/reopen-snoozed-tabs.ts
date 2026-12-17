@@ -1,4 +1,4 @@
-import type { ParkedTab, ParkList } from './park-list';
+import type { OpenPage, ParkedTab, ParkList } from './park-list';
 
 const RETRY_MS = 5 * 60_000;
 
@@ -6,7 +6,8 @@ const RETRY_MS = 5 * 60_000;
 export type ReopenApi = {
   /** A window to open tabs in. Undefined if there is none. */
   findWindow(): Promise<number | undefined>;
-  readOpenUrls(): Promise<string[]>;
+  /** The pages open in normal windows. */
+  readOpenPages(): Promise<OpenPage[]>;
   /** Opens parked tabs in the background, taking each off the list once it is open. */
   restore(urls: string[], windowId: number): Promise<unknown>;
 };
@@ -27,20 +28,25 @@ export async function reopenSnoozedTabs(
 
   // Saved before opening anything, so no other call opens the same tabs. If Chrome stops this half
   // way, they are simply due again later.
-  let due: string[] = [];
+  let due: ParkedTab[] = [];
   await list.change((tabs) => {
-    due = tabs.filter((tab) => isDue(tab, now)).map(({ url }) => url);
+    due = tabs.filter((tab) => isDue(tab, now));
     if (due.length === 0) return tabs;
     return tabs.map((tab) => (isDue(tab, now) ? { ...tab, snoozedUntil: now + RETRY_MS } : tab));
   });
 
-  // Already open: the user opened it, or the last try was stopped before it left the list.
-  const openUrls = new Set(await api.readOpenUrls());
-  for (const url of due.filter((each) => openUrls.has(each))) await list.remove(url);
-  await api.restore(
-    due.filter((url) => !openUrls.has(url)),
-    windowId,
-  );
+  const openPages = await api.readOpenPages();
+  const toOpen: string[] = [];
+  for (const { url, closingTabIds = [] } of due) {
+    const openIds = openPages.filter((page) => page.url === url).map(({ id }) => id);
+    if (openIds.length === 0) toOpen.push(url);
+    // Already open: the user opened it, or the last try was stopped before it left the list. The tab
+    // that was snoozed doesn't count while it is still closing, because then the page would be lost.
+    else if (openIds.some((id) => id === undefined || !closingTabIds.includes(id))) {
+      await list.remove(url);
+    }
+  }
+  await api.restore(toOpen, windowId);
 }
 
 /** When to wake up next. Undefined if nothing is snoozed. A tab still overdue is tried later. */

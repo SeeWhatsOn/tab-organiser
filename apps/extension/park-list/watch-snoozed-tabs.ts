@@ -8,9 +8,9 @@ const RETRY_MINUTES = 5;
 
 const chromeReopenApi: ReopenApi = {
   findWindow,
-  async readOpenUrls() {
-    const tabs = await browser.tabs.query({});
-    return tabs.flatMap((tab) => (tab.incognito ? [] : tab.pendingUrl || tab.url || []));
+  async readOpenPages() {
+    const tabs = (await browser.tabs.query({})).filter(({ incognito }) => !incognito);
+    return tabs.map(({ id, url, pendingUrl }) => ({ id, url: pendingUrl || url }));
   },
   restore: restoreParkedTabs,
 };

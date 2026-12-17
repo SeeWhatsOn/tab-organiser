@@ -42,7 +42,8 @@ function setUp(stored: ParkedTab[]) {
   };
   const api: ReopenApi = {
     findWindow: async () => chrome.windowId,
-    readOpenUrls: async () => [...openUrls],
+    // Ids from 101, so they differ from those of tabs that were parked.
+    readOpenPages: async () => openUrls.map((url, index) => ({ id: 101 + index, url })),
     restore: (urls) => restoreTabs(urls, list, (url) => chrome.openTab(url)),
   };
   return { list, store, chrome, api, openUrls };
@@ -94,6 +95,20 @@ describe('reopenSnoozedTabs', () => {
     expect(await list.list([])).toHaveLength(1);
     await reopenSnoozedTabs(list, api, RETRY_AT);
     expect(openUrls).toEqual(['https://example.com/1']);
+    expect(await list.list([])).toEqual([]);
+  });
+
+  // Parking closes a tab that asks "Leave site?" only after the user answers.
+  it('keeps a page whose tab is about to close, and opens it once that has closed', async () => {
+    const closing = { ...snoozed(1, NOW), closingTabIds: [5] };
+    const { list, api, openUrls } = setUp([closing]);
+    const readOpenPages = async () => [{ id: 5, url: closing.url }];
+    await reopenSnoozedTabs(list, { ...api, readOpenPages }, NOW);
+    expect(openUrls).toEqual([]);
+    expect(await list.list([])).toEqual([{ ...closing, snoozedUntil: RETRY_AT }]);
+
+    await reopenSnoozedTabs(list, api, RETRY_AT);
+    expect(openUrls).toEqual([closing.url]);
     expect(await list.list([])).toEqual([]);
   });
 
