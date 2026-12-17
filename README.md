@@ -100,7 +100,7 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 
 Whichever you pick, tabs are sent each time the full page loads: when you open it, click **Check again**, or go back to it after changing your AI, budget or parked-tab settings. You aren't asked again. Opening the popup sends nothing.
 
-**Incognito tabs** are never sent to any of these, not even the one on this computer. **Tabs on your protected sites** are sent only to an AI on this computer. If your list of protected sites can't be read, nothing is sent at all.
+**Incognito tabs** are never sent to any of these, not even the one on this computer. **Tabs on your protected sites** are sent only to an AI on this computer. If your list of protected sites can't be read, nothing is sent at all. An incognito tab is never called a duplicate of a normal one, and has no **Save for later** button, because that list is kept after the window closes.
 
 Your API key:
 
@@ -278,38 +278,7 @@ It's on by default. Turn it off on the settings page (**Settings** in the popup)
 
 ## Status
 
-Early development. Work is tracked as GitHub issues.
-
-| Issue | Feature | State |
-|---|---|---|
-| [#2](https://github.com/SeeWhatsOn/tab-organiser/issues/2) | Tab list popup with "last accessed" age, plus test runner | Built (manual Chrome check pending) |
-| [#3](https://github.com/SeeWhatsOn/tab-organiser/issues/3) | Stale and duplicate suggestions | Built (manual Chrome check pending) |
-| [#4](https://github.com/SeeWhatsOn/tab-organiser/issues/4) | Read-later list (stored) | Done |
-| [#5](https://github.com/SeeWhatsOn/tab-organiser/issues/5) | Export Markdown, JSON, clipboard | Done |
-| [#6](https://github.com/SeeWhatsOn/tab-organiser/issues/6) | Save list to bookmarks | Built (manual Chrome check pending) |
-| [#7](https://github.com/SeeWhatsOn/tab-organiser/issues/7) | AI model status and setup message | Built |
-| [#8](https://github.com/SeeWhatsOn/tab-organiser/issues/8) | AI group suggestions | Built (manual Chrome check pending) |
-| [#9](https://github.com/SeeWhatsOn/tab-organiser/issues/9) | AI merge and read-later hints | Built (manual Chrome check pending) |
-| [#10](https://github.com/SeeWhatsOn/tab-organiser/issues/10) | Bulk close and undo | Built (manual Chrome check pending) |
-| [#11](https://github.com/SeeWhatsOn/tab-organiser/issues/11) | Configurable age threshold | Built (manual Chrome check pending) |
-| [#12](https://github.com/SeeWhatsOn/tab-organiser/issues/12) | Run Gemini Nano through the Vercel AI SDK | Done |
-| [#13](https://github.com/SeeWhatsOn/tab-organiser/issues/13) | Choose a provider, with local models | Done |
-| [#14](https://github.com/SeeWhatsOn/tab-organiser/issues/14) | Cloud models with your own key | Built (check with real keys pending) |
-| [#15](https://github.com/SeeWhatsOn/tab-organiser/issues/15) | Score every provider in evals | Built (run with real cloud keys pending) |
-| [#24](https://github.com/SeeWhatsOn/tab-organiser/issues/24) | Rename to Tab Overdrive and record the decisions | Done |
-| [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
-| [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
-| [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry. Includes the bookmark copy setting ([#20](https://github.com/SeeWhatsOn/tab-organiser/issues/20)) | Built (manual Chrome check pending) |
-| [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Parking and sleeping built (manual Chrome check pending). Grouping by topic not started |
-| [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Built (manual Chrome check pending) |
-| [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Built (manual Chrome check pending) |
-| [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Optional decision model for sorting: Clef 2 instead of Jev | Not started |
-| [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Built for tab groups (manual Chrome check pending). Focusing on a topic not started |
-| [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Built (manual Chrome check pending) |
-
-- **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
-- **Tickets:** [#2 to #15](https://github.com/SeeWhatsOn/tab-organiser/issues), sub-issues of the spec with blocked-by links
-- **Epic:** [#23](https://github.com/SeeWhatsOn/tab-organiser/issues/23), Tab Overdrive. Its tasks are #24 to #33
+Early development. Plans and progress are in the [GitHub issues](https://github.com/SeeWhatsOn/tab-organiser/issues).
 
 ## Decisions
 
@@ -519,6 +488,9 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/entrypoints/popup/` | Popup with quick actions |
 | `apps/extension/entrypoints/overview/` | Full page: tidy up, all tabs, saved pages and Autopilot |
 | `apps/extension/entrypoints/options/` | Settings page |
+| `apps/extension/open-tabs/` | Shared: reading the open tabs, when each was last in view, and noticing changes to them |
+| `apps/extension/saved-values/` | Shared: keeping a value in Chrome's storage, with a fake for tests |
+| `apps/extension/messages/` | Shared: wording for errors, times and tab counts |
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, the AI's hints, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
 | `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, snoozing, and the settings for parked and saved tabs |
