@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { listFocusSets } from '../focus-mode/focus-sets';
 import type { ShowError } from '../messages/show-error';
 import { tabCount } from '../messages/tab-count';
 import { ActivityLogList } from './ActivityLogList';
@@ -38,7 +37,7 @@ export function AutopilotPanel({
 
   if (!view) return null;
   const { state, runs, parkedTabs, now } = view;
-  const [focus] = listFocusSets(parkedTabs);
+  const [focus] = view.focusSets;
 
   function act(action: () => Promise<string>, failure: string) {
     showNotice('');

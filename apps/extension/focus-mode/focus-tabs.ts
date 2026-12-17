@@ -1,41 +1,43 @@
 import { autopilotState } from '../autopilot/chrome-autopilot-store';
-import { parkList } from '../park-list/chrome-park-list';
-import {
-  parkOpenTabs,
-  readOpenPages,
-  readParkedTabs,
-  restoreParkedTabs,
-} from '../park-list/park-open-tabs';
-import type { ParkResult } from '../park-list/park-tabs';
-import type { RestoreCounts } from '../park-list/restore-tabs';
+import { openSavedPages, readOpenPages, readParkedTabs } from '../park-list/park-open-tabs';
+import { saveOpenTabsAsSession, sessionList } from '../sessions/chrome-sessions';
+import type { ReopenCounts } from '../sessions/reopen-session';
+import type { SaveResult } from '../sessions/save-session';
 import { overBudgetNudge } from '../tab-budget/chrome-over-budget-nudge';
 import { endFocus } from './end-focus';
-import { releaseFocusSet } from './focus-sets';
+import { endFocusIn } from './focus-sets';
 
-/** Parks these tabs as one set. Each is checked again first, and the tabs in view stay open. */
-export function startFocus(name: string, tabIds: readonly number[]): Promise<ParkResult> {
+/**
+ * Saves these tabs as a session that is a focus, and closes them. Each is checked again first, and
+ * the tabs in view stay open.
+ */
+export function startFocus(name: string, tabIds: readonly number[]): Promise<SaveResult> {
   const now = Date.now();
-  return parkOpenTabs(tabIds, { keepActive: true, now, focus: { name, startedAt: now } });
+  return saveOpenTabsAsSession(tabIds, name, { keepActive: true, focus: { startedAt: now } });
 }
 
-/** Ends a focus by opening its tabs again, in the background of the window the user is in. */
-export function bringBackFocusSet(startedAt: number): Promise<RestoreCounts> {
-  return endFocus(startedAt, parkList, {
+/** Ends a focus by opening its pages again, in the background of the window the user is in. */
+export function bringBackFocusSet(sessionId: string): Promise<ReopenCounts> {
+  return endFocus(sessionId, sessionList, {
     readOpenPages,
     async holdOff() {
       const now = Date.now();
       await Promise.all([autopilotState.postpone(now), overBudgetNudge.stayQuiet(now)]);
     },
-    restore: restoreParkedTabs,
+    open: openSavedPages,
   });
 }
 
-/** Ends a focus without opening its tabs. They stay on the parked list, and can expire again. */
-export function leaveFocusSetParked(startedAt: number): Promise<void> {
-  return parkList.change((tabs) => releaseFocusSet(tabs, startedAt, Date.now()));
+/** Ends a focus without opening its pages. They stay saved in its session. */
+export function leaveFocusSetSaved(sessionId: string): Promise<void> {
+  return sessionList.change((sessions) => endFocusIn(sessions, sessionId));
 }
 
-/** Whether a focus is on. Autopilot and the over-budget nudge wait while it is. */
+/**
+ * Whether a focus is on. Autopilot and the over-budget nudge wait while it is. A focus still on
+ * the parked list, from before sessions, counts too, until it has moved.
+ */
 export async function isFocusing(): Promise<boolean> {
-  return (await readParkedTabs()).some(({ focus }) => focus !== undefined);
+  const [sessions, parked] = await Promise.all([sessionList.list(), readParkedTabs()]);
+  return sessions.some(({ focus }) => focus) || parked.some(({ focus }) => focus !== undefined);
 }

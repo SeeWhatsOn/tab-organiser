@@ -11,6 +11,13 @@ import type { Session, SessionList, SessionPage } from './session-list';
 /** How many tabs ended each way. Only `closed` tabs closed. A `waiting` tab may still close. */
 export type SaveCounts = Record<CloseOutcome | 'unsupported', number>;
 
+/** What else to keep open, and whether the session is a focus that starts now. */
+export type SaveOptions = {
+  /** Keeps the tabs in view in each window open. Focus uses it, so no window closes. */
+  keepActive?: boolean;
+  focus?: { startedAt: number };
+};
+
 /** What saving did. No session if no tab could be saved. */
 export type SaveResult = { session?: Session; counts: SaveCounts; backUpError?: string };
 
@@ -25,15 +32,20 @@ export async function saveSession(
   sessions: SessionList,
   api: ParkingApi,
   now: number,
+  { keepActive = false, focus }: SaveOptions = {},
 ): Promise<SaveResult> {
   if (!name.trim()) throw new Error('Give the session a name.');
   const counts: SaveCounts = { closed: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
   const protectedSites = await loadProtectedSites(api);
-  const readTab = (id: number) => api.readTab(id);
+  // A tab in view is treated as protected, so it is left out and stays open.
+  const readTab = async (id: number) => {
+    const tab = await api.readTab(id);
+    return keepActive && tab.isInView ? { ...tab, pinned: true } : tab;
+  };
   const tabs = await readTabsToClose(tabIds, readTab, protectedSites, counts);
   if (tabs.length === 0) return { counts };
 
-  const session = await sessions.add({ name, pages: pagesOf(tabs) }, now);
+  const session = await sessions.add({ name, pages: pagesOf(tabs), focus }, now);
   // Before closing, because closing the tab in view can close the popup running this code.
   const backUpError = await api.backUp(session.pages).then(() => undefined, errorMessage);
   await api.noteClosing(tabs.map(({ id }) => id)).catch(() => undefined);

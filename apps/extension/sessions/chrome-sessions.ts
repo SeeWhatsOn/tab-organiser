@@ -4,7 +4,7 @@ import { parkList } from '../park-list/chrome-park-list';
 import { chromeSavedValue, chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { moveParkedTabs } from './move-parked-tabs';
 import { reopenSession, type ReopenApi, type ReopenCounts } from './reopen-session';
-import { saveSession, type SaveResult } from './save-session';
+import { saveSession, type SaveOptions, type SaveResult } from './save-session';
 import { createSessionList } from './session-list';
 
 /** The key in `chrome.storage.local`, for noticing changes. */
@@ -30,8 +30,16 @@ export async function moveParkedTabsOnce(): Promise<void> {
 export async function saveOpenTabsAsSession(
   tabIds: readonly number[],
   name: string,
+  options?: SaveOptions,
 ): Promise<SaveResult> {
-  const result = await saveSession(tabIds, name, sessionList, chromeParkingApi, Date.now());
+  const result = await saveSession(
+    tabIds,
+    name,
+    sessionList,
+    chromeParkingApi,
+    Date.now(),
+    options,
+  );
   // Counted as parked in the weekly recap, like any other tabs set aside.
   await countParkedTabs();
   return result;

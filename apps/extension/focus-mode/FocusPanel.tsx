@@ -6,10 +6,11 @@ import type { ShowError } from '../messages/show-error';
 import { toOpenTab } from '../open-tabs/read-open-tabs';
 import { tabCount } from '../messages/tab-count';
 import { listFocusChoices, listFocusSets, pickTabsToSetAside } from './focus-sets';
-import { bringBackFocusSet, leaveFocusSetParked, startFocus } from './focus-tabs';
+import { useSessions } from '../sessions/use-sessions';
+import { bringBackFocusSet, leaveFocusSetSaved, startFocus } from './focus-tabs';
 import './focus-mode.css';
 
-/** Starts a focus on one tab group by parking everything else, and brings those tabs back. */
+/** Starts a focus on one tab group by saving everything else as a session, and brings it back. */
 export function FocusPanel({
   tabs,
   protectedSites,
@@ -37,7 +38,7 @@ export function FocusPanel({
       .catch((e: unknown) => showError(`Could not read tab groups: ${errorMessage(e)}`));
   }, [tabs, showError]);
 
-  const sets = listFocusSets(parking.parkedTabs ?? []);
+  const sets = listFocusSets(useSessions(showError) ?? []);
   const choices = listFocusChoices(tabs, groups);
   const choice = choices.find(({ key }) => key === chosenKey) ?? choices[0];
   const toPark =
@@ -59,26 +60,26 @@ export function FocusPanel({
         name,
         toPark.map(({ id }) => id),
       );
-      const { parked } = result.counts;
+      const { closed } = result.counts;
       const outcome =
-        parked > 0
-          ? `Focusing on ${name}. Parked ${tabCount(parked)}.`
+        closed > 0
+          ? `Focusing on ${name}. Saved and closed ${tabCount(closed)}.`
           : 'The focus did not start.';
       return `${outcome} ${describeUnparked(result)}`.trim();
     }, 'Could not start the focus');
   }
 
-  function bringBack(startedAt: number) {
+  function bringBack(sessionId: string) {
     act(
-      async () => describeRestore(await bringBackFocusSet(startedAt)),
+      async () => describeRestore(await bringBackFocusSet(sessionId)),
       'Could not bring your tabs back',
     );
   }
 
-  function leaveParked(startedAt: number) {
+  function leaveSaved(sessionId: string) {
     act(async () => {
-      await leaveFocusSetParked(startedAt);
-      return 'Focus ended. The other tabs are under Parked tabs.';
+      await leaveFocusSetSaved(sessionId);
+      return 'Focus ended. The other tabs are saved in its session.';
     }, 'Could not end the focus');
   }
 
@@ -87,18 +88,18 @@ export function FocusPanel({
       <h2 id="focus-heading" ref={heading} tabIndex={-1}>
         Focus
       </h2>
-      {sets.map(({ name, startedAt, urls }) => (
-        <div key={startedAt} role="group" aria-label={`Focus on ${name}`}>
+      {sets.map(({ sessionId, name, startedAt, urls }) => (
+        <div key={sessionId} role="group" aria-label={`Focus on ${name}`}>
           <p>
             Focusing on <strong>{name}</strong> since {formatWhen(startedAt, now)}.{' '}
             {tabCount(urls.length)} set aside.
           </p>
           <div className="focus-actions">
-            <button aria-disabled={parking.isBusy} onClick={() => bringBack(startedAt)}>
+            <button aria-disabled={parking.isBusy} onClick={() => bringBack(sessionId)}>
               End focus and reopen {tabCount(urls.length)}
             </button>
-            <button aria-disabled={parking.isBusy} onClick={() => leaveParked(startedAt)}>
-              End focus, leave them parked
+            <button aria-disabled={parking.isBusy} onClick={() => leaveSaved(sessionId)}>
+              End focus, keep them saved
             </button>
           </div>
         </div>
@@ -135,22 +136,22 @@ export function FocusPanel({
           )}
         </div>
       ) : (
-        <p>Put tabs in a Chrome tab group to focus on them and park the rest.</p>
+        <p>Put tabs in a Chrome tab group to focus on them and set the rest aside.</p>
       )}
-      {choice && protectedSites && toPark.length === 0 && <p>No other tabs to park.</p>}
+      {choice && protectedSites && toPark.length === 0 && <p>No other tabs to set aside.</p>}
       {choice && isConfirming && toPark.length > 0 && (
         <div role="alert">
           <p>
-            Park {tabCount(toPark.length)}
-            {windowCount > 1 && ` in ${windowCount} windows`} and keep {choice.name}? Protected tabs
-            and the tab in view in each window stay open.
+            Save {tabCount(toPark.length)}
+            {windowCount > 1 && ` in ${windowCount} windows`} as a session and close them, keeping{' '}
+            {choice.name}? Protected tabs and the tab in view in each window stay open.
           </p>
           <div className="focus-actions">
             <button
               aria-disabled={parking.isBusy}
               onClick={() => !parking.isBusy && start(choice.name)}
             >
-              Park {tabCount(toPark.length)}
+              Save and close {tabCount(toPark.length)}
             </button>
             <button onClick={() => setIsConfirming(false)}>Cancel</button>
           </div>

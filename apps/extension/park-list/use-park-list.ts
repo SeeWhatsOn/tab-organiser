@@ -135,7 +135,13 @@ function describeSnooze(result: ParkResult, until: number): string {
 }
 
 /** Says which tabs stayed open and why, and if copying to bookmarks failed. Can be empty. */
-export function describeUnparked({ counts, backUpError }: ParkResult): string {
+export function describeUnparked({
+  counts,
+  backUpError,
+}: {
+  counts: Pick<ParkResult['counts'], 'protected' | 'unsupported' | 'waiting' | 'failed'>;
+  backUpError?: string;
+}): string {
   return [
     counts.protected > 0 && `Kept ${tabCount(counts.protected)} open, because protected.`,
     counts.unsupported > 0 &&
@@ -149,7 +155,11 @@ export function describeUnparked({ counts, backUpError }: ParkResult): string {
 }
 
 /** Says how many tabs opened, and which didn't. */
-export function describeRestore({ opened, failed, stillListed }: RestoreCounts): string {
+export function describeRestore({
+  opened,
+  failed,
+  stillListed = 0,
+}: Omit<RestoreCounts, 'stillListed'> & { stillListed?: number }): string {
   return [
     `Opened ${tabCount(opened)} in the background.`,
     failed > 0 && `${tabCount(failed)} would not open, and stayed on the list.`,

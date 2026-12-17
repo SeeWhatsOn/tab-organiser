@@ -1,12 +1,12 @@
 import { checkTabs } from '@tab-organiser/suggestions';
-import type { ParkedFocus, ParkedTab } from '../park-list/park-list';
+import type { Session } from '../sessions/session-list';
 import { isWebPage, tabsInView, type OpenTab } from '../open-tabs/open-tab';
 
 /** Something the user can focus on, and its open tabs. */
 export type FocusChoice = { key: string; name: string; tabIds: number[] };
 
-/** The tabs set aside for one focus. The focus is on for as long as any are left. */
-export type FocusSet = ParkedFocus & { urls: string[] };
+/** A focus that is on: the session its other tabs were saved in. */
+export type FocusSet = { sessionId: string; name: string; startedAt: number; urls: string[] };
 
 /**
  * What the user can focus on: their Chrome tab groups. Groups with the same name count as one.
@@ -42,22 +42,23 @@ export function pickTabsToSetAside(
   return tabs.filter(({ id, incognito, url }) => !staying.has(id) && !incognito && isWebPage(url));
 }
 
-/** The tabs set aside for each focus, the newest focus first. */
-export function listFocusSets(parkedTabs: readonly ParkedTab[]): FocusSet[] {
-  const sets = new Map<number, FocusSet>();
-  for (const { url, focus } of parkedTabs) {
-    if (!focus) continue;
-    const set = sets.get(focus.startedAt) ?? { ...focus, urls: [] };
-    sets.set(focus.startedAt, { ...set, urls: [...set.urls, url] });
-  }
-  return [...sets.values()].toSorted((a, b) => b.startedAt - a.startedAt);
+/** The focuses that are on, the newest first. */
+export function listFocusSets(sessions: readonly Session[]): FocusSet[] {
+  return sessions
+    .flatMap(({ id, name, focus, pages }) =>
+      focus
+        ? [{ sessionId: id, name, startedAt: focus.startedAt, urls: pages.map(({ url }) => url) }]
+        : [],
+    )
+    .toSorted((a, b) => b.startedAt - a.startedAt);
 }
 
-/** Ends a focus but leaves its tabs parked, as one topic. Their time to expire starts now. */
-export function releaseFocusSet(tabs: ParkedTab[], startedAt: number, now: number): ParkedTab[] {
-  return tabs.map((tab) => {
-    const { focus, ...rest } = tab;
-    if (focus?.startedAt !== startedAt) return tab;
-    return { ...rest, parkedAt: now, topic: `Set aside for ${focus.name}` };
+/** Ends a focus. Its session stays saved, with its pages. */
+export function endFocusIn(sessions: Session[], id: string): Session[] {
+  if (!sessions.some((session) => session.id === id && session.focus)) return sessions;
+  return sessions.map((session) => {
+    if (session.id !== id) return session;
+    const { focus: _, ...rest } = session;
+    return rest;
   });
 }

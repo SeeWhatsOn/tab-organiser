@@ -106,6 +106,17 @@ describe('saveSession', () => {
     ]);
   });
 
+  it('starts a focus: keeps the tabs in view open and out, and marks the session', async () => {
+    const { api, sessions, openIds } = setUp({ 1: tab(1), 2: tab(2, { isInView: true }) });
+    const { session } = await saveSession([1, 2], 'Write essay', sessions, api, NOW, {
+      keepActive: true,
+      focus: { startedAt: NOW },
+    });
+    expect(session?.pages.map(({ url }) => url)).toEqual(['https://example.com/1']);
+    expect(session?.focus).toEqual({ startedAt: NOW });
+    expect(openIds()).toEqual([2]);
+  });
+
   it('saves nothing and closes nothing when no tab can be saved', async () => {
     const { api, sessions, openIds } = setUp({ 1: tab(1, { pinned: true }) });
     const { session } = await saveSession([1], 'Pinned', sessions, api, NOW);

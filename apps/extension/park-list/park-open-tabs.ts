@@ -88,6 +88,26 @@ async function openAndCount(urls: readonly string[], windowId?: number): Promise
   return counts;
 }
 
+/**
+ * Opens pages saved in a session in the background of a normal window, and counts them for the
+ * weekly recap. The parked list isn't touched.
+ */
+export async function openSavedPages(
+  urls: readonly string[],
+): Promise<{ opened: number; failed: number }> {
+  const counts = { opened: 0, failed: 0 };
+  for (const url of urls) {
+    try {
+      await openInNormalWindow(url);
+      counts.opened += 1;
+    } catch {
+      counts.failed += 1;
+    }
+  }
+  await countQuietly(weeklyRecap.recordRestored(counts.opened, Date.now()));
+  return counts;
+}
+
 /** Reads the parked tabs, leaving out any that turned out to still be open. */
 export async function readParkedTabs(): Promise<ParkedTab[]> {
   return parkList.list(await readOpenPages());

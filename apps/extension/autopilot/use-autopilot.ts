@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { onParkListChange } from '../park-list/chrome-park-list';
 import type { ParkedTab } from '../park-list/park-list';
 import { readParkedTabs } from '../park-list/park-open-tabs';
+import { listFocusSets, type FocusSet } from '../focus-mode/focus-sets';
+import { onSessionsChange, sessionList } from '../sessions/chrome-sessions';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
 import type { LoggedRun } from './activity-log';
@@ -15,6 +17,8 @@ export type AutopilotView = {
   state: AutopilotState;
   runs: LoggedRun[];
   parkedTabs: ParkedTab[];
+  /** The focuses that are on. Autopilot waits while there are any. */
+  focusSets: FocusSet[];
   /** When this was read. */
   now: number;
 };
@@ -34,8 +38,10 @@ export function useAutopilot(showError: ShowError): {
   const [isBusy, setIsBusy] = useState(false);
 
   const reload = useCallback(() => {
-    Promise.all([autopilotState.load(), activityLog.list(), readParkedTabs()])
-      .then(([state, runs, parkedTabs]) => setView({ state, runs, parkedTabs, now: Date.now() }))
+    Promise.all([autopilotState.load(), activityLog.list(), readParkedTabs(), sessionList.list()])
+      .then(([state, runs, parkedTabs, sessions]) =>
+        setView({ state, runs, parkedTabs, focusSets: listFocusSets(sessions), now: Date.now() }),
+      )
       .catch((e: unknown) => showError(`Could not read Autopilot: ${errorMessage(e)}`));
     describeNextRun()
       .then(setPreview)
@@ -44,7 +50,7 @@ export function useAutopilot(showError: ShowError): {
 
   useEffect(() => {
     reload();
-    const stops = [onAutopilotChange(reload), onParkListChange(reload)];
+    const stops = [onAutopilotChange(reload), onParkListChange(reload), onSessionsChange(reload)];
     // A page can stay open for days, so its times and preview would go out of date.
     document.addEventListener('visibilitychange', reload);
     return () => {
