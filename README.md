@@ -126,7 +126,7 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 | Added with | **Park**, for one tab, the ticked tabs or a tab group | **Save for later** |
 | The open tab | Closes | Stays open |
 | Kept for | 30 days, or a time you pick. Starred tabs, snoozed tabs and tabs set aside for a focus don't expire | Until you remove it |
-| Opening it again | **Restore** opens it in the background and takes it off the list | **Reopen** opens it and leaves it on the list |
+| Opening it again | **Restore** opens it in the background and takes it off the list. Never in an incognito window | **Reopen** opens it and leaves it on the list |
 
 - **Topics:** parked tabs are grouped by topic, then by day. The topic is the name of the tab group the tab was in, or else the [topic the AI found](#topics). **Restore all** opens a whole topic.
 - **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup after that, and the popup says how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.

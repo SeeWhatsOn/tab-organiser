@@ -6,6 +6,7 @@ import { tabsInView } from '../tab-budget/open-tab';
 import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { parkList } from './chrome-park-list';
+import { openInNormalWindow } from './normal-window';
 import type { OpenPage, ParkedTab } from './park-list';
 import {
   parkTabs,
@@ -65,7 +66,7 @@ export async function countParkedTabs(): Promise<void> {
 
 /**
  * Opens parked tabs in the background, and takes each off the list once it is open. They open in
- * the current window, unless you pass another.
+ * a normal window, never an incognito one, unless you pass another.
  */
 export async function restoreParkedTabs(
   urls: readonly string[],
@@ -78,8 +79,7 @@ export async function restoreParkedTabs(
 async function openAndCount(urls: readonly string[], windowId?: number): Promise<RestoreCounts> {
   const counting: Promise<void>[] = [];
   const counts = await restoreTabs(urls, parkList, async (url) => {
-    // In the background, because switching tabs can close the popup before the list is updated.
-    await browser.tabs.create({ url, windowId, active: false });
+    await openInNormalWindow(url, windowId);
     // Counted one by one, in case the popup is closed half way. Not waited for until the end.
     counting.push(countQuietly(weeklyRecap.recordRestored(1, Date.now())));
   });
