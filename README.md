@@ -186,7 +186,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 |---|---|
 | **What it parks** | Tabs unused for longer than your tab age setting, then the longest unseen ones until you are back within budget |
 | **What it sleeps** | Nothing, until you tick **Let Autopilot put idle tabs to sleep**. Then, after parking, the idle tabs that are left |
-| **What it leaves alone** | Protected tabs, the tab in view in each window (both halves of a split view), tabs used in the last 10 minutes, incognito tabs and pages that aren't on the web |
+| **What it leaves alone** | Protected tabs, the tab in view in each window (both halves of a split view), tabs used in the last 10 minutes (counted from when you leave the tab), incognito tabs and pages that aren't on the web |
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
 | **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up. It also waits while you focus |
 | **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |
@@ -345,6 +345,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-17 | Offer to wrap up a session when you switch area, or when you haven't touched it for a day. One offer at a time, and one click to accept. Not built yet | The assistant should do the remembering, without nagging |
 | 2026-12-17 | Read page text only on sites you have said are fine to read. Never in incognito tabs, protected sites or known private sites. Save the summary, not the text. Not built yet | You can't tell that a page is private without reading it, so the choice has to come first |
 | 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Not built yet | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
+| 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 
 ## Development
 
@@ -519,7 +520,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |

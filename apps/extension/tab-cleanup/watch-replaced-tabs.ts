@@ -1,5 +1,6 @@
 import { parkList } from '../park-list/chrome-park-list';
 import { errorMessage } from '../read-later/error-message';
+import { followTabInView } from '../tab-budget/read-open-tabs';
 import { closingTabs } from '../weekly-recap/chrome-weekly-recap';
 import { followTabInUndo } from './close-and-reopen-tabs';
 
@@ -9,7 +10,12 @@ import { followTabInUndo } from './close-and-reopen-tabs';
  */
 export function watchReplacedTabs(): void {
   browser.tabs.onReplaced.addListener((newId, oldId) => {
-    for (const follow of [parkList.replaceTabId, closingTabs.replaceTabId, followTabInUndo]) {
+    for (const follow of [
+      parkList.replaceTabId,
+      closingTabs.replaceTabId,
+      followTabInUndo,
+      followTabInView,
+    ]) {
       follow(oldId, newId).catch((e: unknown) => console.error(`Replaced tab: ${errorMessage(e)}`));
     }
   });

@@ -1,11 +1,26 @@
+import { chromeSharedValue } from './chrome-saved-value';
+import { createLastInView } from './last-in-view';
 import type { OpenTab } from './open-tab';
 
 /** `tabs.SPLIT_VIEW_ID_NONE`, which is missing before Chrome 140. */
 const NO_SPLIT_VIEW = -1;
 
-/** Reads the open tabs in every window. */
+const lastInView = createLastInView(chromeSharedValue('session', 'lastInView'));
+
+/** Reads the open tabs in every window. `lastAccessed` is when the user was last on the tab. */
 export async function readOpenTabs(): Promise<OpenTab[]> {
-  return (await browser.tabs.query({})).flatMap(toOpenTab);
+  const tabs = (await browser.tabs.query({})).flatMap(toOpenTab);
+  return lastInView.apply(tabs, Date.now());
+}
+
+/** Saves which tabs are in view, so `readOpenTabs` knows when the user leaves them. */
+export async function noteTabsInView(): Promise<void> {
+  await lastInView.note((await browser.tabs.query({})).flatMap(toOpenTab), Date.now());
+}
+
+/** Keeps the times right when Chrome gives an open tab a new id. */
+export function followTabInView(oldId: number, newId: number): Promise<void> {
+  return lastInView.replaceTabId(oldId, newId);
 }
 
 /** Turns a Chrome tab into plain data. Empty if it has no id, as in a devtools window. */
