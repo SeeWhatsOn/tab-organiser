@@ -79,7 +79,7 @@ export function TabGroupsPanel({
         {groups.map(({ group, tabIds }) => (
           <li key={tabIds.join()} className="tab-group">
             <h3>{group.name}</h3>
-            {group.reason && <p className="tab-group-reason">{group.reason}</p>}
+            <p className="tab-group-reason">{group.reason}</p>
             <ul className="tab-group-tabs">
               {tabIds.map((id) => (
                 <li key={id}>{titles.get(id)}</li>

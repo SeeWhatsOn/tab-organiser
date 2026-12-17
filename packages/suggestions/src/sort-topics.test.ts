@@ -65,7 +65,14 @@ describe('sortTopics: asking the model', () => {
       reply({ name: 'Noodles', tabs: [1, '2'] }),
     );
     expect(topics).toEqual(['Noodles', 'Noodles', undefined]);
-    expect(groups).toEqual([{ name: 'Noodles', tabIds: [901, 902], windowId: 1 }]);
+    expect(groups).toEqual([
+      {
+        name: 'Noodles',
+        tabIds: [901, 902],
+        reason: 'Their titles and addresses suggest the same topic.',
+        windowId: 1,
+      },
+    ]);
     expect(ai).toEqual({ state: 'done' });
     expect(prompts).toHaveLength(1);
   });

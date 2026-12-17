@@ -214,7 +214,7 @@ Click **Put 5 tabs to sleep** in the popup, or let Autopilot do it. A sleeping t
 
 ### Topics
 
-Open the popup and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups.
+Open the popup and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups. Each says why its tabs belong together.
 
 | Step | What happens | Sent to the AI |
 |---|---|---|

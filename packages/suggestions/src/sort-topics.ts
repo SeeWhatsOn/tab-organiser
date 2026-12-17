@@ -25,6 +25,9 @@ const CLEAR_MATCH = 0.1;
  */
 const MAX_TIMES_SENT = 5;
 
+/** Why tabs are in one topic. Words and models both judge by titles and addresses only. */
+const TOPIC_REASON = 'Their titles and addresses suggest the same topic.';
+
 /** A page that fitted no topic, and how many times the model was asked about it. */
 export type NoTopic = { timesSent: number };
 
@@ -88,6 +91,7 @@ export async function sortTopics({
   const groups = [...groupByTopic(sorted)].map(([name, topicTabs]) => ({
     name,
     tabIds: topicTabs.map(({ id }) => id),
+    reason: TOPIC_REASON,
   }));
   return {
     tabs: applySavedTopics(allTabs, topics),
