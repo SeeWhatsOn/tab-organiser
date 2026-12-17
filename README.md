@@ -73,7 +73,7 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 | Kept for | 30 days, or a time you pick. Starred tabs, snoozed tabs and tabs set aside for a focus don't expire | Until you remove it |
 | Opening it again | **Restore** opens it in the background and takes it off the list | **Reopen** opens it and leaves it on the list |
 
-- **Topics:** parked tabs are grouped by topic, then by day. Until tabs are sorted into topics ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)), the topic is the name of the tab group the tab was in. **Restore all** opens a whole topic.
+- **Topics:** parked tabs are grouped by topic, then by day. The topic is the name of the tab group the tab was in, or else the [topic the AI found](#topics). **Restore all** opens a whole topic.
 - **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup after that, and the popup says how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first.
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
@@ -93,7 +93,7 @@ Pick a tab group in the popup and click **Start focus**. It shows how many tabs 
 | **A second focus** | Sets more tabs aside under its own name. The first set stays, and you end each one by itself |
 | **Autopilot and the budget nudge** | Both wait while a focus is on. After the tabs come back, Autopilot waits a whole interval and the nudge stays quiet for 4 hours |
 
-A focus lasts through a Chrome restart. It is over once none of its tabs are left on the parked list. Focusing on a topic needs [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30).
+A focus lasts through a Chrome restart. It is over once none of its tabs are left on the parked list. You can't focus on a topic yet unless it is a tab group.
 
 ### Snooze
 
@@ -114,11 +114,11 @@ Click **Snooze** on a tab in the popup. It shows on the parked list with the tim
 
 ### Tab budget and protected sites
 
-Set both on the settings page (**Settings** in the popup). The toolbar icon shows your tab count: green, amber from 80% of your budget, red when you're over it.
+Set both on the settings page (**Settings** in the popup). The toolbar icon shows your tab count: green, amber from 80% of your budget, red when you're over it. Being over your topic budget makes it red too. Hover over it to see both counts.
 
 | Rule | How it works |
 |---|---|
-| Budget | 30 tabs and 8 topics by default. Topics can't be changed yet and only count once tabs are sorted into them ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)) |
+| Budget | 30 tabs and 8 topics by default. Your named tab groups count as topics, and so do [topics the AI found](#topics) |
 | What counts | Every open tab, including protected ones |
 | Parked first | Just enough tabs to get back within budget, the longest unseen first. Over the topic budget, whole topics go, the longest unseen first |
 | Protected sites | `example.com` also covers `www.example.com` and `docs.example.com`. `docs.example.com` covers only itself and its own subdomains. Paths and ports are ignored |
@@ -141,7 +141,8 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 - **If a setting can't be read,** nothing is parked or put to sleep, and the log says why.
 - **The log** stays on this computer. It keeps up to 50 runs, about 1,000 pages and 30 days. Old runs are dropped when a new one is logged. It can list pages you have since removed from your parked tabs, so there is a **Clear this log** button.
 - **Unsent text:** text typed into a page can be lost when its tab is parked or put to sleep. Protect sites where you write.
-- **Still to come:** grouping by topic ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)).
+- **Not counted:** your topic budget. Autopilot only uses the tab budget so far.
+- **Still to come:** grouping by topic. Topic sorting works in the background ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)), but Autopilot doesn't use it yet.
 
 ### Sleeping idle tabs
 
@@ -154,13 +155,30 @@ Click **Put 5 tabs to sleep** in the popup, or let Autopilot do it. A sleeping t
 | **What you lose** | The page loads again when you click it. Text you typed but didn't send can be lost, and so can anything the page was still doing, such as an upload or a silent call. Chrome doesn't warn about this, so protect those sites |
 | **In the log** | Autopilot's log lists the tabs it put to sleep. Your own clicks aren't logged |
 
+### Topics
+
+Open the popup and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups.
+
+| Step | What happens | Sent to the AI |
+|---|---|---|
+| 1. Rules | A tab in a named tab group has that name as its topic. A page sorted before keeps its topic | No |
+| 2. Matching words | A tab that clearly shares words with the tabs of an open topic joins it | No |
+| 3. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
+
+- **Each page is sent only once,** even if no topic fits it. It is sent again only if a request failed, or once its saved topic is gone.
+- **The same page** means the same site, path and params that pick the content. A new title, tracking or a place on the page doesn't count as a new page.
+- **Saved on this computer:** the page's address and its topic, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved topics** on the settings page removes them all.
+- **Changing your AI provider** keeps saved topics, so pages aren't sent again to the new one.
+- **Never sent or saved:** incognito tabs, pinned tabs, pages that aren't `http` or `https`, and the names you give your tab groups.
+- **A limit:** a page that fitted no topic isn't compared with later ones. Delete your saved topics to sort everything again.
+
 ### Nudges
 
 Nudges are system notifications, so they work with the popup closed. They never name a page, and nothing happens to your tabs until you click. Turn them off on the settings page with **Show nudges**.
 
 | Nudge | When | Goes quiet |
 |---|---|---|
-| Over budget | You open a tab while over budget | For 4 hours once shown, or 24 hours if you dismiss it |
+| Over budget | You open a tab while over your tab or topic budget | For 4 hours once shown, or 24 hours if you dismiss it |
 | Already open | A new tab loads a page another tab has. **Switch** takes you to that tab and leaves the new one open | For that page, 24 hours if you dismiss it, or until Chrome restarts |
 
 - **Park** picks the oldest tabs again when you click, and never parks more than the nudge said. Tabs in view stay open. If fewer are parked, a notification says so.
@@ -208,11 +226,11 @@ Early development. Work is tracked as GitHub issues.
 | [#25](https://github.com/SeeWhatsOn/tab-organiser/issues/25) | Rules engine: budget, age, duplicates, protected tabs | Built (manual Chrome check pending) |
 | [#26](https://github.com/SeeWhatsOn/tab-organiser/issues/26) | Tab budget badge, over-budget nudge, duplicate catch | Built (manual Chrome check pending) |
 | [#27](https://github.com/SeeWhatsOn/tab-organiser/issues/27) | Park list: park instead of close, restore, expiry. Includes the bookmark copy setting ([#20](https://github.com/SeeWhatsOn/tab-organiser/issues/20)) | Built (manual Chrome check pending) |
-| [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Parking and sleeping built (manual Chrome check pending). Grouping needs #30 |
+| [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Parking and sleeping built (manual Chrome check pending). Grouping by topic not started |
 | [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Built (manual Chrome check pending) |
-| [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Not started |
+| [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Built (manual Chrome check pending) |
 | [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Jev as an opt-in provider | Not started |
-| [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Built for tab groups (manual Chrome check pending). Focusing on a topic needs #30 |
+| [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Built for tab groups (manual Chrome check pending). Focusing on a topic not started |
 | [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Built (manual Chrome check pending) |
 
 - **Spec:** [#1](https://github.com/SeeWhatsOn/tab-organiser/issues/1)
@@ -235,7 +253,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | Keep one cloud API key at a time, inside the saved provider choice. Switching provider deletes it | No forgotten keys left on disk. The cost is pasting the key again if you switch back |
 | 2026-12-16 | Write our own message for every cloud error, and drop the original error | A provider's error text can repeat part of the key, and the SDK's error holds the whole prompt |
 | 2026-12-16 | Let an opt-in Autopilot run actions you can undo: park, group and sleep. Closing a tab without parking it always needs a click. So far it parks (#28) and sleeps (#29) | Tabs pile up when every action needs a click. Undo makes it safe to automate |
-| 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL. Not built yet (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
+| 2026-12-16 | Sort tabs with a tiered engine: rules, then a fast decision model, then an LLM. Save results per URL (#30) | The cheapest tier that works keeps it fast. Saved results mean each URL goes to a model at most once |
 | 2026-12-16 | Undo a close by reopening saved addresses, not with Chrome's `sessions` API | `sessions` would bring back page history, but it needs a new permission and lists at most 25 closed items. A batch can be bigger |
 | 2026-12-16 | Keep parked tabs in their own saved list, not in the Read later list | Parked tabs expire and leave when restored. Read later items do neither, so tabs people saved before can't be deleted by the new expiry |
 | 2026-12-16 | Parking doesn't change what **Undo close** brings back. Restoring undoes a park | One way back for each action. Sharing the undo would reopen tabs and leave them on the parked list too |
@@ -261,6 +279,12 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-16 | A focus parks tabs in every window, but leaves the tab in view in each. Autopilot and the over-budget nudge wait until it ends | No window closes. The oldest tabs left may be the ones the user is focusing on |
 | 2026-12-16 | Move a snoozed tab's return time 5 minutes on before opening it, then take it off the list | If Chrome stops half way, the tab is due again instead of lost. The page isn't opened again if it is already open |
 | 2026-12-16 | With no Chrome window open, a snoozed tab waits for one. It doesn't open a window | On a Mac, Chrome keeps running without windows. One appearing by itself would interrupt |
+| 2026-12-17 | Suggested groups in the popup are the tabs' topics, not a separate request | Scored on Gemini Nano with 7 made-up tab lists, each in 3 tab orders. Topics averaged 79% and took 21 seconds for all 7. The old request averaged 66% and took 74 seconds. Two of the lists were new, and topics gained most on those (72% against 42%). On the other five it was 82% against 75%. Tab order alone can move one list's score by 30 points or more |
+| 2026-12-17 | Sort topics with one request held to a reply schema, with every list and text in it limited | Nano answered about 3 times faster than without. Asking it to pick from a fixed list of topics was slower and scored 75% over the same lists and orders. Only Nano is held to the schema. Other providers get the shape in the prompt, because they weren't tested with one |
+| 2026-12-17 | Tier 2 compares words, and only settles clear matches with open topics | It costs nothing, but does little. With each tab of the 7 lists taken as new in turn, it placed 10 of 55, none wrongly. In the evals it placed none of the 11 tabs that had a topic. Grouping a whole window by words scored about 30%, so that isn't used |
+| 2026-12-17 | No embeddings library for now | It could replace the word comparison (`compareTexts`). The smallest fit is Transformers.js with `all-MiniLM-L6-v2` (23 MB, English only), plus about 14 to 27 MB of WebAssembly. The extension is 2 MB today. Its quality on tabs isn't tested |
+| 2026-12-17 | Run Gemini Nano straight from the service worker. No offscreen page | Tested in Chrome 158 with no extension page open. It sorts tabs after a cold start. Chrome stops the worker after 30 seconds without an extension API call, which cut off a long prompt. Calling one every 20 seconds let a 45 second prompt finish. The model must already be downloaded, because a download needs a click |
+| 2026-12-17 | Give up on Nano after 60 seconds and ask once more. Other models get 5 minutes and one try | Some requests never got an answer, mostly while the computer was low on power or asleep. A new request then usually worked |
 
 ## Development
 
@@ -329,11 +353,18 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup is checked by hand in a real browser.
 
 ### Score the AI with evals
 
-Evals send made-up tab lists to a real model, through the same `suggestTabs` call the app uses, and score the groups it suggests.
+Evals send made-up tab lists to a real model, through the same calls the app uses, and score the result. Each kind of case gets its own average.
+
+| Kind | What it tests |
+|---|---|
+| `groups` | Asking for groups in one request with `suggestTabs`. The popup did this before topics. Kept to compare with |
+| `topics` | Sorting the same tabs into topics with `sortTopics`, as the popup does |
+| `new tabs, tier 2 alone` | New tabs in a window that is already sorted, matched by words only |
+| `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
 
 ```bash
 bun run eval                                                # Gemini Nano, in Chrome
@@ -351,13 +382,13 @@ Leave out `--model` to see the choices. For a cloud provider, those are only the
 read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press Enter
 ```
 
-**The score** is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. The command only fails if a case gets no usable answer.
+**The score** for `groups` and `topics` is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. For new tabs, it is the share that got the right topic, or rightly got none. The command only fails if a case gets no usable answer.
 
 **To add a case:**
 
 1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before it calls `suggestTabs`.
 2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
-3. Add it to the list in `packages/evals/cases/index.ts`, which runs from easy to hard.
+3. Add it to `groupCases` in `packages/evals/cases/index.ts`. It is then run as both `groups` and `topics`.
 
 | `expect` field | Meaning |
 |---|---|
@@ -408,7 +439,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/read-later/` | Read-later list: saving, the AI's hints, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
 | `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, snoozing, and the settings for parked and saved tabs |
 | `apps/extension/focus-mode/` | Focus mode: choosing a tab group, parking everything else, and bringing it back, with its popup panel |
-| `apps/extension/tab-groups/` | Asking the AI for all its suggestions, and its suggested groups with accept and reject |
+| `apps/extension/tab-groups/` | Asking the AI for all its suggestions, sorting tabs into topics, the saved topics, and the suggested groups with accept and reject |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, undo, and following tabs whose id changes |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
@@ -416,8 +447,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/autopilot/` | Autopilot: the timer, pause, choosing what to park, the activity log and undo, with its popup panel and settings. Also sleeping idle tabs, from the popup or Autopilot |
 | `apps/extension/weekly-recap/` | Weekly recap: counting parked, restored and slept tabs and the peak, with its popup panel and setting |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
-| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring |
-| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic |
+| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring. Also `sortTopics`, which sorts tabs into topics |
+| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic. `compareTexts` says how alike texts are, without a model |
 | `packages/evals/` | Made-up tab lists, and the script that scores a real model on them |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
@@ -428,7 +459,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab budget and protected sites, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |
