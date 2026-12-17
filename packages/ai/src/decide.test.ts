@@ -69,7 +69,7 @@ function ask(fetchFn: typeof fetch) {
 describe('decide problems', () => {
   it('says Ollama is not running when nothing answers', async () => {
     await expect(ask(stopped)).rejects.toThrow(
-      "Can't reach http://localhost:11434/v1. Check that Ollama is running.",
+      "Can't reach http://localhost:11434/v1. Check that Ollama is running, and that Chrome still lets Tab Overdrive reach it.",
     );
   });
 
@@ -89,7 +89,7 @@ describe('decide problems', () => {
       body: '{"error":"registry.ollama.ai/library/qwen3.5:9b does not support decision"}',
     });
     await expect(ask(fetchFn)).rejects.toThrow(
-      'The model "clef-flash" can\'t answer decision questions. Choose Clef Flash in AI settings.',
+      'The model "clef-flash" can\'t answer decision questions. Choose Clef Flash under "Sorting tabs into tasks" in Settings.',
     );
   });
 
@@ -120,11 +120,11 @@ describe('decide problems', () => {
     await expect(decide('state', questions)).rejects.toThrow('The AI took too long to answer.');
     expect(cancelled).toBe(true);
   });
-});
 
-it('fails when the model picks an option that was not offered', async () => {
-  const body = OLLAMA_REPLY.replace('"choice":"japan"', '"choice":"paris"');
-  const { fetchFn } = fakeOllama({ status: 200, body });
-  const decide = createDecide(clef, 'chrome-extension://abc', fetchFn);
-  await expect(decide('state', questions)).rejects.toThrow("couldn't be read");
+  it('fails when the model picks an option that was not offered', async () => {
+    const body = OLLAMA_REPLY.replace('"choice":"japan"', '"choice":"paris"');
+    const { fetchFn } = fakeOllama({ status: 200, body });
+    const decide = createDecide(clef, 'chrome-extension://abc', fetchFn);
+    await expect(decide('state', questions)).rejects.toThrow("couldn't be read");
+  });
 });

@@ -67,20 +67,22 @@ export function createDecide(
         request.abort();
       }, waitMs);
     });
-    const ask = async () => {
+    async function ask(): Promise<Answers<typeof questions>> {
       const reply = await fetchFn(`${baseUrl}/systemone`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ model, state, questions }),
         signal: request.signal,
       }).catch(() => {
-        throw new Error(`Can't reach ${baseUrl}. Check that Ollama is running.`);
+        throw new Error(
+          `Can't reach ${baseUrl}. Check that Ollama is running, and that Chrome still lets Tab Overdrive reach it.`,
+        );
       });
       if (!reply.ok) throw new Error(await problemOf(reply));
       const answers = readAnswers(await reply.json().catch(() => undefined), questions);
       if (!answers) throw new Error("The decision model's answer couldn't be read.");
       return answers;
-    };
+    }
     try {
       return await Promise.race([ask(), limit]);
     } finally {
@@ -97,7 +99,7 @@ export function createDecide(
     // Ollama's own wording is safe to read but not to show: it can be long and technical.
     const text = await reply.text().catch(() => '');
     if (text.includes('does not support decision')) {
-      return `The model "${model}" can't answer decision questions. Choose Clef Flash in AI settings.`;
+      return `The model "${model}" can't answer decision questions. Choose Clef Flash under "Sorting tabs into tasks" in Settings.`;
     }
     return `The decision model on ${baseUrl} has a problem (error ${reply.status}).`;
   }

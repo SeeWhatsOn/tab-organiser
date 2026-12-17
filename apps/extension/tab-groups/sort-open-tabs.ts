@@ -48,9 +48,9 @@ export async function sortOpenTabs(): Promise<TopicSort> {
       tabs,
       saved: await savedTopics.load(Date.now()),
       compareTexts,
-      ai: isReady ? keepingAwake(createAi(settings)) : undefined,
+      ai: isReady ? keepingAwake<Ai>(createAi(settings)) : undefined,
       // If it fails, nothing is sorted, and its message says what to fix.
-      decide: decision && keepingAwakeToDecide(createDecide(decision, location.origin)),
+      decide: decision && keepingAwake<Decide>(createDecide(decision, location.origin)),
       unsentSites: unsentSites(settings, protectedSites),
       // Straight away, because closing the popup stops the sort half way.
       onFound: save,
@@ -82,26 +82,14 @@ async function readTabsWithGroupNames(): Promise<OpenTab[]> {
   });
 }
 
-/** Keeps the service worker running until each answer is there. */
-function keepingAwakeToDecide(decide: Decide): Decide {
-  return async (state, questions) => {
+/** Keeps the service worker running until each reply or answer is there. */
+function keepingAwake<F extends (...args: never[]) => Promise<unknown>>(ask: F): F {
+  return (async (...args: Parameters<F>) => {
     const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
     try {
-      return await decide(state, questions);
+      return await ask(...args);
     } finally {
       clearInterval(keepAlive);
     }
-  };
-}
-
-/** Keeps the service worker running until each reply is there. */
-function keepingAwake(ai: Ai): Ai {
-  return async (prompt, options) => {
-    const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
-    try {
-      return await ai(prompt, options);
-    } finally {
-      clearInterval(keepAlive);
-    }
-  };
+  }) as F;
 }

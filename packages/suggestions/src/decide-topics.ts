@@ -2,7 +2,7 @@ import type { ChoiceQuestion, Decide } from '@tab-organiser/ai/decide';
 import { shortAddress } from './short-address';
 import type { TabSnapshot } from './tab-snapshot';
 
-/** Clef takes 2 to 26 options, and one is always "none". */
+/** Clef takes 2 to 26 options, and one is always "none". Options are keyed t1, t2… for short. */
 const MAX_TASKS = 25;
 
 const NONE = 'none';
@@ -11,7 +11,7 @@ const NONE = 'none';
  * How sure Clef must be to put a tab in a task without the text model. Below it, the tab is left
  * for the text model.
  */
-export const SURE_ENOUGH = 0.5;
+const SURE_ENOUGH = 0.5;
 
 /**
  * Asks the decision model which task each tab belongs to, one tab at a time. Returns the tabs it

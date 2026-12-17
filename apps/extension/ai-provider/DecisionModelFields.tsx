@@ -55,7 +55,10 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
 
   async function turnOn() {
     const settings = parseDecisionSettings({ baseUrl: OLLAMA_ADDRESS, model });
-    if (!settings) return;
+    if (!settings) {
+      setProblem(`"${model}" runs off this computer, so it can't sort tabs. Choose another.`);
+      return;
+    }
     setIsBusy(true);
     setProblem(undefined);
     try {
