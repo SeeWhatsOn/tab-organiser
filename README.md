@@ -1,8 +1,61 @@
 # Tab Overdrive
 
-A Chrome extension that helps you tame a huge number of open tabs.
+A Chrome extension that cleans up your tabs for you, like an assistant. It puts away what you've finished with and keeps it easy to find again.
 
-It looks at your open tabs and **suggests** what to do with each one. It acts only when you click, unless you turn on **Autopilot**.
+Today it **suggests** what to do with each tab, and acts only when you click, unless you turn on **Autopilot**. Saving your work as sessions with summaries comes next.
+
+## The goal
+
+Tabs pile up because closing them feels like losing something. The pile slows you down, and it uses up memory and battery.
+
+**Tab Overdrive should notice what you were doing, save it with a short summary, and clear it away.** You can pick it up again whenever you like.
+
+### When tabs pile up
+
+These are the situations it is built for. Check new features against them.
+
+| Situation | What happens now | What it should do |
+|---|---|---|
+| **Research** | You open lots of pages, then never group or close them | Save the pages as one session, with a summary of what you learned |
+| **Switching tasks** | A home task starts in the middle of a work one, and both stay open | Put one area away and bring the other back as you left it |
+| **Rabbit holes** | One link leads to another, and the first task is forgotten | Notice the drift, and offer to save the trail and go back |
+| **"Just in case" tabs** | You keep tabs open so you don't lose them | Make letting go feel safe |
+
+### User stories
+
+**Research**
+1. I want research tabs noticed as one session, so I don't have to group them myself.
+2. I want a short summary of what I found, so I don't have to read it all again.
+3. I want to reopen the whole session or just one page, so I can carry on from where I need to.
+4. I want to copy a session as Markdown, so I can keep it in Notion or my notes.
+
+**Switching tasks**
+
+5. I want each session to belong to an area such as Work or Home, so they don't mix.
+6. I want to switch area with one click, so I can pick up a task where I left it.
+7. I want to correct a wrong guess, so it's easy to fix.
+
+**Rabbit holes**
+
+8. I want a quiet offer to go back to what I started, so I notice when I've drifted.
+9. I want "This is my new task" to be just as easy to pick, so I'm never told off for following an idea.
+
+**Trust**
+
+10. I want it to offer to wrap up work I've left, so I don't have to remember.
+11. I want at most one offer at a time, so the assistant isn't another distraction.
+12. I want private pages never read, so I can trust it with all my tabs.
+
+### How we'll know it works
+
+Evals score the parts where the AI makes a judgement. Normal tests cover the rest, such as saving, closing and reopening.
+
+| Situation | What evals score |
+|---|---|
+| Research | Are the right tabs in the session? Is the summary true and useful? |
+| Switching tasks | Are work and home tabs told apart? |
+| Rabbit holes | Is the point where the topic changed found, without false alarms? |
+| Private pages | Are sensitive pages left alone? A miss here matters more than any other |
 
 ## What it does
 
@@ -229,7 +282,7 @@ Early development. Work is tracked as GitHub issues.
 | [#28](https://github.com/SeeWhatsOn/tab-organiser/issues/28) | Autopilot: timer, pause, activity log, undo | Parking and sleeping built (manual Chrome check pending). Grouping by topic not started |
 | [#29](https://github.com/SeeWhatsOn/tab-organiser/issues/29) | Sleep idle tabs | Built (manual Chrome check pending) |
 | [#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30) | Topic sorting with the tiered engine | Built (manual Chrome check pending) |
-| [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Jev as an opt-in provider | Not started |
+| [#31](https://github.com/SeeWhatsOn/tab-organiser/issues/31) | Optional decision model for sorting: Clef 2 instead of Jev | Not started |
 | [#32](https://github.com/SeeWhatsOn/tab-organiser/issues/32) | Focus mode and snooze | Built for tab groups (manual Chrome check pending). Focusing on a topic not started |
 | [#33](https://github.com/SeeWhatsOn/tab-organiser/issues/33) | Weekly recap | Built (manual Chrome check pending) |
 
@@ -285,6 +338,10 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-17 | No embeddings library for now | It could replace the word comparison (`compareTexts`). The smallest fit is Transformers.js with `all-MiniLM-L6-v2` (23 MB, English only), plus about 14 to 27 MB of WebAssembly. The extension is 2 MB today. Its quality on tabs isn't tested |
 | 2026-12-17 | Run Gemini Nano straight from the service worker. No offscreen page | Tested in Chrome 158 with no extension page open. It sorts tabs after a cold start. Chrome stops the worker after 30 seconds without an extension API call, which cut off a long prompt. Calling one every 20 seconds let a 45 second prompt finish. The model must already be downloaded, because a download needs a click |
 | 2026-12-17 | Give up on Nano after 60 seconds and ask once more. Other models get 5 minutes and one try | Some requests never got an answer, mostly while the computer was low on power or asleep. A new request then usually worked |
+| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary, an area and its tabs. Not built yet | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
+| 2026-12-17 | Offer to wrap up a session when you switch area, or when you haven't touched it for a day. One offer at a time, and one click to accept. Not built yet | The assistant should do the remembering, without nagging |
+| 2026-12-17 | Read page text only on sites you have said are fine to read. Never in incognito tabs, protected sites or known private sites. Save the summary, not the text. Not built yet | You can't tell that a page is private without reading it, so the choice has to come first |
+| 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Not built yet | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
 
 ## Development
 
