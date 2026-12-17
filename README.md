@@ -17,7 +17,7 @@ These are the situations it is built for. Check new features against them.
 | Situation | What happens now | What it should do |
 |---|---|---|
 | **Research** | You open lots of pages, then never group or close them | Save the pages as one session, with a summary of what you learned |
-| **Switching tasks** | A home task starts in the middle of a work one, and both stay open | Put one area away and bring the other back as you left it |
+| **Switching tasks** | You start something new in the middle of another task, and both stay open | Save the task you leave, and offer it back when you return to it |
 | **Rabbit holes** | One link leads to another, and the first task is forgotten | Notice the drift, and offer to save the trail and go back |
 | **"Just in case" tabs** | You keep tabs open so you don't lose them | Make letting go feel safe |
 
@@ -25,14 +25,14 @@ These are the situations it is built for. Check new features against them.
 
 **Research**
 1. I want research tabs noticed as one session, so I don't have to group them myself.
-2. I want a short summary of what I found, so I don't have to read it all again.
+2. I want a short summary of what I was doing, why, and what I found, so I don't have to read it all again.
 3. I want to reopen the whole session or just one page, so I can carry on from where I need to.
 4. I want to copy a session as Markdown, so I can keep it in Notion or my notes.
 
 **Switching tasks**
 
-5. I want each session to belong to an area such as Work or Home, so they don't mix.
-6. I want to switch area with one click, so I can pick up a task where I left it.
+5. I want a new tab that fits a task I left to offer that task back, so I can carry on where I stopped.
+6. I want to bring back a whole task with one click, so I don't have to hunt for its old tabs.
 7. I want to correct a wrong guess, so it's easy to fix.
 
 **Rabbit holes**
@@ -53,7 +53,7 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 | Situation | What evals score |
 |---|---|
 | Research | Are the right tabs in the session? Is the summary true and useful? |
-| Switching tasks | Are work and home tabs told apart? |
+| Switching tasks | Is a new tab matched to the right task, open or saved? |
 | Rabbit holes | Is the point where the topic changed found, without false alarms? |
 | Private pages | Are sensitive pages left alone? A miss here matters more than any other |
 
@@ -339,6 +339,11 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 | 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
 | 2026-12-17 | Move most of the popup to a full page, and ask the AI only there | The popup had grown to 11 sections, and it closes when you click elsewhere, which lost suggestions still loading. Asking in both would send tabs twice. The cost is that topics are only updated when the page loads |
+| 2026-12-17 | Sort tabs into tasks with Clef Flash in Ollama, on this computer, through Ollama's decision endpoint (`/v1/systemone`). Gemini Nano stays a choice in Settings, but isn't the default. Replaces the Clef 2 row above. Not built yet (#31) | Clef picks from a list and says how sure it is. In a first test on made-up tabs it matched 6 of 6 to the right task, including "none of these", at about 0.3 seconds a question. It can't write text |
+| 2026-12-17 | Names and summaries come from a text model through the Vercel AI SDK: a local server, OpenAI or Anthropic, and maybe xAI later. Not built yet | Clef only answers typed questions. The SDK keeps every text model the same to call |
+| 2026-12-17 | Drop Work and Home areas (#42) | Tasks cover switching. A new tab that fits a task you left offers it back instead (#48) |
+| 2026-12-17 | Sessions never expire. Loose parked tabs still can | Sessions are a history to go back to. Losing one breaks "make letting go feel safe" |
+| 2026-12-17 | Offer to go back from a rabbit hole after 3 tabs in a row that don't follow on from the task or the last 3 tabs. Not built yet (#44) | Tested with Clef on two made-up trails. Judged against the task alone, a bug hunt that went deep got a false alarm. With the last 3 tabs, the drift got one offer at tab 7, and the bug hunt none |
 | 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
 
 ## Development

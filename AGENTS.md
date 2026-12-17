@@ -5,7 +5,8 @@ Chrome extension (Manifest V3) that suggests which tabs to close, group, merge o
 - **Goal:** an assistant that cleans up after the user, not a tab manager. Check features against "The goal" and its user stories in the README.
 - **Name:** users see "Tab Overdrive". The repo and `@tab-organiser/*` packages keep their old name.
 - **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
-- **Epic:** GitHub issue #23, with tasks #24 to #33.
+- **Epic:** GitHub issue #36 (sessions), with its sub-issues. The earlier epic, #23, is done.
+- **Models (planned, #31):** Clef Flash in Ollama sorts tabs into tasks, through Ollama's `/v1/systemone`. Names and summaries come from a text model through the Vercel AI SDK. Gemini Nano stays a choice, but won't be the default.
 
 ## Stack and commands
 
