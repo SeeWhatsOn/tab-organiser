@@ -12,8 +12,10 @@ import type { ParkedFocus, ParkedTab, ParkList } from './park-list';
 /** An open tab, as it is right now. */
 export type OpenTab = LiveTab & {
   title: string;
-  /** Whether it is the tab in view in its window. */
+  /** Whether it is the tab in use in its window. Closing it can close the popup. */
   active: boolean;
+  /** Whether the user can see it. In a split view, that is both halves. */
+  isInView: boolean;
   incognito: boolean;
   topic?: string;
 };
@@ -42,7 +44,7 @@ export type ParkResult = {
 
 export type ParkOptions = {
   now: number;
-  /** Treats the tab in view in each window as protected. Use it when nobody clicked. */
+  /** Treats the tabs in view in each window as protected. Use it when nobody clicked. */
   keepActive?: boolean;
   /** Snoozes the tabs: they open again by themselves at this time. */
   snoozedUntil?: number;
@@ -69,7 +71,7 @@ export async function parkTabs(
 
   async function readTab(id: number): Promise<OpenTab> {
     const tab = await api.readTab(id);
-    return keepActive && tab.active ? { ...tab, pinned: true } : tab;
+    return keepActive && tab.isInView ? { ...tab, pinned: true } : tab;
   }
 
   const tabs: TabToPark[] = [];

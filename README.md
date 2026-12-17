@@ -141,7 +141,7 @@ Pick a tab group in the popup and click **Start focus**. It shows how many tabs 
 | | How it works |
 |---|---|
 | **What it parks** | Every other tab, in all windows. They stay together on the parked list under the name of the group, and don't expire while the focus is on |
-| **What stays open** | The group, the tab in view in each window, protected tabs, and tabs that can't be parked. Groups with the same name count as one |
+| **What stays open** | The group, the tab in view in each window (both halves of a split view), protected tabs, and tabs that can't be parked. Groups with the same name count as one |
 | **New tabs** | Tabs you open during a focus stay open, then and when it ends |
 | **End focus and reopen** | Opens the tabs in the background of the window you click in, not in their old windows or tab groups. Any you restored or removed yourself are skipped. If one won't open, it stays set aside and you can click again |
 | **End focus, leave them parked** | Keeps them on the parked list as one topic. Their time to expire starts then |
@@ -186,7 +186,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 |---|---|
 | **What it parks** | Tabs unused for longer than your tab age setting, then the longest unseen ones until you are back within budget |
 | **What it sleeps** | Nothing, until you tick **Let Autopilot put idle tabs to sleep**. Then, after parking, the idle tabs that are left |
-| **What it leaves alone** | Protected tabs, the tab in view in each window, tabs used in the last 10 minutes, incognito tabs and pages that aren't on the web |
+| **What it leaves alone** | Protected tabs, the tab in view in each window (both halves of a split view), tabs used in the last 10 minutes, incognito tabs and pages that aren't on the web |
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
 | **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up. It also waits while you focus |
 | **Pause** | For 1 hour, until tomorrow at 8:00 local time, or until you turn it back on. Use the popup or a shortcut. The badge turns grey and shows `II` |

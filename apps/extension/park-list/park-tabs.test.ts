@@ -13,6 +13,7 @@ function tab(id: number, change: Partial<OpenTab> = {}): OpenTab {
     pinned: false,
     audible: false,
     active: false,
+    isInView: false,
     incognito: false,
     ...change,
   };
@@ -236,9 +237,17 @@ describe('parkTabs', () => {
   });
 
   it('can leave the tab in view alone, for parking nobody clicked', async () => {
-    const { api, list, openIds } = setUp({ 1: tab(1, { active: true }), 2: tab(2) });
+    const { api, list, openIds } = setUp({ 1: tab(1, { isInView: true }), 2: tab(2) });
     const { counts } = await parkTabs([1, 2], list, api, { now: NOW, keepActive: true });
     expect(counts).toEqual({ ...none, parked: 1, protected: 1 });
+    expect(openIds()).toEqual([1]);
+  });
+
+  it('leaves a tab alone that came into view by the time it would close', async () => {
+    const { api, list, open, openIds } = setUp({ 1: tab(1), 2: tab(2) });
+    const noteClosing = async () => void open.set(1, tab(1, { isInView: true }));
+    await parkTabs([1, 2], list, { ...api, noteClosing }, { now: NOW, keepActive: true });
+    expect(await list.list([])).toEqual([parked(2)]);
     expect(openIds()).toEqual([1]);
   });
 

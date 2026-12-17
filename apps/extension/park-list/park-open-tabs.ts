@@ -2,6 +2,8 @@ import { pageKey } from '@tab-organiser/suggestions';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
 import { savedTopics } from '../tab-groups/chrome-saved-topics';
+import { tabsInView } from '../tab-budget/open-tab';
+import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { parkList } from './chrome-park-list';
 import type { OpenPage, ParkedTab } from './park-list';
@@ -25,7 +27,7 @@ const chromeParkingApi: ParkingApi = {
 
 /**
  * Parks open tabs: saves them, then closes them. Works in the popup and the service worker. Pass
- * `keepActive` when nobody clicked, so the tab in view stays open. Pass `now` to find these tabs on
+ * `keepActive` when nobody clicked, so the tabs in view stay open. Pass `now` to find these tabs on
  * the list again by their `parkedAt`. Pass `snoozedUntil` or `focus` to snooze them or set them
  * aside. See `parkTabs` for what fails.
  */
@@ -106,7 +108,9 @@ async function toOpenTab(tab: Browser.tabs.Tab): Promise<OpenTab> {
     (await groupName(tab.groupId)) ??
     (await savedTopics.load(Date.now())).get(pageKey(url) ?? '') ??
     undefined;
-  return { url, pendingUrl, title, pinned, audible, active, incognito, topic };
+  // Only one half of a split view is active, so the other tabs are needed to know.
+  const isInView = tab.id !== undefined && tabsInView(await readOpenTabs()).has(tab.id);
+  return { url, pendingUrl, title, pinned, audible, active, isInView, incognito, topic };
 }
 
 // The user's own name for the tab's group comes before a topic the AI found.

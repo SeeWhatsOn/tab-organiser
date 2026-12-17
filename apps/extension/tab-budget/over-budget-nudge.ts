@@ -1,6 +1,6 @@
 import { checkTabs, type TabCheck } from '@tab-organiser/suggestions';
 import type { BudgetSettings } from './budget-settings';
-import { isWebPage, type OpenTab } from './open-tab';
+import { isWebPage, tabsInView, type OpenTab } from './open-tab';
 import type { SavedValue } from './saved-value';
 
 const HOUR_MS = 60 * 60_000;
@@ -67,6 +67,7 @@ export function createOverBudgetNudge({
 }
 
 function checkOpenTabs(tabs: OpenTab[], settings: BudgetSettings, now: number): TabCheck {
+  const inView = tabsInView(tabs);
   return checkTabs({
     tabs,
     now,
@@ -74,7 +75,7 @@ function checkOpenTabs(tabs: OpenTab[], settings: BudgetSettings, now: number): 
     protectedSites: settings.protectedSites,
     // Parking saves the address, so leave out private tabs and tabs without a page to save.
     skipTabIds: tabs
-      .filter((tab) => tab.active || tab.incognito || !isWebPage(tab.url))
+      .filter((tab) => inView.has(tab.id) || tab.incognito || !isWebPage(tab.url))
       .map((tab) => tab.id),
   });
 }
