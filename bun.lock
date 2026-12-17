@@ -13,8 +13,8 @@
       "name": "@tab-organiser/extension",
       "version": "0.0.0",
       "dependencies": {
-        "@tab-organiser/advisor": "workspace:*",
-        "@tab-organiser/models": "workspace:*",
+        "@tab-organiser/ai": "workspace:*",
+        "@tab-organiser/suggestions": "workspace:*",
         "react": "^19.2.4",
         "react-dom": "^19.2.4",
       },
@@ -28,9 +28,17 @@
         "wxt": "^0.21.3",
       },
     },
-    "packages/advisor": {
-      "name": "@tab-organiser/advisor",
+    "packages/ai": {
+      "name": "@tab-organiser/ai",
       "version": "0.0.0",
+      "dependencies": {
+        "@ai-sdk/anthropic": "4.0.120",
+        "@ai-sdk/openai": "4.0.134",
+        "@ai-sdk/openai-compatible": "^3.0.105",
+        "@browser-ai/core": "3.0.4",
+        "ai": "^7.1.5",
+        "zod": "^4.6.7",
+      },
       "devDependencies": {
         "typescript": "^5.9.3",
         "vitest": "^5.0.3",
@@ -40,22 +48,19 @@
       "name": "@tab-organiser/evals",
       "version": "0.0.0",
       "dependencies": {
-        "@tab-organiser/advisor": "workspace:*",
+        "@tab-organiser/ai": "workspace:*",
+        "@tab-organiser/suggestions": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.3.5",
         "typescript": "^5.9.3",
       },
     },
-    "packages/models": {
-      "name": "@tab-organiser/models",
+    "packages/suggestions": {
+      "name": "@tab-organiser/suggestions",
       "version": "0.0.0",
       "dependencies": {
-        "@ai-sdk/openai-compatible": "^3.0.105",
-        "@browser-ai/core": "3.0.4",
-        "@tab-organiser/advisor": "workspace:*",
-        "ai": "^7.1.5",
-        "zod": "^4.6.7",
+        "@tab-organiser/ai": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^5.9.3",
@@ -64,12 +69,16 @@
     },
   },
   "patchedDependencies": {
-    "@browser-ai/core@3.0.4": "packages/models/patches/@browser-ai%2Fcore@3.0.4.patch",
+    "@browser-ai/core@3.0.4": "packages/ai/patches/@browser-ai%2Fcore@3.0.4.patch",
   },
   "packages": {
     "@1natsu/wait-element": ["@1natsu/wait-element@4.2.0", "", { "dependencies": { "defu": "^6.1.4", "many-keys-map": "^3.0.0" } }, "sha512-Om0Q+WE9mNrpY4AwMTvkFiYHv8VM7TML3PvOqXy+w6kAjLjKhGYHYX+305+a6J8RVpds9s7IF2Z5aOPYwULFNw=="],
 
+    "@ai-sdk/anthropic": ["@ai-sdk/anthropic@4.0.120", "", { "dependencies": { "@ai-sdk/provider": "4.0.40", "@ai-sdk/provider-utils": "5.0.92" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-ogDHazz1BaSEmwfi5F+TQSIIPhSIKTZlljmG9+7hjCXkNgl2Ojyy5cwIwA2s8ma02piG2j7i9ljA7mQo9jzWqQ=="],
+
     "@ai-sdk/gateway": ["@ai-sdk/gateway@4.0.167", "", { "dependencies": { "@ai-sdk/provider": "4.0.40", "@ai-sdk/provider-utils": "5.0.92", "@vercel/oidc": "3.2.0" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-VonYPckLc/AtydRUcgEj0NbazkY65uHBcpp/V1KyIPpofIqL+HaP2hjf86qRq7GLPuhDQtoxQi0JUW3rtqipSg=="],
+
+    "@ai-sdk/openai": ["@ai-sdk/openai@4.0.134", "", { "dependencies": { "@ai-sdk/provider": "4.0.40", "@ai-sdk/provider-utils": "5.0.92" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-KCkHSc22EoqCXaxfI6mgYAZz/eng2sP5uO6zsu5Nu+HHZeEADJeRaQFhoxGWcNlR4vUUTASAOU4m3qRV1dm1oA=="],
 
     "@ai-sdk/openai-compatible": ["@ai-sdk/openai-compatible@3.0.105", "", { "dependencies": { "@ai-sdk/provider": "4.0.40", "@ai-sdk/provider-utils": "5.0.92" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-IXgd8ieolSI+eEssyhndNAGTUCJdrRNIi0kFXQ9+CvMDSs5YC/cruDnxpfS1Dj1EVEX42C2wNoY3mihEiFy1Kw=="],
 
@@ -267,13 +276,13 @@
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
-    "@tab-organiser/advisor": ["@tab-organiser/advisor@workspace:packages/advisor"],
+    "@tab-organiser/ai": ["@tab-organiser/ai@workspace:packages/ai"],
 
     "@tab-organiser/evals": ["@tab-organiser/evals@workspace:packages/evals"],
 
     "@tab-organiser/extension": ["@tab-organiser/extension@workspace:apps/extension"],
 
-    "@tab-organiser/models": ["@tab-organiser/models@workspace:packages/models"],
+    "@tab-organiser/suggestions": ["@tab-organiser/suggestions@workspace:packages/suggestions"],
 
     "@topcli/prompts": ["@topcli/prompts@4.0.0", "", {}, "sha512-kkKYPb4k/6kRdnESt77B5vJrrYnYHIYczwv0P1c+tfN/IWEx3KZeKEHoUq7sImIyBEXWdA2uakIroD9pmRJziQ=="],
 

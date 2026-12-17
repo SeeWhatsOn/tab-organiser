@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react';
+import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
+import { errorMessage } from '../read-later/error-message';
+import type { ShowError } from '../read-later/use-read-later';
+import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { expireAfterDays, parkList } from './chrome-park-list';
+import { dayCount } from './use-park-list';
+import './park-list.css';
+
+const DAY_CHOICES = [7, 14, 30, 60, 90, 180, 365];
+
+/** Settings for how long parked tabs are kept, and for copying tabs to bookmarks. */
+export function ParkSettings({ showError }: { showError: ShowError }) {
+  const [days, setDays] = useState<number>();
+  const [isDamaged, setIsDamaged] = useState(false);
+  const [isCopying, setIsCopying] = useState<boolean>();
+  /** A shorter time that would delete tabs, waiting for the user to agree. */
+  const [toConfirm, setToConfirm] = useState<{ days: number; count: number }>();
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    const report = (e: unknown) =>
+      showError(`Could not read your park settings: ${errorMessage(e)}`);
+    expireAfterDays
+      .load()
+      .then(setDays)
+      .catch((e: unknown) => {
+        setIsDamaged(true);
+        report(e);
+      });
+    bookmarkCopy.isOn().then(setIsCopying).catch(report);
+  }, [showError]);
+
+  function run(action: () => Promise<void>) {
+    showError();
+    setStatus('');
+    setToConfirm(undefined);
+    action().catch((e: unknown) =>
+      showError(`Could not change your park settings: ${errorMessage(e)}`),
+    );
+  }
+
+  async function saveDays(chosen: number) {
+    await expireAfterDays.save(chosen);
+    setDays(chosen);
+    setStatus('Saved.');
+  }
+
+  function chooseDays(chosen: number) {
+    run(async () => {
+      const count = await parkList.countExpired(Date.now(), chosen);
+      if (count > 0) setToConfirm({ days: chosen, count });
+      else await saveDays(chosen);
+    });
+  }
+
+  function turnCopying(isOn: boolean) {
+    run(async () => {
+      await bookmarkCopy.turn(isOn);
+      setIsCopying(isOn);
+      setStatus('Saved.');
+    });
+  }
+
+  // A valid saved value may not be one of the choices, so add it rather than show the wrong one.
+  const choices = [...new Set([...DAY_CHOICES, days ?? []].flat())].toSorted((a, b) => a - b);
+
+  return (
+    <section className="park-settings" aria-labelledby="park-settings-heading">
+      <h2 id="park-settings-heading">Parked and saved tabs</h2>
+      {(days !== undefined || isDamaged) && (
+        <label>
+          Delete parked tabs after{' '}
+          <select
+            value={toConfirm?.days ?? days ?? ''}
+            aria-describedby="park-days-help"
+            onChange={(event) => chooseDays(Number(event.target.value))}
+          >
+            {days === undefined && (
+              <option value="" disabled>
+                Choose a time
+              </option>
+            )}
+            {choices.map((choice) => (
+              <option key={choice} value={choice}>
+                {dayCount(choice)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <small id="park-days-help">
+        Starred tabs, snoozed tabs, tabs set aside while you focus and your Read later list are
+        never deleted. This applies to tabs you have already parked too.
+      </small>
+      {toConfirm && (
+        <div role="alert">
+          <p>
+            Not saved yet. You have {tabCount(toConfirm.count)} parked {dayCount(toConfirm.days)}{' '}
+            ago or more. With this setting, they are deleted the next time you open Tab Overdrive.
+          </p>
+          <button onClick={() => run(() => saveDays(toConfirm.days))}>
+            Save, and delete {tabCount(toConfirm.count)}
+          </button>{' '}
+          <button onClick={() => setToConfirm(undefined)}>Cancel</button>
+        </div>
+      )}
+      {isCopying !== undefined && (
+        <label>
+          <input
+            type="checkbox"
+            checked={isCopying}
+            aria-describedby="copy-help"
+            onChange={(event) => turnCopying(event.target.checked)}
+          />{' '}
+          Also copy saved and parked tabs to bookmarks
+        </label>
+      )}
+      <small id="copy-help">
+        Copies go in the "Read later" bookmark folder. They stay there when you remove a tab from a
+        list, or when a parked tab is deleted. Chrome may sync bookmarks to your other devices.
+      </small>
+      <p role="status">{status}</p>
+    </section>
+  );
+}

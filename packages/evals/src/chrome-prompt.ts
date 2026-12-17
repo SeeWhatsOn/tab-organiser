@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import type { Ai } from '@tab-organiser/advisor';
+import type { Ai, AiOptions } from '@tab-organiser/ai/ai-function';
 
 const CHROME =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -97,7 +97,7 @@ async function runInChrome(
     })) as { sessionId: string };
     await cdp.send('Runtime.enable', {}, attached.sessionId);
     await waitForBridge(cdp, attached.sessionId);
-    await run((prompt) => evaluatePrompt(cdp, attached.sessionId, prompt));
+    await run((prompt, options) => evaluatePrompt(cdp, attached.sessionId, prompt, options));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (stderr.trim()) throw new Error(`${message}\n${stderr.trim()}`, { cause: error });
@@ -184,11 +184,16 @@ class Cdp {
   }
 }
 
-async function evaluatePrompt(cdp: Cdp, sessionId: string, prompt: string): Promise<string> {
+async function evaluatePrompt(
+  cdp: Cdp,
+  sessionId: string,
+  prompt: string,
+  options: AiOptions = {},
+): Promise<string> {
   const evaluated = (await cdp.send(
     'Runtime.evaluate',
     {
-      expression: `window.__runPrompt(${JSON.stringify(prompt)})`,
+      expression: `window.__runPrompt(${JSON.stringify(prompt)}, ${JSON.stringify(options)})`,
       awaitPromise: true,
       returnByValue: true,
       userGesture: true,

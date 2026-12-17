@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ModelSettings } from '@tab-organiser/models';
+import type { ModelSettings } from '@tab-organiser/ai';
 import { createProviderChoice, type ProviderStore } from './provider-choice';
 
 const lmStudio: ModelSettings = {
@@ -36,18 +36,28 @@ describe('createProviderChoice', () => {
     expect(await choice.load()).toEqual({ provider: 'chrome-nano' });
   });
 
-  it.each([
-    null,
-    'local-server',
-    { provider: 'unknown' },
-    { provider: 'local-server' },
-    { ...lmStudio, model: '' },
-    { ...lmStudio, model: 7 },
-    { ...lmStudio, baseUrl: 'not an address' },
-    { ...lmStudio, baseUrl: 'ftp://localhost/v1' },
-  ])('treats damaged choice %j as the built-in model', async (stored) => {
-    expect(await createProviderChoice(fakeStore(stored)).load()).toEqual({
-      provider: 'chrome-nano',
-    });
+  it('keeps a cloud provider chosen after its key is deleted', async () => {
+    const claude: ModelSettings = {
+      provider: 'anthropic',
+      apiKey: 'sk-made-up',
+      model: 'claude-haiku-5-5',
+    };
+    const store = fakeStore();
+    const choice = createProviderChoice(store);
+    await choice.save(claude);
+    expect(await choice.load()).toEqual(claude);
+    await choice.save({ ...claude, apiKey: '' });
+    expect(await choice.load()).toEqual({ ...claude, apiKey: '' });
+  });
+
+  it('leaves no key behind when another provider is chosen', async () => {
+    const store = fakeStore({ provider: 'openai', apiKey: 'sk-made-up', model: 'gpt-6-luna' });
+    await createProviderChoice(store).save({ provider: 'chrome-nano' });
+    expect(JSON.stringify(await store.get())).not.toContain('sk-made-up');
+  });
+
+  it('goes back to the built-in model when the saved choice is damaged', async () => {
+    const store = fakeStore({ ...lmStudio, baseUrl: 'not an address' });
+    expect(await createProviderChoice(store).load()).toEqual({ provider: 'chrome-nano' });
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { ModelSettings } from '@tab-organiser/models';
+import type { ModelSettings } from '@tab-organiser/ai';
+import { CloudProviderFields } from './CloudProviderFields';
 import { LocalServerFields } from './LocalServerFields';
 import './ai-provider.css';
 
@@ -15,6 +16,17 @@ const PROVIDERS: { id: Provider; name: string; detail: string }[] = [
     id: 'local-server',
     name: 'Local server',
     detail: 'Your own models in Ollama, LM Studio or similar.',
+  },
+  {
+    id: 'openai',
+    name: 'OpenAI',
+    detail: 'Cloud models, paid for with your own key. Sends your tab titles and URLs to OpenAI.',
+  },
+  {
+    id: 'anthropic',
+    name: 'Anthropic',
+    detail:
+      'Cloud models, paid for with your own key. Sends your tab titles and URLs to Anthropic.',
   },
 ];
 
@@ -55,6 +67,15 @@ export function ProviderForm({
       {provider === 'local-server' && (
         <LocalServerFields
           saved={settings.provider === 'local-server' ? settings : undefined}
+          onSave={onSave}
+        />
+      )}
+      {(provider === 'openai' || provider === 'anthropic') && (
+        <CloudProviderFields
+          // A new key per provider clears the form, so one provider's key can't reach the other.
+          key={provider}
+          provider={provider}
+          saved={settings.provider === provider ? settings : undefined}
           onSave={onSave}
         />
       )}

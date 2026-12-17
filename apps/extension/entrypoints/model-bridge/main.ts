@@ -1,5 +1,4 @@
-import type { Ai } from '@tab-organiser/advisor';
-import { createAi } from '@tab-organiser/models';
+import { createAi, type Ai } from '@tab-organiser/ai';
 
 declare global {
   interface Window {

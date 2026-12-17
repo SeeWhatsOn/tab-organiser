@@ -1,65 +1,49 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  advise,
-  DEFAULT_STALE_AFTER_MS,
-  formatTabAge,
-  type TabSnapshot,
-} from '@tab-organiser/advisor';
-import { useProviderChoice } from '../../ai-provider/use-provider-choice';
-import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
-import { useModelStatus } from '../../ai-status/use-model-status';
+import { useRef, useState } from 'react';
+import { checkTabs } from '@tab-organiser/suggestions';
+import { AutopilotPanel } from '../../autopilot/AutopilotPanel';
+import { FocusPanel } from '../../focus-mode/FocusPanel';
+import { canPark } from '../../park-list/ParkControls';
+import { useParkList } from '../../park-list/use-park-list';
 import { errorMessage } from '../../read-later/error-message';
-import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
-import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
-import { useReadLater } from '../../read-later/use-read-later';
+import { describeTabCount } from '../../tab-budget/budget-badge';
+import { useBudgetSettings } from '../../tab-budget/use-budget-settings';
+import { useOpenTabs } from '../../tab-budget/use-open-tabs';
+import { CloseAllPanel } from '../../tab-cleanup/CloseAllPanel';
+import { useAgeThreshold } from '../../tab-cleanup/use-age-threshold';
+import { toSnapshot, useCloseSuggestions } from '../../tab-cleanup/use-close-suggestions';
+import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
+import { openOverviewPage } from '../overview/open-overview-page';
 import './App.css';
 
-function tabTitle(tab: Browser.tabs.Tab): string {
-  return tab.title || '(untitled)';
-}
-
-function toSnapshot(tab: Browser.tabs.Tab): TabSnapshot | undefined {
-  if (tab.id === undefined || !tab.url) return undefined;
-  return {
-    id: tab.id,
-    url: tab.url,
-    title: tabTitle(tab),
-    lastAccessed: tab.lastAccessed,
-    pinned: tab.pinned,
-    audible: tab.audible ?? false,
-  };
-}
-
+/** Quick actions. Everything else is on the full page. Never asks a model. */
 function App() {
-  const [tabs, setTabs] = useState<Browser.tabs.Tab[]>([]);
   const [error, setError] = useState<string>();
-  const [now] = useState(() => Date.now());
-  const readLater = useReadLater(setError);
-  const { settings } = useProviderChoice(setError);
-  const modelSetup = useModelStatus(settings, setError);
+  const [notice, setNotice] = useState('');
+  const noticeLine = useRef<HTMLParagraphElement>(null);
+  const { tabs, now, loadTabs } = useOpenTabs(setError);
+  const { staleAfterHours } = useAgeThreshold(setError);
+  const { budgetSettings, settingsToEdit } = useBudgetSettings(setError);
+  const protectedSites = budgetSettings?.protectedSites;
+  const suggestions = useCloseSuggestions({ tabs, now }, staleAfterHours, protectedSites, setError);
+  const cleanup = useTabCleanup(loadTabs, setError);
+  const parking = useParkList(loadTabs, setError, setNotice);
 
-  useEffect(() => {
-    browser.tabs
-      .query({})
-      .then(setTabs)
-      .catch((e: unknown) => setError(`Could not read tabs: ${errorMessage(e)}`));
-  }, []);
+  const suggestedIds = suggestions.map(({ tabId }) => tabId);
+  const parkableIds = tabs
+    .filter((tab) => canPark(tab, protectedSites))
+    .flatMap(({ id }) => id ?? [])
+    .filter((id) => suggestedIds.includes(id));
 
-  const suggestions = useMemo(
-    () =>
-      advise({
-        tabs: tabs.flatMap((tab) => toSnapshot(tab) ?? []),
-        now,
-        staleAfterMs: DEFAULT_STALE_AFTER_MS,
-      }),
-    [tabs, now],
-  );
+  function park(tabIds: number[]) {
+    parking.park(tabIds);
+    // The clicked button is about to disappear, so give keyboard focus a place to go.
+    noticeLine.current?.focus({ preventScroll: true });
+  }
 
-  function closeTab(tabId: number) {
-    browser.tabs
-      .remove(tabId)
-      .then(() => setTabs((current) => current.filter((tab) => tab.id !== tabId)))
-      .catch((e: unknown) => setError(`Could not close tab: ${errorMessage(e)}`));
+  function openPage() {
+    openOverviewPage()
+      .then(() => window.close())
+      .catch((e: unknown) => setError(`Could not open the page: ${errorMessage(e)}`));
   }
 
   function openSettings() {
@@ -70,46 +54,55 @@ function App() {
 
   return (
     <>
-      {error && (
-        <p role="alert" className="app-error">
-          {error}
+      <div className="app-messages">
+        {error && <p role="alert">{error}</p>}
+        <p role="status" ref={noticeLine} tabIndex={-1}>
+          {notice}
+        </p>
+      </div>
+
+      {settingsToEdit && tabs.length > 0 && (
+        <p className="popup-count">
+          <strong>
+            {describeTabCount(
+              checkTabs({ tabs: tabs.flatMap(toSnapshot), now, budget: settingsToEdit }).tabs,
+            )}
+          </strong>
         </p>
       )}
+      <div className="popup-links">
+        <button className="open-page" onClick={openPage}>
+          Open Tab Overdrive
+        </button>
+        <button onClick={openSettings}>Settings</button>
+      </div>
 
-      <button onClick={openSettings}>AI settings</button>
-      <AiSetupMessage setup={modelSetup} />
+      <h2>Suggested to put away ({parkableIds.length})</h2>
+      {parkableIds.length === 0 && <p>Nothing to suggest.</p>}
+      <CloseAllPanel
+        tabIds={parkableIds}
+        parkableIds={parkableIds}
+        isParking={parking.isBusy}
+        canCloseAll={false}
+        onPark={park}
+        cleanup={cleanup}
+      />
 
-      <h2>Suggested to close ({suggestions.length})</h2>
-      {suggestions.length === 0 && <p>Nothing to suggest.</p>}
-      <ul className="tab-list">
-        {suggestions.map((suggestion) => (
-          <li key={suggestion.tabId} className="tab-row suggestion-row">
-            <div className="suggestion-text">
-              <div className="tab-title">{suggestion.title}</div>
-              <div className="suggestion-reason">{suggestion.reason}</div>
-            </div>
-            <button onClick={() => closeTab(suggestion.tabId)}>Close</button>
-          </li>
-        ))}
-      </ul>
+      <FocusPanel
+        tabs={tabs}
+        protectedSites={protectedSites}
+        parking={parking}
+        now={now}
+        showError={setError}
+      />
 
-      <ReadLaterPanel readLater={readLater} showError={setError} />
-
-      <h2>All tabs ({tabs.length})</h2>
-      <ul className="tab-list">
-        {tabs.map((tab, index) => (
-          <li key={tab.id ?? `no-id-${index}`} className="tab-row suggestion-row">
-            <div className="suggestion-text">
-              <div className="tab-title">{tabTitle(tab)}</div>
-              <div className="tab-url">{tab.url || '(no URL)'}</div>
-              <div className="tab-age">{formatTabAge(tab.lastAccessed, now)}</div>
-            </div>
-            {tab.url && (
-              <SaveForLaterButton url={tab.url} title={tabTitle(tab)} readLater={readLater} />
-            )}
-          </li>
-        ))}
-      </ul>
+      <AutopilotPanel
+        showLog={false}
+        onTabsChanged={loadTabs}
+        onOpenSettings={openSettings}
+        showError={setError}
+        showNotice={setNotice}
+      />
     </>
   );
 }

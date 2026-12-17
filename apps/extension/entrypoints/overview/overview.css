@@ -1,0 +1,80 @@
+/* The shared styles centre the page, so without this its width would change with each view. */
+#root {
+  align-self: flex-start;
+  width: 100%;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+}
+
+main h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.overview-header,
+.overview-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.overview-header div {
+  flex: 1;
+}
+
+.overview-header p {
+  margin: 0;
+}
+
+.overview-views {
+  margin: 1rem 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.overview-views [aria-current='page'] {
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+
+.tab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tab-row {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+
+.tab-title,
+.tab-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-url,
+.tab-age,
+.suggestion-reason {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.suggestion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.suggestion-text {
+  min-width: 0;
+  flex: 1;
+}

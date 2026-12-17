@@ -1,0 +1,27 @@
+{
+  "name": "@tab-organiser/ai",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ai-function": "./src/ai-function.ts",
+    "./compare-texts": "./src/compare-texts.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "compile": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.120",
+    "@ai-sdk/openai": "4.0.134",
+    "@ai-sdk/openai-compatible": "^3.0.105",
+    "@browser-ai/core": "3.0.4",
+    "ai": "^7.1.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.3"
+  }
+}
