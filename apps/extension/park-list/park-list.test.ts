@@ -33,8 +33,22 @@ describe('createParkList', () => {
     expect(await createParkList(fakeStore()).list([])).toEqual([]);
   });
 
-  it.each([null, 'text', 42, { items: [] }])('treats stored %j as empty', async (stored) => {
-    expect(await createParkList(fakeStore(stored)).list([])).toEqual([]);
+  it.each([null, 'text', 42, { items: [] }])(
+    'refuses to read or change a damaged list (%j), so nothing is saved over it',
+    async (stored) => {
+      const store = fakeStore(stored);
+      const list = createParkList(store);
+      await expect(list.list([])).rejects.toThrow('damaged');
+      await expect(list.change((tabs) => [article, ...tabs])).rejects.toThrow('damaged');
+      expect(await store.get()).toEqual(stored);
+    },
+  );
+
+  it('keeps entries it cannot read when it saves a change', async () => {
+    const damaged = [{ url: video.url, title: 'No date' }, null];
+    const store = fakeStore([...damaged, article]);
+    await createParkList(store).remove(article.url);
+    expect(await store.get()).toEqual(damaged);
   });
 
   it('drops damaged and repeated tabs and keeps the rest', async () => {

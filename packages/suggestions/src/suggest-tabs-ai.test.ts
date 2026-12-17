@@ -50,10 +50,10 @@ describe('suggestTabs: groups from the AI', () => {
     expect(prompts).toHaveLength(1);
   });
 
-  it('gives the AI the id, title and URL of each tab', async () => {
+  it('gives the AI the number, title, site and path of each tab', async () => {
     const { prompts } = await runWithReplies(GOOD_REPLY);
-    expect(prompts[0]).toContain('1\tTab organiser issues\thttps://example.com/1');
-    expect(prompts[0]).toContain('3\tBBC News\thttps://example.com/3');
+    expect(prompts[0]).toContain('1\tTab organiser issues\texample.com/1');
+    expect(prompts[0]).toContain('3\tBBC News\texample.com/3');
   });
 
   it('never sends an incognito tab', async () => {

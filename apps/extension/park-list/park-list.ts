@@ -50,13 +50,14 @@ export type ParkList = {
 
 /** Creates a park list on top of a store. */
 export function createParkList(store: ParkListStore): ParkList {
-  const read = async () => parseParkedTabs(await store.get());
+  const read = async () => (await readStored(store)).tabs;
 
   function change(edit: (tabs: ParkedTab[]) => ParkedTab[]): Promise<void> {
     return store.inTurn(async () => {
-      const before = await read();
+      const { tabs: before, unreadable } = await readStored(store);
       const after = edit(before);
-      if (after !== before) await store.set(after);
+      // Entries that can't be read are saved again as they were, so a change never deletes them.
+      if (after !== before) await store.set([...after, ...(unreadable as ParkedTab[])]);
     });
   }
 
@@ -122,14 +123,30 @@ function isStillOpen({ url, closingTabIds }: ParkedTab, openPages: readonly Open
   );
 }
 
-function parseParkedTabs(stored: unknown): ParkedTab[] {
-  if (!Array.isArray(stored)) return [];
+/** The saved tabs, and the saved entries that can't be read. */
+type StoredTabs = { tabs: ParkedTab[]; unreadable: unknown[] };
+
+/**
+ * Reads the saved list. Throws if what is saved isn't a list at all, because saving over it would
+ * delete every parked tab in it.
+ */
+async function readStored(store: ParkListStore): Promise<StoredTabs> {
+  const stored = await store.get();
+  if (stored === undefined) return { tabs: [], unreadable: [] };
+  if (!Array.isArray(stored)) {
+    throw new Error(
+      'Your parked tabs are damaged, so nothing was changed. They are still saved on this computer.',
+    );
+  }
   const byUrl = new Map<string, ParkedTab>();
+  const unreadable: unknown[] = [];
   for (const value of stored as unknown[]) {
     const tab = parseParkedTab(value);
-    if (tab && !byUrl.has(tab.url)) byUrl.set(tab.url, tab);
+    if (!tab) unreadable.push(value);
+    // A repeat of a page already on the list adds nothing, so it isn't kept.
+    else if (!byUrl.has(tab.url)) byUrl.set(tab.url, tab);
   }
-  return [...byUrl.values()];
+  return { tabs: [...byUrl.values()], unreadable };
 }
 
 // A damaged optional field is dropped on its own, so it can't cost the user the whole tab.

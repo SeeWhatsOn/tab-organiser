@@ -98,6 +98,8 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 | **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 | **OpenAI** or **Anthropic** with your own key | Sent to that provider, after you accept a warning |
 
+The AI gets each tab's title, site and path. The rest of the address is never sent, because it can hold a login or share key.
+
 Whichever you pick, tabs are sent each time the full page loads: when you open it, click **Check again**, or go back to it after changing your AI, budget or parked-tab settings. You aren't asked again. Opening the popup sends nothing.
 
 **Incognito tabs** are never sent to any of these, not even the one on this computer. **Tabs on your protected sites** are sent only to an AI on this computer. If your list of protected sites can't be read, nothing is sent at all. An incognito tab is never called a duplicate of a normal one, and has no **Save for later** button, because that list is kept after the window closes.
@@ -148,6 +150,7 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 - **Topics:** parked tabs are grouped by topic, then by day. The topic is the name of the tab group the tab was in, or else the [topic the AI found](#topics). **Restore all** opens a whole topic.
 - **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup or the full page after that, and you are told how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
+- **Damaged list:** if the saved list can't be read, nothing is saved over it, and the full page says so. A single entry that can't be read is kept as it is.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
 - **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**Settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.
 
@@ -336,6 +339,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 | 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
 | 2026-12-17 | Move most of the popup to a full page, and ask the AI only there | The popup had grown to 11 sections, and it closes when you click elsewhere, which lost suggestions still loading. Asking in both would send tabs twice. The cost is that topics are only updated when the page loads |
+| 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
 
 ## Development
 

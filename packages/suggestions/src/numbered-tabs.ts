@@ -1,9 +1,10 @@
 import { asId } from './model-reply';
+import { shortAddress } from './short-address';
 import type { TabSnapshot } from './tab-snapshot';
 
 /** Tabs numbered 1, 2, 3 for one prompt. Chrome's long ids made Gemini Nano group tabs worse. */
 export type NumberedTabs = {
-  /** The tabs as a table for the prompt, with a header row. */
+  /** The tabs as a table for the prompt, with a header row. Addresses are cut to site and path. */
   table: string;
   /** Finds the tab for a number in the reply. Undefined if the number isn't in the table. */
   find: (value: unknown) => TabSnapshot | undefined;
@@ -34,8 +35,8 @@ export function numberTabs(tabs: TabSnapshot[]): NumberedTabs {
 
   return {
     table: [
-      'id\ttitle\turl',
-      ...tabs.map(({ title, url }, index) => `${index + 1}\t${title}\t${url}`),
+      'id\ttitle\taddress',
+      ...tabs.map(({ title, url }, index) => `${index + 1}\t${title}\t${shortAddress(url)}`),
     ].join('\n'),
     find,
     withoutNumbers: (text) => text.replace(TAB_MENTION, describeMention),
