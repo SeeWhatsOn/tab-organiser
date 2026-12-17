@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OpenTab } from '../tab-budget/open-tab';
+import type { OpenTab } from '../open-tabs/open-tab';
 import { sleepTabs, type SleepingApi } from './sleep-tabs';
 
 const NOW = Date.UTC(2026, 9, 6, 12);

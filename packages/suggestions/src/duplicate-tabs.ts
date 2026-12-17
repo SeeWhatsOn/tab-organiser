@@ -1,6 +1,6 @@
 import type { TabSnapshot } from './tab-snapshot';
 
-/** Open tabs with exactly the same URL. */
+/** Open tabs with exactly the same URL, either all incognito or all normal. */
 export type DuplicateSet = {
   url: string;
   /** Every copy, including protected ones. */
@@ -26,12 +26,13 @@ export function findDuplicates(
   protectedIds: Set<number>,
   canPick: (tab: TabSnapshot) => boolean,
 ): DuplicateSet[] {
-  const byUrl = Map.groupBy(tabs, (tab) => tab.url);
-  return [...byUrl].flatMap(([url, copies]) => {
+  // Kept apart, because closing either one would move the page into or out of incognito.
+  const byPage = Map.groupBy(tabs, ({ url, incognito = false }) => `${incognito} ${url}`);
+  return [...byPage.values()].flatMap((copies) => {
     if (copies.length < 2) return [];
     const keeper = pickKeeper(copies, protectedIds);
     return {
-      url,
+      url: keeper.url,
       tabIds: copies.map((copy) => copy.id),
       keepId: keeper.id,
       extraIds: copies.filter((copy) => copy !== keeper && canPick(copy)).map((copy) => copy.id),

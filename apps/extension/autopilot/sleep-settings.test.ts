@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeSavedValue } from '../tab-budget/fake-saved-value';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import { createSleepSettings } from './sleep-settings';
 
 const DEFAULTS = { idleMinutes: 120, inAutopilot: false };

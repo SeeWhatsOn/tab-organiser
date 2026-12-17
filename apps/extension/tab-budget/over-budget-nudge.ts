@@ -1,7 +1,7 @@
 import { checkTabs, type TabCheck } from '@tab-organiser/suggestions';
 import type { BudgetSettings } from './budget-settings';
-import { isWebPage, tabsInView, type OpenTab } from './open-tab';
-import type { SavedValue } from './saved-value';
+import { isWebPage, tabsInView, type OpenTab } from '../open-tabs/open-tab';
+import type { SavedValue } from '../saved-values/saved-value';
 
 const HOUR_MS = 60 * 60_000;
 const QUIET_AFTER_SHOWING_MS = 4 * HOUR_MS;

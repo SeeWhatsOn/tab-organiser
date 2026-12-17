@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeSavedValue } from '../tab-budget/fake-saved-value';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import { createClosingTabs } from './closing-tabs';
 
 function setUp() {

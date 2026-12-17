@@ -1,5 +1,5 @@
-import { errorMessage } from '../read-later/error-message';
-import { chromeSharedValue } from '../tab-budget/chrome-saved-value';
+import { errorMessage } from '../messages/error-message';
+import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { createClosingTabs } from './closing-tabs';
 import { createWeeklyRecap } from './weekly-recap';
 

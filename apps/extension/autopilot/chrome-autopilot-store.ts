@@ -1,4 +1,4 @@
-import { chromeSharedValue } from '../tab-budget/chrome-saved-value';
+import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { createActivityLog } from './activity-log';
 import { createAutopilotState } from './autopilot-state';
 import { createSleepSettings } from './sleep-settings';

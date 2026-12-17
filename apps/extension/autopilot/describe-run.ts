@@ -1,4 +1,4 @@
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { tabCount } from '../messages/tab-count';
 import type { RunPreview } from './autopilot-tabs';
 
 /** What a run would do, as "park 3 tabs and put 5 tabs to sleep". */

@@ -1,4 +1,4 @@
-import { chromeSavedValue, chromeSharedValue } from '../tab-budget/chrome-saved-value';
+import { chromeSavedValue, chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { createExpireAfterDays } from './expire-after-days';
 import { createParkList } from './park-list';
 

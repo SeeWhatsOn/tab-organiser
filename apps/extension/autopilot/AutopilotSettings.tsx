@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import type { ShowError } from '../read-later/use-read-later';
+import type { ShowError } from '../messages/show-error';
 import { listFocusSets } from '../focus-mode/focus-sets';
 import { previewRun, type RunPreview } from './autopilot-tabs';
 import { firstRunAt, isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
 import { describeRun } from './describe-run';
-import { formatWhen } from './format-when';
+import { formatWhen } from '../messages/format-when';
 import { SleepSettingsFields } from './SleepSettingsFields';
 import { useAutopilot } from './use-autopilot';
 import './autopilot.css';

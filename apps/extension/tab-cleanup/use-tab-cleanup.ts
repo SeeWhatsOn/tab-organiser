@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { MergeSuggestion } from '@tab-organiser/suggestions';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
+import { tabCount } from '../messages/tab-count';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
 import { closeTabs, countUndoableTabs, undoLastClose } from './close-and-reopen-tabs';
 import { closeMergedTabs } from './close-merged-tabs';
 import type { CloseCounts, UndoCounts } from './last-close';
-import { useRefreshOnLoad } from './use-refresh-on-load';
+import { useRefreshOnLoad } from '../open-tabs/use-refresh-on-load';
 
 /** Closing and undo, as the popup uses them. */
 export type TabCleanup = {
@@ -71,11 +72,6 @@ export function useTabCleanup(onTabsChanged: () => void, showError: ShowError): 
   }
 
   return { undoCount, isBusy, status, close, closeMerged, undo };
-}
-
-/** "1 tab" or "3 tabs". */
-export function tabCount(count: number): string {
-  return `${count} ${count === 1 ? 'tab' : 'tabs'}`;
 }
 
 function describeClose(counts: CloseCounts): string {

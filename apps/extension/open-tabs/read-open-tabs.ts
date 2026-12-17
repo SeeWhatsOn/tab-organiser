@@ -1,4 +1,4 @@
-import { chromeSharedValue } from './chrome-saved-value';
+import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { createLastInView } from './last-in-view';
 import { leaveOutOwnPages, type OpenTab } from './open-tab';
 

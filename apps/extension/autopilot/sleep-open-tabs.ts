@@ -1,7 +1,7 @@
 import { createBudgetSettings } from '../tab-budget/budget-settings';
 import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
-import type { OpenTab } from '../tab-budget/open-tab';
-import { readOpenTabs } from '../tab-budget/read-open-tabs';
+import type { OpenTab } from '../open-tabs/open-tab';
+import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { countSleptTabs } from '../weekly-recap/chrome-weekly-recap';
 import { sleepSettings } from './chrome-autopilot-store';
 import { pickTabsToSleep, type SleepRules } from './pick-tabs-to-sleep';

@@ -1,5 +1,5 @@
-import { errorMessage } from '../read-later/error-message';
-import { chromeSavedValue } from '../tab-budget/chrome-saved-value';
+import { errorMessage } from '../messages/error-message';
+import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { runOnOpenTabs, settleLog } from './autopilot-tabs';
 import { nextAlarmAt } from './autopilot-state';
 import { AUTOPILOT_KEY, autopilotState } from './chrome-autopilot-store';

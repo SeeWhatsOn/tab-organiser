@@ -1,5 +1,5 @@
 import { pageKey, type SavedTopics } from '@tab-organiser/suggestions';
-import type { SharedValue } from '../tab-budget/saved-value';
+import type { SharedValue } from '../saved-values/saved-value';
 
 const DAY_MS = 24 * 60 * 60_000;
 const KEEP_UNSEEN_MS = 30 * DAY_MS;

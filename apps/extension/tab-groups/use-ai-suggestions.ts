@@ -7,10 +7,10 @@ import {
   type TabSnapshot,
   type TabSuggestions,
 } from '@tab-organiser/suggestions';
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { sortOpenTabs } from './sort-open-tabs';
 import { unsentSites } from './unsent-sites';
-import { useReplacedTabs } from '../tab-cleanup/use-replaced-tabs';
+import { useReplacedTabs } from '../open-tabs/use-replaced-tabs';
 
 /** What the AI suggested for one kind, and how far it has got. Close suggestions use rules only. */
 export type AiSuggestions =

@@ -1,6 +1,6 @@
 import type { ParkedTab } from '../park-list/park-list';
-import { errorMessage } from '../read-later/error-message';
-import type { OpenTab } from '../tab-budget/open-tab';
+import { errorMessage } from '../messages/error-message';
+import type { OpenTab } from '../open-tabs/open-tab';
 import type { ActionKind, ActivityLog, LoggedPage } from './activity-log';
 import type { AutopilotRules } from './pick-tabs-to-park';
 

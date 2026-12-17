@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBrowserStart } from './browser-start';
-import { fakeSavedValue } from './fake-saved-value';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const MINUTE = 60_000;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cloudProviders, type CloudProvider, type CloudSettings } from '@tab-organiser/ai';
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { requestServerAccess } from './server-access';
 import { SharingWarning } from './SharingWarning';
 

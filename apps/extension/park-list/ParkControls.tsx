@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
+import { tabCount } from '../messages/tab-count';
 import { isProtected } from '../tab-cleanup/last-close';
 import { canReopen } from './park-tabs';
 import './park-list.css';

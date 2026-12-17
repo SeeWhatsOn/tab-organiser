@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { saveToChromeBookmarks } from './chrome-bookmark-copy';
-import { errorMessage } from './error-message';
+import { errorMessage } from '../messages/error-message';
 import type { ReadLaterItem } from './read-later-list';
-import type { ShowError } from './use-read-later';
+import type { ShowError } from '../messages/show-error';
 
 /** Saves the whole list into the "Read later" bookmark folder in one click. */
 export function SaveToBookmarksButton({

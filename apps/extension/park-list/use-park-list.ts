@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
-import { useRefreshOnLoad } from '../tab-cleanup/use-refresh-on-load';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
-import { formatWhen } from '../autopilot/format-when';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
+import { useRefreshOnLoad } from '../open-tabs/use-refresh-on-load';
+import { tabCount } from '../messages/tab-count';
+import { formatWhen } from '../messages/format-when';
 import { expireAfterDays, onParkListChange, parkList } from './chrome-park-list';
 import type { ParkedTab } from './park-list';
 import { parkOpenTabs, readParkedTabs, restoreParkedTabs } from './park-open-tabs';

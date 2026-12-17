@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
 import { savedTopics } from './chrome-saved-topics';
 
 /** Says what is saved about topics, and lets the user delete it. */

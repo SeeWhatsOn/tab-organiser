@@ -1,4 +1,4 @@
-import type { SharedValue } from '../tab-budget/saved-value';
+import type { SharedValue } from '../saved-values/saved-value';
 import { weekBefore, weekOf } from './week';
 
 /** What was counted in one week. Only numbers, never pages. */

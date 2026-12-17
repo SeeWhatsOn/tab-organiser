@@ -1,5 +1,5 @@
 import { tabsInView, type OpenTab } from './open-tab';
-import type { SharedValue } from './saved-value';
+import type { SharedValue } from '../saved-values/saved-value';
 
 /** The tabs in view when last noted, and when each other tab was left. */
 type Views = { inView: number[]; leftAt: [tabId: number, time: number][] };

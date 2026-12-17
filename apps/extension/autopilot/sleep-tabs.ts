@@ -1,4 +1,4 @@
-import type { OpenTab } from '../tab-budget/open-tab';
+import type { OpenTab } from '../open-tabs/open-tab';
 import { pickTabsToSleep, type SleepRules } from './pick-tabs-to-sleep';
 
 /** The Chrome and settings calls that sleeping needs, so tests can pass a fake. */

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { recheckMerge, type MergeSuggestion, type TabSnapshot } from '@tab-organiser/suggestions';
 import type { AiSuggestions } from '../tab-groups/use-ai-suggestions';
-import { tabCount, type TabCleanup } from './use-tab-cleanup';
+import { tabCount } from '../messages/tab-count';
+import { type TabCleanup } from './use-tab-cleanup';
 import './merge-panel.css';
 
 /**

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { tabCount, type TabCleanup } from './use-tab-cleanup';
+import { tabCount } from '../messages/tab-count';
+import { type TabCleanup } from './use-tab-cleanup';
 import './close-all.css';
 
 /** What the user is asked to confirm. The tabs are kept, so one suggested later isn't included. */

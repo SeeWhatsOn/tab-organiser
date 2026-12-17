@@ -7,7 +7,7 @@ import {
   type LocalServerSettings,
   type ModelProblem,
 } from '@tab-organiser/ai';
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { requestServerAccess } from './server-access';
 import { SharingWarning } from './SharingWarning';
 

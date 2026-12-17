@@ -1,6 +1,6 @@
 import type { BudgetBadge } from '../tab-budget/budget-badge';
 import type { AutopilotState } from './autopilot-state';
-import { formatWhen } from './format-when';
+import { formatWhen } from '../messages/format-when';
 
 /** Turns the badge grey with a pause sign. The tab count moves to the tooltip. */
 export function pausedBadge(

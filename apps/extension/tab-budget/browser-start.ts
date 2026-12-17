@@ -1,4 +1,4 @@
-import type { SavedValue } from './saved-value';
+import type { SavedValue } from '../saved-values/saved-value';
 
 /** How long Chrome gets to reopen the tabs from last time. */
 const STARTING_MS = 60_000;

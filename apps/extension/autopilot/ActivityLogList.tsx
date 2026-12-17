@@ -1,8 +1,8 @@
 import type { ParkedTab } from '../park-list/park-list';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { tabCount } from '../messages/tab-count';
 import type { ActionKind, LoggedRun } from './activity-log';
 import { activityLog } from './chrome-autopilot-store';
-import { formatWhen } from './format-when';
+import { formatWhen } from '../messages/format-when';
 import { whatIsLeft } from './undo-run';
 
 /** Every automatic action, the latest run first, with undo for each run. */

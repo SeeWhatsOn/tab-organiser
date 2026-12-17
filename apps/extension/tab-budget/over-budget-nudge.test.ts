@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fakeSavedValue } from './fake-saved-value';
-import type { OpenTab } from './open-tab';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
+import type { OpenTab } from '../open-tabs/open-tab';
 import { createOverBudgetNudge } from './over-budget-nudge';
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);

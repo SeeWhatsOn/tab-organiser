@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createParkList, type ParkedTab } from '../park-list/park-list';
-import type { OpenTab } from '../tab-budget/open-tab';
+import type { OpenTab } from '../open-tabs/open-tab';
 import { createActivityLog } from './activity-log';
 import { pickTabsToPark } from './pick-tabs-to-park';
 import { pickTabsToSleepInRun } from './pick-tabs-to-sleep';

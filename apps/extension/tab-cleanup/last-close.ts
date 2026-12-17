@@ -1,5 +1,5 @@
 import { checkTabs } from '@tab-organiser/suggestions';
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 
 /** What is needed to reopen a closed tab where it was. */
 export type ClosedTab = {
