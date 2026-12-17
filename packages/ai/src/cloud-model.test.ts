@@ -68,6 +68,24 @@ function everythingIn(error: unknown): string {
   return [error.message, ...own, error.cause ? everythingIn(error.cause) : ''].join('\n');
 }
 
+describe('a cancelled prompt', () => {
+  it.each([gpt, claude])('stops the request to $provider', async (settings) => {
+    const cancel = new AbortController();
+    let wasStopped = false;
+    const neverAnswers: typeof fetch = (_url, init) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          wasStopped = true;
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    const prompt = promptCloudModel(settings, PROMPT, neverAnswers, cancel.signal);
+    setTimeout(() => cancel.abort(), 5);
+    await expect(prompt).rejects.toThrow("couldn't be used");
+    expect(wasStopped).toBe(true);
+  });
+});
+
 describe('promptCloudModel', () => {
   it('sends the prompt to OpenAI, asks it not to store it, and returns the reply', async () => {
     const { fetchFn, requests } = fakeProvider(200, OPENAI_REPLY);

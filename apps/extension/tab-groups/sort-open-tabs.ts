@@ -1,10 +1,4 @@
-import {
-  compareTexts,
-  createAi,
-  getModelStatus,
-  type Ai,
-  type ModelSettings,
-} from '@tab-organiser/ai';
+import { compareTexts, createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
 import { applySavedTopics, sortTopics, type TopicSort } from '@tab-organiser/suggestions';
 import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
 import { createProviderChoice } from '../ai-provider/provider-choice';
@@ -15,10 +9,6 @@ import { readOpenTabs } from '../tab-budget/read-open-tabs';
 import { savedTopics } from './chrome-saved-topics';
 import { unsentSites } from './unsent-sites';
 
-/** Gemini Nano sometimes never answers. A new request can work, so it gets one more try. */
-const NANO_LIMITS = { waitMs: 60_000, tries: 2 };
-/** Other models can be slow, and asking again can cost money. */
-const OTHER_LIMITS = { waitMs: 5 * 60_000, tries: 1 };
 /** Chrome stops a service worker after 30 seconds without a call to an extension API. */
 const KEEP_ALIVE_MS = 20_000;
 
@@ -42,7 +32,7 @@ export async function sortOpenTabs(): Promise<TopicSort> {
       tabs,
       saved: await savedTopics.load(Date.now()),
       compareTexts,
-      ai: isReady ? withinLimits(createAi(settings), settings) : undefined,
+      ai: isReady ? keepingAwake(createAi(settings)) : undefined,
       unsentSites: unsentSites(settings, protectedSites),
     });
     const openUrls = tabs.map(({ url }) => url);
@@ -73,31 +63,14 @@ async function readTabsWithGroupNames(): Promise<OpenTab[]> {
   });
 }
 
-/** Gives up on a reply that never comes. Keeps the service worker running until there is one. */
-function withinLimits(ai: Ai, { provider }: ModelSettings): Ai {
-  const { waitMs, tries } = provider === 'chrome-nano' ? NANO_LIMITS : OTHER_LIMITS;
+/** Keeps the service worker running until each reply is there. */
+function keepingAwake(ai: Ai): Ai {
   return async (prompt, options) => {
     const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
     try {
-      for (let left = tries; left > 0; left--) {
-        const reply = await orUndefinedAfter(waitMs, ai(prompt, options));
-        if (reply !== undefined) return reply;
-      }
-      throw new Error('The AI took too long to answer.');
+      return await ai(prompt, options);
     } finally {
       clearInterval(keepAlive);
     }
   };
-}
-
-async function orUndefinedAfter<T>(ms: number, work: Promise<T>): Promise<T | undefined> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), ms);
-  });
-  try {
-    return await Promise.race([work, limit]);
-  } finally {
-    clearTimeout(timer);
-  }
 }

@@ -25,8 +25,14 @@ export type AiRequest = { settings: ModelSettings; protectedSites: string[] };
 const WAITING: AiSuggestions = { state: 'waiting' };
 
 /**
+ * How long a request has the model to itself before the next kind is sent too. Three at once took
+ * Gemini Nano 43 seconds and in turn 30, but one that stalls must not hold up the others.
+ */
+const HEAD_START_MS = 10_000;
+
+/**
  * Asks the chosen model about the open tabs, once per popup opening. Each kind is its own request,
- * so one can show while the next is worked on. Later changes to the tabs don't start a new request.
+ * so one can show while another is worked on, and one that fails or stalls doesn't stop the rest. Later changes to the tabs don't start a new request.
  */
 export function useAiSuggestions(
   tabs: TabSnapshot[],
@@ -56,27 +62,32 @@ export function useAiSuggestions(
     setAi((current) => ({ ...current, [kind]: upToDate }));
   }
 
-  async function ask({ settings, protectedSites }: AiRequest, kinds: AiKind[]) {
+  async function askFor(kind: AiKind, { settings, protectedSites }: AiRequest) {
+    try {
+      const suggestions =
+        kind === 'groups'
+          ? await suggestTopicGroups()
+          : await suggestTabs({
+              tabs,
+              now,
+              protectedSites,
+              unsentSites: unsentSites(settings, protectedSites),
+              ai: createAi(settings),
+              aiKinds: [kind],
+            });
+      const { ai: outcome } = suggestions;
+      show(kind, outcome.state === 'failed' ? outcome : { state: 'done', suggestions });
+    } catch (e: unknown) {
+      show(kind, { state: 'failed', message: errorMessage(e) });
+    }
+  }
+
+  async function ask(about: AiRequest, kinds: AiKind[]) {
     hasAsked.current = true;
     for (const kind of kinds) show(kind, { state: 'working' });
     for (const kind of kinds) {
-      try {
-        const suggestions =
-          kind === 'groups'
-            ? await suggestTopicGroups()
-            : await suggestTabs({
-                tabs,
-                now,
-                protectedSites,
-                unsentSites: unsentSites(settings, protectedSites),
-                ai: createAi(settings),
-                aiKinds: [kind],
-              });
-        const { ai: outcome } = suggestions;
-        show(kind, outcome.state === 'failed' ? outcome : { state: 'done', suggestions });
-      } catch (e: unknown) {
-        show(kind, { state: 'failed', message: errorMessage(e) });
-      }
+      const headStart = new Promise((resolve) => setTimeout(resolve, HEAD_START_MS));
+      await Promise.race([askFor(kind, about), headStart]);
     }
   }
 

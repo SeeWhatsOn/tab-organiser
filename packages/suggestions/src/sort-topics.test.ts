@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { noAnswer } from '@tab-organiser/ai/ai-function';
 import { compareTexts } from '@tab-organiser/ai/compare-texts';
 import { applySavedTopics, sortTopics, type SavedTopics, type TabSnapshot } from './index';
 
@@ -38,6 +39,23 @@ async function sortWith(tabs: TabSnapshot[], saved: SavedTopics, ...replies: str
 async function savedFrom(tabs: TabSnapshot[], ...replies: string[]): Promise<SavedTopics> {
   return (await sortWith(tabs, new Map(), ...replies)).found;
 }
+
+/** Sorts two tabs with a model that does each of these in order: fail, or reply. */
+async function sortThrough(...answers: (Error | string)[]) {
+  let sent = 0;
+  const result = await sortTopics({
+    tabs: [RAMEN, UDON],
+    saved: new Map(),
+    ai: async () => {
+      const answer = answers[sent++] ?? '';
+      if (typeof answer === 'string') return answer;
+      throw answer;
+    },
+  });
+  return { ...result, sent };
+}
+
+const NOODLES = reply({ name: 'Noodles', tabs: [1, 2] });
 
 describe('sortTopics: asking the model', () => {
   it('sorts tabs into named topics with one call, and suggests a group for each', async () => {
@@ -79,6 +97,32 @@ describe('sortTopics: asking the model', () => {
     expect(prompts).toHaveLength(2);
     expect(ai.state).toBe('failed');
     expect(found.size).toBe(0);
+  });
+
+  it('asks once more when no answer came and another request could work', async () => {
+    const { ai, groups, sent } = await sortThrough(noAnswer({ mayRetry: true }), NOODLES);
+    expect(ai).toEqual({ state: 'done' });
+    expect(groups).toHaveLength(1);
+    expect(sent).toBe(2);
+  });
+
+  it.each([
+    ['no answer, then an unreadable one', [noAnswer({ mayRetry: true }), 'Sure!']],
+    ['an unreadable answer, then none', ['Sure!', noAnswer({ mayRetry: true })]],
+    ['no answer twice', [noAnswer({ mayRetry: true }), noAnswer({ mayRetry: true })]],
+  ])('never sends the same tabs more than twice: %s', async (_, answers) => {
+    const { ai, sent } = await sortThrough(...answers, NOODLES);
+    expect(ai.state).toBe('failed');
+    expect(sent).toBe(2);
+  });
+
+  it.each([
+    ['a failure', new Error('Out of credit')],
+    ['no answer from a model that charges', noAnswer({ mayRetry: false })],
+  ])('does not ask again after %s', async (_, failure) => {
+    const { ai, sent } = await sortThrough(failure, NOODLES);
+    expect(ai).toEqual({ state: 'failed', message: failure.message });
+    expect(sent).toBe(1);
   });
 
   it('sorts a big window in parts, and offers the topics found so far to the next part', async () => {
