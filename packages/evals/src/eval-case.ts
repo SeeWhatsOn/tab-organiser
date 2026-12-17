@@ -137,7 +137,7 @@ async function runNewTabsCase(
   checkCase(name, tabs, expect);
   const { together = [], ungrouped = [] } = expect;
   const expected = new Map<number, string | undefined>(ungrouped.map((id) => [id, undefined]));
-  const saved = new Map<string, string | null>();
+  const saved = new Map<string, string>();
   for (const [index, ids] of together.entries()) {
     expected.set(ids.at(-1) ?? 0, topicNames[index]);
     for (const { id, url } of tabs) {

@@ -19,8 +19,17 @@ const TABS_PER_REQUEST = 40;
  */
 const CLEAR_MATCH = 0.1;
 
-/** Topics found before, by page. Null means no topic fitted, so the page isn't asked about again. */
-export type SavedTopics = ReadonlyMap<string, string | null>;
+/**
+ * How often a page that fits no topic is sent in all. More than once, because related pages often
+ * arrive one at a time.
+ */
+const MAX_TIMES_SENT = 5;
+
+/** A page that fitted no topic, and how many times the model was asked about it. */
+export type NoTopic = { timesSent: number };
+
+/** The topic found for each page before, or that none fitted. */
+export type SavedTopics = ReadonlyMap<string, string | NoTopic>;
 
 /** What `sortTopics` needs. Without `ai`, only saved topics and clear matches are used. */
 export type SortTopicsInput = {
@@ -47,8 +56,9 @@ export type TopicSort = {
 };
 
 /**
- * Sorts the open tabs into topics. A tab that has a topic, or whose page is in `saved`, is never
- * sent to the model. Pinned tabs, incognito tabs and pages that aren't on the web aren't either.
+ * Sorts the open tabs into topics. A tab that has a topic, or whose page has one in `saved`, is
+ * never sent to the model. A page that fitted none is sent again a few times at most, and only in
+ * the space left in a request for new pages. Pinned tabs, incognito tabs and pages that aren't on the web aren't either.
  */
 export async function sortTopics({
   tabs: allTabs,
@@ -66,7 +76,7 @@ export async function sortTopics({
   const named = modelTopics(tabs, saved);
   const isUnsent = createSiteMatcher(unsentSites);
   const sendable = tabs.filter(({ url }) => !isUnsent(url));
-  const found = new Map<string, string | null>(
+  const found = new Map<string, string | NoTopic>(
     [...matches].filter(([, name]) => named.includes(name)),
   );
   const known: SavedTopics = new Map([...saved, ...matches]);
@@ -94,7 +104,7 @@ async function matchOpenTopics(
   saved: SavedTopics,
 ): Promise<Map<string, string>> {
   const matches = new Map<string, string>();
-  const unsorted = findUnsorted(tabs, saved);
+  const unsorted = findWithoutTopic(tabs, saved);
   const topics = [...groupByTopic(applySavedTopics(tabs, saved))];
   if (unsorted.length === 0 || topics.length === 0) return matches;
 
@@ -127,20 +137,32 @@ async function findTopics(
   known: SavedTopics,
   /** Names the model gave to open topics. Names the user typed aren't sent. */
   named: string[],
-  found: Map<string, string | null>,
+  found: Map<string, string | NoTopic>,
   onFound: SortTopicsInput['onFound'],
 ): Promise<AiOutcome> {
-  const unsorted = findUnsorted(tabs, known);
+  const savedFor = ({ url }: TabSnapshot) => known.get(pageKey(url) ?? '');
+  const withoutTopic = findWithoutTopic(tabs, known);
+  const newPages = withoutTopic.filter((tab) => savedFor(tab) === undefined);
+  // Those sent least go first, if there isn't space for all.
+  const leftOver = withoutTopic
+    .map((tab) => ({ tab, timesSent: timesSent(savedFor(tab)) }))
+    .filter((each) => each.timesSent > 0 && each.timesSent < MAX_TIMES_SENT)
+    .toSorted((a, b) => a.timesSent - b.timesSent)
+    .map(({ tab }) => tab);
   const openTopics = new Set(named);
   try {
     // One at a time, so each request can reuse the topics found by the last.
-    for (let start = 0; start < unsorted.length; start += TABS_PER_REQUEST) {
-      const part = unsorted.slice(start, start + TABS_PER_REQUEST);
-      const partFound = await askAbout(ai, part, [...openTopics]);
-      for (const [key, topic] of partFound) {
-        found.set(key, topic);
-        if (topic !== null) openTopics.add(topic);
+    for (let start = 0; start < newPages.length; start += TABS_PER_REQUEST) {
+      const part = newPages.slice(start, start + TABS_PER_REQUEST);
+      part.push(...leftOver.splice(0, TABS_PER_REQUEST - part.length));
+      // A page alone can't start a topic, so it waits until there is something to compare it with.
+      if (part.length === 1 && openTopics.size === 0) break;
+      const partFound = new Map<string, string | NoTopic>();
+      for (const [tab, topic] of await askAbout(ai, part, [...openTopics])) {
+        partFound.set(pageKey(tab.url) ?? '', topic ?? { timesSent: timesSent(savedFor(tab)) + 1 });
+        if (topic !== undefined) openTopics.add(topic);
       }
+      for (const [key, topic] of partFound) found.set(key, topic);
       await onFound?.(partFound);
     }
     return { state: 'done' };
@@ -149,20 +171,25 @@ async function findTopics(
   }
 }
 
+function timesSent(saved: string | NoTopic | undefined): number {
+  return typeof saved === 'object' ? saved.timesSent : 0;
+}
+
 /** Gives each tab its saved topic, unless it already has one. Never asks a model. */
 export function applySavedTopics<T extends TabSnapshot>(tabs: T[], saved: SavedTopics): T[] {
   return tabs.map((tab) => {
     const topic = tab.topic ?? saved.get(pageKey(tab.url) ?? '');
-    return topic ? { ...tab, topic } : tab;
+    return typeof topic === 'string' ? { ...tab, topic } : tab;
   });
 }
 
-/** One tab for each page that has to be sent to the model. */
-function findUnsorted(tabs: TabSnapshot[], saved: SavedTopics): TabSnapshot[] {
+/** One tab for each page that has no topic yet. */
+function findWithoutTopic(tabs: TabSnapshot[], saved: SavedTopics): TabSnapshot[] {
   const byPage = new Map<string, TabSnapshot>();
   for (const tab of tabs) {
     const key = pageKey(tab.url);
-    if (key === undefined || tab.topic || tab.pinned || saved.has(key) || byPage.has(key)) continue;
+    if (key === undefined || tab.topic || tab.pinned || byPage.has(key)) continue;
+    if (typeof saved.get(key) === 'string') continue;
     byPage.set(key, tab);
   }
   return [...byPage.values()];
@@ -170,14 +197,16 @@ function findUnsorted(tabs: TabSnapshot[], saved: SavedTopics): TabSnapshot[] {
 
 /** The topics of open tabs that a model named. */
 function modelTopics(tabs: TabSnapshot[], saved: SavedTopics): string[] {
-  return [...new Set(tabs.flatMap(({ url }) => saved.get(pageKey(url) ?? '') ?? []))];
+  const topics = tabs.map(({ url }) => saved.get(pageKey(url) ?? ''));
+  return [...new Set(topics.filter((topic) => typeof topic === 'string'))];
 }
 
+/** Asks about these tabs. A tab that fits no topic gets `undefined`. */
 async function askAbout(
   ai: Ai,
   tabs: TabSnapshot[],
   openTopics: string[],
-): Promise<Map<string, string | null>> {
+): Promise<Map<TabSnapshot, string | undefined>> {
   const question = askForTopics(tabs, openTopics);
   const topics = await askTwice(ai, question.prompt, question.read, {
     replySchema: question.replySchema,
@@ -189,11 +218,11 @@ async function askAbout(
   return new Map(
     tabs.map((tab) => {
       const name = topics.get(tab);
-      if (name === undefined) return [pageKey(tab.url) ?? '', null];
+      if (name === undefined) return [tab, undefined];
       const openTopic = openTopics.find((each) => sameName(each) === sameName(name));
       // A new topic needs two tabs. With one, the model only repeated the title.
       const isTopic = openTopic !== undefined || (sizes.get(sameName(name)) ?? 0) > 1;
-      return [pageKey(tab.url) ?? '', isTopic ? (openTopic ?? name) : null];
+      return [tab, isTopic ? (openTopic ?? name) : undefined];
     }),
   );
 }

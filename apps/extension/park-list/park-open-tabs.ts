@@ -105,10 +105,9 @@ function idsOf(tabs: Browser.tabs.Tab[]): number[] {
 async function toOpenTab(tab: Browser.tabs.Tab): Promise<OpenTab> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
+  const savedTopic = (await savedTopics.load(Date.now())).get(pageKey(url) ?? '');
   const topic =
-    (await groupName(tab.groupId)) ??
-    (await savedTopics.load(Date.now())).get(pageKey(url) ?? '') ??
-    undefined;
+    (await groupName(tab.groupId)) ?? (typeof savedTopic === 'string' ? savedTopic : undefined);
   // Only one half of a split view is active, so the other tabs are needed to know.
   const openTabs = await readOpenTabs();
   const isInView = tab.id !== undefined && tabsInView(openTabs).has(tab.id);

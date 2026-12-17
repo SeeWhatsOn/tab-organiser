@@ -222,13 +222,14 @@ Open the popup and your tabs are sorted into topics. The **Suggested groups** yo
 | 2. Matching words | A tab that clearly shares words with the tabs of an open topic joins it | No |
 | 3. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
-- **Each page is sent for sorting only once,** even if no topic fits it. It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time you open the popup.
+- **A page that has a topic is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time you open the popup.
+- **A page that fits no topic is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
 - **The same page** means the same site, path and params that pick the content. A new title, tracking or a place on the page doesn't count as a new page.
 - **Saved on this computer:** the page's address and its topic, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved topics** on the settings page removes them all.
-- **Changing your AI provider** keeps saved topics, so pages aren't sent again to the new one.
+- **Changing your AI provider** keeps saved topics, so pages that have one aren't sent again to the new one.
 - **Protected sites:** if your AI isn't on this computer, pages on them are never sent. They can still join a topic by matching words, which happens on this computer.
 - **Never sent or saved:** incognito tabs, pinned tabs, pages that aren't `http` or `https`, and the names you give your tab groups.
-- **A limit:** a page that fitted no topic isn't compared with later ones. Delete your saved topics to sort everything again.
+- **A limit:** after five tries, a page that fits no topic only joins one that its words clearly match. Delete your saved topics to sort everything again.
 
 ### Nudges
 
@@ -349,6 +350,7 @@ Early development. Work is tracked as GitHub issues.
 | 2026-12-17 | Read page text only on sites you have said are fine to read. Never in incognito tabs, protected sites or known private sites. Save the summary, not the text. Not built yet | You can't tell that a page is private without reading it, so the choice has to come first |
 | 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Not built yet | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
+| 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
 
 ## Development
 

@@ -208,7 +208,7 @@ describe('sortTopics: never asking twice', () => {
   it('asks about another page on the same site', async () => {
     const saved = await savedFrom([RAMEN, UDON], reply({ name: 'Noodles', tabs: [1, 2] }));
     const search = tab(7, 'Search', 'https://food.test/ramen?q=tofu');
-    expect((await sortWith([search], saved, reply())).prompts).toHaveLength(1);
+    expect((await sortWith([RAMEN, UDON, search], saved, reply())).prompts).toHaveLength(1);
   });
 
   it('sends only the new tabs, with the names of open topics to pick from', async () => {
@@ -236,13 +236,92 @@ describe('sortTopics: never asking twice', () => {
   });
 });
 
+describe('sortTopics: pages that fitted no topic', () => {
+  const SOBA = tab(905, 'Cold soba', 'https://soba.test/');
+  const TAX = tab(906, 'Tax return help', 'https://tax.test/help');
+
+  it('sends one again with a page opened later, so the two can start a topic', async () => {
+    const saved = await savedFrom([RAMEN, BIKE], reply());
+    const { prompts, topics } = await sortWith(
+      [RAMEN, BIKE, UDON],
+      saved,
+      reply({ name: 'Noodles', tabs: [1, 2] }),
+    );
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('1: Udon broth (noodles.test/udon)\n2: Ramen recipe');
+    expect(topics).toEqual(['Noodles', undefined, 'Noodles']);
+  });
+
+  it('adds one to a topic that started later if the words clearly match, without the model', async () => {
+    const saved = await savedFrom([RAMEN, BIKE], reply());
+    const later = tab(907, 'Ramen recipe from Tokyo', 'https://soup.test/ramen');
+    const { tabs } = await sortTopics({
+      tabs: [RAMEN, BIKE, later, UDON],
+      saved: new Map([
+        ...saved,
+        ...(await savedFrom([later, UDON], reply({ name: 'Noodles', tabs: [1, 2] }))),
+      ]),
+      compareTexts,
+    });
+    expect(tabs.map(({ topic }) => topic)).toEqual(['Noodles', undefined, 'Noodles', 'Noodles']);
+  });
+
+  it('never makes a request only for these, or an extra one to fit them in', async () => {
+    const saved = await savedFrom([RAMEN, BIKE], reply());
+    expect((await sortWith([RAMEN, BIKE], saved)).prompts).toEqual([]);
+    const many = Array.from({ length: 40 }, (_, i) =>
+      tab(i + 1, `Page ${i}`, `https://a.test/${i}`),
+    );
+    const { prompts } = await sortWith([RAMEN, BIKE, ...many], saved, reply());
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).not.toContain('Ramen');
+  });
+
+  it('sends one five times at most', async () => {
+    let saved: SavedTopics = new Map();
+    const open = [RAMEN];
+    let timesSent = 0;
+    for (let i = 0; i < 8; i += 1) {
+      open.push(tab(i + 1, `Page ${i}`, `https://a.test/${i}`));
+      const { prompts, found } = await sortWith(open, saved, reply());
+      saved = new Map([...saved, ...found]);
+      if (prompts[0]?.includes('Ramen')) timesSent += 1;
+    }
+    expect(timesSent).toBe(5);
+  });
+
+  it('does not send a page that has nothing to be compared with', async () => {
+    const { prompts, found } = await sortWith([RAMEN], new Map(), reply());
+    expect(prompts).toEqual([]);
+    expect(found.size).toBe(0);
+  });
+
+  it('keeps one on a site to keep from the AI out of the request', async () => {
+    const saved = await savedFrom([RAMEN, BIKE], reply());
+    const prompts: string[] = [];
+    await sortTopics({
+      tabs: [RAMEN, BIKE, SOBA, TAX],
+      saved,
+      unsentSites: ['food.test'],
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return reply();
+      },
+    });
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).not.toContain('Ramen');
+  });
+});
+
 describe('sortTopics: what it leaves alone', () => {
+  const SHED = tab(908, 'Garden shed kits', 'https://sheds.test/kits');
+
   it('never sends pinned tabs or tabs that already have a topic', async () => {
     const pinned = { ...BIKE, pinned: true };
     const grouped = { ...UDON, topic: 'My dinner', isGrouped: true };
-    const { prompts, topics } = await sortWith([RAMEN, pinned, grouped], new Map(), reply());
+    const { prompts, topics } = await sortWith([RAMEN, SHED, pinned, grouped], new Map(), reply());
     expect(prompts[0]).not.toMatch(/puncture|Udon|My dinner/);
-    expect(topics).toEqual([undefined, undefined, 'My dinner']);
+    expect(topics).toEqual([undefined, undefined, undefined, 'My dinner']);
   });
 
   it('never sends, saves or groups an incognito tab', async () => {
@@ -318,7 +397,8 @@ describe('sortTopics: settling clear tabs without the model', () => {
   const running = tab(3, 'Knee pain after long runs', 'https://run.test/knee', {
     topic: 'Running',
   });
-  const open = [planner, quotes, running];
+  const other = tab(4, 'Choosing a telescope', 'https://stars.test/guide');
+  const open = [planner, quotes, running, other];
 
   /** Sorts the open tabs and one new one, and gives the new one's topic and the prompts. */
   async function sortNew(title: string, url: string, ...replies: string[]) {
@@ -344,7 +424,7 @@ describe('sortTopics: settling clear tabs without the model', () => {
   it('never sends or saves the name the user gave a tab group', async () => {
     const { prompts, found } = await sortNew('Induction or gas hob?', 'https://which.test/hobs');
     expect(prompts[0]).not.toMatch(/Kitchen|Running/);
-    expect([...found.values()]).toEqual([null]);
+    expect([...found.values()].filter((topic) => typeof topic === 'string')).toEqual([]);
     expect((await sortNew('Small kitchen ideas', 'https://diy.test/kitchens')).found.size).toBe(0);
   });
 
