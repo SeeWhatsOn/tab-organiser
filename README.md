@@ -97,6 +97,7 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 | **Local server** on another computer | Sent to that computer, after you accept a warning |
 | **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 | **OpenAI** or **Anthropic** with your own key | Sent to that provider, after you accept a warning |
+| **Decision model** (Clef Flash in Ollama), optional | Stay on this computer. Only an address on this computer can be saved |
 
 The AI gets each tab's title, site and path. The rest of the address is never sent, because it can hold a login or share key.
 
@@ -394,6 +395,15 @@ launchctl setenv OLLAMA_ORIGINS "chrome-extension://<your extension id>"
 
 For Windows and Linux, see [Ollama's guide](https://docs.ollama.com/faq#how-do-i-configure-ollama-server).
 
+### Sort tabs with Clef Flash
+
+Clef Flash is a decision model: it can't write text, but it quickly picks the task a new tab belongs to, and says how sure it is. It runs in Ollama on this computer, beside the AI you chose above, which still names new tasks.
+
+1. Run `ollama pull clef-flash`, and allow the extension with `OLLAMA_ORIGINS` as above.
+2. In **Settings**, under **Sorting tabs into tasks**, click **Connect to Ollama**, choose `clef-flash` and click **Turn on**. It asks one small question first, and says what to fix if that fails.
+
+Each new page is offered the open tasks a model named, up to 25, plus "none of these". A page it is sure about joins that task straight away. Pages it is unsure about, or that start a new task, go to the AI above. If Ollama or the model isn't there, nothing is sorted, and the full page says what to fix.
+
 ### Use a cloud model
 
 1. Create a key at [OpenAI](https://platform.openai.com/api-keys) or [Anthropic](https://platform.claude.com/keys/api-keys). Your account there pays for each request.
@@ -413,7 +423,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -441,9 +451,12 @@ bun run eval                                                # Gemini Nano, in Ch
 bun run eval --cases scenarios                              # only the scenarios
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
+bun run eval --provider local-server --model qwen3.5:9b --cases topics --decide clef-flash   # with Clef too
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
+
+`--cases topics` runs only the cases that sort tabs into topics, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's.
 
 Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
@@ -523,7 +536,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/weekly-recap/` | Weekly recap: counting parked, restored and slept tabs and the peak, with its popup panel and setting |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring. Also `sortTopics`, which sorts tabs into topics |
-| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic. `compareTexts` says how alike texts are, without a model |
+| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic. `createDecide` asks a decision model in Ollama typed questions. `compareTexts` says how alike texts are, without a model |
 | `packages/evals/` | Made-up tab lists, and the script that scores a real model on them |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
@@ -534,7 +547,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |

@@ -25,7 +25,17 @@ const { settings, choice, decideChoice } = await readCommand().catch((error: unk
   console.error(errorMessage(error));
   process.exit(1);
 });
-const otherCases = choice === 'all' ? cases : [];
+const TOPIC_KINDS = new Set<EvalCase['kind']>([
+  'topics',
+  'topics, one tab at a time',
+  'new tabs, tier 2 and AI',
+]);
+const otherCases =
+  choice === 'all'
+    ? cases
+    : choice === 'topics'
+      ? cases.filter(({ kind }) => TOPIC_KINDS.has(kind))
+      : [];
 const decideLabel = decideChoice
   ? ` + ${decideChoice.model}${decideChoice.cutOff === undefined ? '' : ` at ${decideChoice.cutOff}`}`
   : '';
