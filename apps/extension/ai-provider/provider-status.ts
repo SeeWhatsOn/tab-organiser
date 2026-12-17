@@ -4,7 +4,7 @@ import {
   type ModelSettings,
   type ModelStatus,
 } from '@tab-organiser/ai';
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { hasServerAccess } from './server-access';
 
 /** Reports whether the chosen provider can be used now, including Chrome's access to its server. */

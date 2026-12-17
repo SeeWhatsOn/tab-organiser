@@ -4,9 +4,10 @@ import { canPark, ParkButton, ParkManyBar } from '../../park-list/ParkControls';
 import { SnoozeControl } from '../../park-list/SnoozeControl';
 import type { Parking } from '../../park-list/use-park-list';
 import { SaveForLaterButton } from '../../read-later/SaveForLaterButton';
-import type { ReadLater, ShowError } from '../../read-later/use-read-later';
-import { tabTitle } from '../../tab-cleanup/use-close-suggestions';
-import { useReplacedTabs } from '../../tab-cleanup/use-replaced-tabs';
+import type { ShowError } from '../../messages/show-error';
+import type { ReadLater } from '../../read-later/use-read-later';
+import { tabTitle } from '../../open-tabs/tab-details';
+import { useReplacedTabs } from '../../open-tabs/use-replaced-tabs';
 
 /** Every open tab from A to Z, to save, park or snooze one by one, or park several at once. */
 export function AllTabsView({

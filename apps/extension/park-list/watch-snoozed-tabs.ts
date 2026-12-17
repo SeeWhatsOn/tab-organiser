@@ -1,6 +1,6 @@
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { onParkListChange, parkList } from './chrome-park-list';
-import { findNormalWindow } from './normal-window';
+import { findNormalWindow } from '../open-tabs/normal-window';
 import { restoreParkedTabs } from './park-open-tabs';
 import { nextReopenAt, reopenSnoozedTabs, type ReopenApi } from './reopen-snoozed-tabs';
 

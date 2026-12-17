@@ -1,4 +1,4 @@
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { noteTabsInView } from './read-open-tabs';
 
 /** Notes when the user leaves a tab. Call as the service worker starts. */

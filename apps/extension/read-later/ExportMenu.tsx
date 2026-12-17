@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { errorMessage } from './error-message';
+import { errorMessage } from '../messages/error-message';
 import { copyExport, exporters, type Exporter } from './exporters';
 import type { ReadLaterItem } from './read-later-list';
-import type { ShowError } from './use-read-later';
+import type { ShowError } from '../messages/show-error';
 
 /** Copies or downloads the saved list in each available format. */
 export function ExportMenu({

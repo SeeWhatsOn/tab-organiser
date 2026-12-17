@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { modelServerAddress, type ModelSettings } from '@tab-organiser/ai';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
 import { chromeProviderStore } from './chrome-provider-store';
 import { createProviderChoice } from './provider-choice';
 import { dropOtherServerAccess } from './server-access';

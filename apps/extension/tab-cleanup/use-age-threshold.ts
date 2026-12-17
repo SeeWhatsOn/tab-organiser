@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
 import { createAgeThreshold, DEFAULT_STALE_AFTER_HOURS } from './age-threshold';
 import { chromeAgeThresholdStore } from './chrome-age-threshold-store';
 

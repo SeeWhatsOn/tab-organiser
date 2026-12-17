@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
+import { tabCount } from '../messages/tab-count';
 import { expireAfterDays, parkList } from './chrome-park-list';
 import { dayCount } from './use-park-list';
 import './park-list.css';

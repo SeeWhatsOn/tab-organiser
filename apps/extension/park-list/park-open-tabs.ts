@@ -2,11 +2,11 @@ import { pageKey } from '@tab-organiser/suggestions';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
 import { savedTopics } from '../tab-groups/chrome-saved-topics';
-import { tabsInView } from '../tab-budget/open-tab';
-import { readOpenTabs } from '../tab-budget/read-open-tabs';
+import { tabsInView } from '../open-tabs/open-tab';
+import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { parkList } from './chrome-park-list';
-import { openInNormalWindow } from './normal-window';
+import { openInNormalWindow } from '../open-tabs/normal-window';
 import type { OpenPage, ParkedTab } from './park-list';
 import {
   parkTabs,

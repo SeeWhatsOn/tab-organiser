@@ -1,5 +1,5 @@
 import { checkTabs } from '@tab-organiser/suggestions';
-import { isWebPage, tabsInView, type OpenTab } from '../tab-budget/open-tab';
+import { isWebPage, tabsInView, type OpenTab } from '../open-tabs/open-tab';
 
 /** Tabs used this recently are left for a later run, as the user may be about to go back. */
 export const JUST_USED_MS = 10 * 60_000;

@@ -1,6 +1,6 @@
 import { checkTabs } from '@tab-organiser/suggestions';
 import type { ParkedFocus, ParkedTab } from '../park-list/park-list';
-import { isWebPage, tabsInView, type OpenTab } from '../tab-budget/open-tab';
+import { isWebPage, tabsInView, type OpenTab } from '../open-tabs/open-tab';
 
 /** Something the user can focus on, and its open tabs. */
 export type FocusChoice = { key: string; name: string; tabIds: number[] };

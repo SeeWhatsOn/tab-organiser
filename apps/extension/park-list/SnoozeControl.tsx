@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { formatWhen } from '../autopilot/format-when';
+import { formatWhen } from '../messages/format-when';
 import { parseChosenTime, snoozeEnd, type SnoozeChoice } from './snooze-time';
 import './park-list.css';
 

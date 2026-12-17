@@ -1,4 +1,4 @@
-import { findNormalWindow } from '../../park-list/normal-window';
+import { findNormalWindow } from '../../open-tabs/normal-window';
 
 /** Shows the full page: goes to it if it is open already, and opens it if not. */
 export async function openOverviewPage(): Promise<void> {

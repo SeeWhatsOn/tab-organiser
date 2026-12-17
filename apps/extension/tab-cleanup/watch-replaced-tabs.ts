@@ -1,6 +1,6 @@
 import { parkList } from '../park-list/chrome-park-list';
-import { errorMessage } from '../read-later/error-message';
-import { followTabInView } from '../tab-budget/read-open-tabs';
+import { errorMessage } from '../messages/error-message';
+import { followTabInView } from '../open-tabs/read-open-tabs';
 import { closingTabs } from '../weekly-recap/chrome-weekly-recap';
 import { followTabInUndo } from './close-and-reopen-tabs';
 

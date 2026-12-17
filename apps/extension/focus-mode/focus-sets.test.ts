@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ParkedTab } from '../park-list/park-list';
-import type { OpenTab } from '../tab-budget/open-tab';
+import type { OpenTab } from '../open-tabs/open-tab';
 import { listFocusChoices, listFocusSets, pickTabsToSetAside, releaseFocusSet } from './focus-sets';
 
 const NOW = Date.UTC(2026, 9, 6, 12);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
 import { sleepSettings } from './chrome-autopilot-store';
 import { describeIdleTime } from './describe-idle-time';
 import type { SleepSettings } from './sleep-settings';

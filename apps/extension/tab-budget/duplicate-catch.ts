@@ -1,7 +1,7 @@
 import { checkTabs } from '@tab-organiser/suggestions';
 import type { BudgetSettings } from './budget-settings';
-import { isWebPage, type OpenTab } from './open-tab';
-import type { SavedValue } from './saved-value';
+import { isWebPage, type OpenTab } from '../open-tabs/open-tab';
+import type { SavedValue } from '../saved-values/saved-value';
 
 /** A page can redirect to its real address just after it loads, so keep watching this long. */
 const REDIRECT_MS = 10_000;

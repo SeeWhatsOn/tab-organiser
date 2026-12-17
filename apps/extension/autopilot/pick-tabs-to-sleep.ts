@@ -1,5 +1,5 @@
 import { checkTabs } from '@tab-organiser/suggestions';
-import { isWebPage, tabsInView, type OpenTab } from '../tab-budget/open-tab';
+import { isWebPage, tabsInView, type OpenTab } from '../open-tabs/open-tab';
 import { pickTabsToPark, type AutopilotRules } from './pick-tabs-to-park';
 
 /** The user's settings that decide which tabs may be put to sleep. */

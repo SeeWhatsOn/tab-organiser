@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { ExportMenu } from './ExportMenu';
 import { SaveToBookmarksButton } from './SaveToBookmarksButton';
-import type { ReadLater, ShowError } from './use-read-later';
+import type { ShowError } from '../messages/show-error';
+import type { ReadLater } from './use-read-later';
 import './read-later.css';
 
 /** The saved list, with reopen and remove on each item, plus ways to export it. */

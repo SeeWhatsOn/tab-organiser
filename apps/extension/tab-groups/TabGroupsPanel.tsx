@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import type { GroupSuggestion, TabSnapshot } from '@tab-organiser/suggestions';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
 import { createTabGroups, type GroupedCounts } from './create-tab-groups';
 import type { AiSuggestions } from './use-ai-suggestions';
 import './tab-groups.css';

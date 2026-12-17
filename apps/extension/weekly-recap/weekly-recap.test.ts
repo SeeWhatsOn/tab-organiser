@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSavedValue } from '../tab-budget/fake-saved-value';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import { describeRecap } from './describe-recap';
 import { createWeeklyRecap } from './weekly-recap';
 

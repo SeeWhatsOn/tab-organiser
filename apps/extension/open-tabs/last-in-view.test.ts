@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fakeSavedValue } from './fake-saved-value';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import { createLastInView } from './last-in-view';
 import type { OpenTab } from './open-tab';
 

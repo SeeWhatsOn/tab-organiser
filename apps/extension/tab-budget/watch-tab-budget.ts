@@ -2,7 +2,7 @@ import { checkTabs } from '@tab-organiser/suggestions';
 import { isActive } from '../autopilot/autopilot-state';
 import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-store';
 import { isFocusing } from '../focus-mode/focus-tabs';
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import { countParkedTabs, parkOpenTabs } from '../park-list/park-open-tabs';
 import { TOPICS_KEY } from '../tab-groups/chrome-saved-topics';
 import { readTabsWithTopics } from '../tab-groups/sort-open-tabs';
@@ -11,12 +11,12 @@ import { createBrowserStart } from './browser-start';
 import { createBudgetSettings } from './budget-settings';
 import { BUDGET_SETTINGS_KEY, chromeBudgetSettingsStore } from './chrome-budget-settings-store';
 import { overBudgetNudge } from './chrome-over-budget-nudge';
-import { chromeSavedValue } from './chrome-saved-value';
+import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { drawBadge } from './draw-badge';
 import { createDuplicateCatch } from './duplicate-catch';
 import { NUDGE, showDuplicate, showOverBudget, showParkResult } from './nudge-notifications';
 import { describeShortfall } from './park-shortfall';
-import { readOpenTabs } from './read-open-tabs';
+import { readOpenTabs } from '../open-tabs/read-open-tabs';
 
 /** Waits for a burst to finish, such as a folder of bookmarks opening, so it counts every tab. */
 const BADGE_PAUSE_MS = 100;

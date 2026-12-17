@@ -1,4 +1,4 @@
-import type { SavedValue } from '../tab-budget/saved-value';
+import type { SavedValue } from '../saved-values/saved-value';
 
 const MIN_MINUTES = 15;
 const MAX_MINUTES = 7 * 24 * 60;

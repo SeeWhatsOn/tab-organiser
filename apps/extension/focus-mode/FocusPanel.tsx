@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatWhen } from '../autopilot/format-when';
+import { formatWhen } from '../messages/format-when';
 import { describeRestore, describeUnparked, type Parking } from '../park-list/use-park-list';
-import { errorMessage } from '../read-later/error-message';
-import type { ShowError } from '../read-later/use-read-later';
-import { toOpenTab } from '../tab-budget/read-open-tabs';
-import { tabCount } from '../tab-cleanup/use-tab-cleanup';
+import { errorMessage } from '../messages/error-message';
+import type { ShowError } from '../messages/show-error';
+import { toOpenTab } from '../open-tabs/read-open-tabs';
+import { tabCount } from '../messages/tab-count';
 import { listFocusChoices, listFocusSets, pickTabsToSetAside } from './focus-sets';
 import { bringBackFocusSet, leaveFocusSetParked, startFocus } from './focus-tabs';
 import './focus-mode.css';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pageKey, type SavedTopics } from '@tab-organiser/suggestions';
-import { fakeSavedValue } from '../tab-budget/fake-saved-value';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import { createSavedTopics } from './saved-topics';
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);

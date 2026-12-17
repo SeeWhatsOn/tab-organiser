@@ -9,8 +9,8 @@ import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
 import { createProviderChoice } from '../ai-provider/provider-choice';
 import { createBudgetSettings } from '../tab-budget/budget-settings';
 import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
-import type { OpenTab } from '../tab-budget/open-tab';
-import { readOpenTabs } from '../tab-budget/read-open-tabs';
+import type { OpenTab } from '../open-tabs/open-tab';
+import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { savedTopics } from './chrome-saved-topics';
 import { unsentSites } from './unsent-sites';
 

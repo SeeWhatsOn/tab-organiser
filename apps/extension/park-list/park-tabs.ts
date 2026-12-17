@@ -1,4 +1,4 @@
-import { errorMessage } from '../read-later/error-message';
+import { errorMessage } from '../messages/error-message';
 import {
   closeUnlessProtected,
   isProtected,
@@ -7,7 +7,7 @@ import {
   type LiveTab,
   type TabCloser,
 } from '../tab-cleanup/last-close';
-import { isWebPage } from '../tab-budget/open-tab';
+import { isWebPage } from '../open-tabs/open-tab';
 import type { ParkedFocus, ParkedTab, ParkList } from './park-list';
 
 /** An open tab, as it is right now. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDuplicateCatch } from './duplicate-catch';
-import { fakeSavedValue } from './fake-saved-value';
-import type { OpenTab } from './open-tab';
+import { fakeSavedValue } from '../saved-values/fake-saved-value';
+import type { OpenTab } from '../open-tabs/open-tab';
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const SECOND = 1000;
