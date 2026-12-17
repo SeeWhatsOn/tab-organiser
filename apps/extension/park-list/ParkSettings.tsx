@@ -12,16 +12,23 @@ const DAY_CHOICES = [7, 14, 30, 60, 90, 180, 365];
 /** Settings for how long parked tabs are kept, and for copying tabs to bookmarks. */
 export function ParkSettings({ showError }: { showError: ShowError }) {
   const [days, setDays] = useState<number>();
+  const [isDamaged, setIsDamaged] = useState(false);
   const [isCopying, setIsCopying] = useState<boolean>();
   /** A shorter time that would delete tabs, waiting for the user to agree. */
   const [toConfirm, setToConfirm] = useState<{ days: number; count: number }>();
   const [status, setStatus] = useState('');
 
   useEffect(() => {
-    Promise.all([
-      expireAfterDays.load().then(setDays),
-      bookmarkCopy.isOn().then(setIsCopying),
-    ]).catch((e: unknown) => showError(`Could not read your park settings: ${errorMessage(e)}`));
+    const report = (e: unknown) =>
+      showError(`Could not read your park settings: ${errorMessage(e)}`);
+    expireAfterDays
+      .load()
+      .then(setDays)
+      .catch((e: unknown) => {
+        setIsDamaged(true);
+        report(e);
+      });
+    bookmarkCopy.isOn().then(setIsCopying).catch(report);
   }, [showError]);
 
   function run(action: () => Promise<void>) {
@@ -61,14 +68,19 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
   return (
     <section className="park-settings" aria-labelledby="park-settings-heading">
       <h2 id="park-settings-heading">Parked and saved tabs</h2>
-      {days !== undefined && (
+      {(days !== undefined || isDamaged) && (
         <label>
           Delete parked tabs after{' '}
           <select
-            value={toConfirm?.days ?? days}
+            value={toConfirm?.days ?? days ?? ''}
             aria-describedby="park-days-help"
             onChange={(event) => chooseDays(Number(event.target.value))}
           >
+            {days === undefined && (
+              <option value="" disabled>
+                Choose a time
+              </option>
+            )}
             {choices.map((choice) => (
               <option key={choice} value={choice}>
                 {dayCount(choice)}

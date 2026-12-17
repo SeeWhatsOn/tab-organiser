@@ -129,7 +129,7 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 | Opening it again | **Restore** opens it in the background and takes it off the list | **Reopen** opens it and leaves it on the list |
 
 - **Topics:** parked tabs are grouped by topic, then by day. The topic is the name of the tab group the tab was in, or else the [topic the AI found](#topics). **Restore all** opens a whole topic.
-- **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup after that, and the popup says how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first.
+- **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup after that, and the popup says how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
 - **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**Settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.

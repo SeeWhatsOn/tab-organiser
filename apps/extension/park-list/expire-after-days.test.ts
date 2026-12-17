@@ -12,6 +12,12 @@ function fakeStore(initial?: unknown): ExpireAfterDaysStore {
 }
 
 describe('createExpireAfterDays', () => {
+  it('can be repaired by choosing a time again', async () => {
+    const store = fakeStore('7');
+    await createExpireAfterDays(store).save(90);
+    expect(await createExpireAfterDays(store).load()).toBe(90);
+  });
+
   it('is 30 days when nothing is saved', async () => {
     expect(await createExpireAfterDays(fakeStore()).load()).toBe(30);
   });
@@ -23,9 +29,9 @@ describe('createExpireAfterDays', () => {
   });
 
   it.each([null, '7', 0, -1, 1.5, Number.NaN, 3651])(
-    'uses 30 days when the saved value is %j',
+    'fails when the saved value is %j, so nothing expires too early',
     async (stored) => {
-      expect(await createExpireAfterDays(fakeStore(stored)).load()).toBe(30);
+      await expect(createExpireAfterDays(fakeStore(stored)).load()).rejects.toThrow('damaged');
     },
   );
 });
