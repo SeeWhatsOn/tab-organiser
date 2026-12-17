@@ -5,6 +5,7 @@ import {
   createAi,
   createDecide,
   listLocalModels,
+  parseDecisionSettings,
   parseServerAddress,
 } from '@tab-organiser/ai';
 import type { Ai, CloudProvider, Decide, ModelSettings } from '@tab-organiser/ai';
@@ -61,6 +62,10 @@ export async function chooseDecide(args: string[]): Promise<DecideChoice | undef
   const names = found.models.map((name) => name.replace(/:latest$/, ''));
   if (!names.includes(values.decide.replace(/:latest$/, ''))) {
     throw new Error(`Ollama doesn't have "${values.decide}". Run: ollama pull ${values.decide}`);
+  }
+  // The same check as the app's, so a cloud model can't take the made-up tabs off this computer.
+  if (!parseDecisionSettings({ baseUrl: OLLAMA_ADDRESS, model: values.decide })) {
+    throw new Error(`"${values.decide}" runs off this computer. Choose a model on this computer.`);
   }
   return { model: values.decide, ...(cutOff !== undefined && { cutOff }) };
 }
