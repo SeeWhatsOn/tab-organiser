@@ -1,6 +1,8 @@
 import { findNormalWindow } from '../open-tabs/normal-window';
 import { chromeParkingApi, countParkedTabs } from '../park-list/park-open-tabs';
-import { chromeSharedValue } from '../saved-values/chrome-saved-value';
+import { parkList } from '../park-list/chrome-park-list';
+import { chromeSavedValue, chromeSharedValue } from '../saved-values/chrome-saved-value';
+import { moveParkedTabs } from './move-parked-tabs';
 import { reopenSession, type ReopenApi, type ReopenCounts } from './reopen-session';
 import { saveSession, type SaveResult } from './save-session';
 import { createSessionList } from './session-list';
@@ -12,6 +14,17 @@ export const SESSIONS_KEY = 'sessions';
 export const sessionList = createSessionList(chromeSharedValue('local', SESSIONS_KEY), () =>
   crypto.randomUUID(),
 );
+
+/**
+ * Moves parked focus sets and parked tabs with a topic into sessions, the first time it runs. Call
+ * as the service worker starts. If the parked tabs are damaged, nothing moves and it tries again
+ * next time.
+ */
+export async function moveParkedTabsOnce(): Promise<void> {
+  await navigator.locks.request('moveParkedTabs', () =>
+    moveParkedTabs(parkList, sessionList, chromeSavedValue('local', 'parkedTabsMoved')),
+  );
+}
 
 /** Saves open tabs as a session and closes them, with the same checks as parking. */
 export async function saveOpenTabsAsSession(
