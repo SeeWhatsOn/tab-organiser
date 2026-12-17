@@ -140,6 +140,46 @@ describe('sortTopics: asking the model', () => {
     expect(topics[44]).toBe('Noodles');
   });
 
+  it('hands over each part as it finishes, so closing the popup loses nothing', async () => {
+    const many = Array.from({ length: 45 }, (_, i) =>
+      tab(i + 1, `Page ${i}`, `https://a.test/${i}`),
+    );
+    const steps: string[] = [];
+    const { found } = await sortTopics({
+      tabs: many,
+      saved: new Map(),
+      ai: async () => {
+        steps.push('asked');
+        return reply({ name: 'Noodles', tabs: [1, 2] });
+      },
+      onFound: async (part) => {
+        steps.push(`saved ${part.size}`);
+      },
+    });
+    expect(steps).toEqual(['asked', 'saved 40', 'asked', 'saved 5']);
+    expect(found.size).toBe(45);
+  });
+
+  it('sends nothing more once results cannot be saved', async () => {
+    const many = Array.from({ length: 45 }, (_, i) =>
+      tab(i + 1, `Page ${i}`, `https://a.test/${i}`),
+    );
+    let asked = 0;
+    const { ai } = await sortTopics({
+      tabs: many,
+      saved: new Map(),
+      ai: async () => {
+        asked += 1;
+        return reply();
+      },
+      onFound: async () => {
+        throw new Error('Storage is full');
+      },
+    });
+    expect(ai).toEqual({ state: 'failed', message: 'Storage is full' });
+    expect(asked).toBe(1);
+  });
+
   it('keeps the first part when a later part fails', async () => {
     const many = Array.from({ length: 45 }, (_, i) =>
       tab(i + 1, `Page ${i}`, `https://a.test/${i}`),

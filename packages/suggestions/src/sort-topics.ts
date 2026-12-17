@@ -31,6 +31,8 @@ export type SortTopicsInput = {
   ai?: Ai;
   /** Sites whose pages must not reach the model. They can still match an open topic by words. */
   unsentSites?: string[];
+  /** Given the results of each request before the next is sent. If it fails, sorting stops. */
+  onFound?: (part: SavedTopics) => Promise<void>;
 };
 
 /** The open tabs by topic. Nothing here has been acted on. */
@@ -54,6 +56,7 @@ export async function sortTopics({
   compareTexts,
   ai,
   unsentSites = [],
+  onFound,
 }: SortTopicsInput): Promise<TopicSort> {
   const tabs = allTabs.filter(({ incognito }) => !incognito);
   const matches = compareTexts
@@ -68,7 +71,7 @@ export async function sortTopics({
   );
   const known: SavedTopics = new Map([...saved, ...matches]);
   const outcome: AiOutcome = ai
-    ? await findTopics(ai, sendable, known, modelTopics(sendable, saved), found)
+    ? await findTopics(ai, sendable, known, modelTopics(sendable, saved), found, onFound)
     : { state: 'off' };
   const topics: SavedTopics = new Map([...known, ...found]);
   const sorted = applySavedTopics(tabs, topics);
@@ -125,6 +128,7 @@ async function findTopics(
   /** Names the model gave to open topics. Names the user typed aren't sent. */
   named: string[],
   found: Map<string, string | null>,
+  onFound: SortTopicsInput['onFound'],
 ): Promise<AiOutcome> {
   const unsorted = findUnsorted(tabs, known);
   const openTopics = new Set(named);
@@ -132,10 +136,12 @@ async function findTopics(
     // One at a time, so each request can reuse the topics found by the last.
     for (let start = 0; start < unsorted.length; start += TABS_PER_REQUEST) {
       const part = unsorted.slice(start, start + TABS_PER_REQUEST);
-      for (const [key, topic] of await askAbout(ai, part, [...openTopics])) {
+      const partFound = await askAbout(ai, part, [...openTopics]);
+      for (const [key, topic] of partFound) {
         found.set(key, topic);
         if (topic !== null) openTopics.add(topic);
       }
+      await onFound?.(partFound);
     }
     return { state: 'done' };
   } catch (e: unknown) {

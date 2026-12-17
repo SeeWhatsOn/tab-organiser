@@ -1,5 +1,10 @@
 import { compareTexts, createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
-import { applySavedTopics, sortTopics, type TopicSort } from '@tab-organiser/suggestions';
+import {
+  applySavedTopics,
+  sortTopics,
+  type SavedTopics,
+  type TopicSort,
+} from '@tab-organiser/suggestions';
 import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
 import { createProviderChoice } from '../ai-provider/provider-choice';
 import { createBudgetSettings } from '../tab-budget/budget-settings';
@@ -16,7 +21,7 @@ const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const providerChoice = createProviderChoice(chromeProviderStore);
 
 /**
- * Sorts the open tabs into topics with the user's chosen model, and saves the result. Works in the
+ * Sorts the open tabs into topics with the user's chosen model, and saves each part as it finishes. Works in the
  * popup and the service worker. Only pages without a saved topic are sent. If the model isn't ready,
  * only saved topics and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
  * Fails, with nothing sent, if the protected sites can't be read.
@@ -28,15 +33,18 @@ export async function sortOpenTabs(): Promise<TopicSort> {
     const { protectedSites } = await budgetSettings.load();
     const settings = await providerChoice.load();
     const isReady = (await getModelStatus(settings)).state === 'ready';
+    const openUrls = tabs.map(({ url }) => url);
+    const save = (found: SavedTopics) => savedTopics.save(found, openUrls, Date.now());
     const result = await sortTopics({
       tabs,
       saved: await savedTopics.load(Date.now()),
       compareTexts,
       ai: isReady ? keepingAwake(createAi(settings)) : undefined,
       unsentSites: unsentSites(settings, protectedSites),
+      // Straight away, because closing the popup stops the sort half way.
+      onFound: save,
     });
-    const openUrls = tabs.map(({ url }) => url);
-    await savedTopics.save(result.found, openUrls, Date.now());
+    await save(result.found);
     return result;
   });
 }
