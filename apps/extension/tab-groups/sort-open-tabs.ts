@@ -1,4 +1,11 @@
-import { compareTexts, createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
+import {
+  compareTexts,
+  createAi,
+  createDecide,
+  getModelStatus,
+  type Ai,
+  type Decide,
+} from '@tab-organiser/ai';
 import {
   applySavedTopics,
   sortTopics,
@@ -6,6 +13,7 @@ import {
   type TopicSort,
 } from '@tab-organiser/suggestions';
 import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
+import { loadDecisionModel } from '../ai-provider/decision-choice';
 import { createProviderChoice } from '../ai-provider/provider-choice';
 import { createBudgetSettings } from '../tab-budget/budget-settings';
 import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
@@ -21,7 +29,7 @@ const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const providerChoice = createProviderChoice(chromeProviderStore);
 
 /**
- * Sorts the open tabs into topics with the user's chosen model, and saves each part as it finishes. Works in the
+ * Sorts the open tabs into topics with the user's chosen model, and the decision model if one is on, and saves each part as it finishes. Works in the
  * popup and the service worker. Only pages without a saved topic are sent. If the model isn't ready,
  * only saved topics and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
  * Fails, with nothing sent, if the protected sites can't be read.
@@ -33,6 +41,7 @@ export async function sortOpenTabs(): Promise<TopicSort> {
     const { protectedSites } = await budgetSettings.load();
     const settings = await providerChoice.load();
     const isReady = (await getModelStatus(settings)).state === 'ready';
+    const decision = await loadDecisionModel();
     const openUrls = tabs.map(({ url }) => url);
     const save = (found: SavedTopics) => savedTopics.save(found, openUrls, Date.now());
     const result = await sortTopics({
@@ -40,6 +49,8 @@ export async function sortOpenTabs(): Promise<TopicSort> {
       saved: await savedTopics.load(Date.now()),
       compareTexts,
       ai: isReady ? keepingAwake(createAi(settings)) : undefined,
+      // If it fails, nothing is sorted, and its message says what to fix.
+      decide: decision && keepingAwakeToDecide(createDecide(decision, location.origin)),
       unsentSites: unsentSites(settings, protectedSites),
       // Straight away, because closing the popup stops the sort half way.
       onFound: save,
@@ -69,6 +80,18 @@ async function readTabsWithGroupNames(): Promise<OpenTab[]> {
     const isGrouped = groupId !== browser.tabGroups.TAB_GROUP_ID_NONE;
     return { ...tab, isGrouped, topic: names.get(groupId) };
   });
+}
+
+/** Keeps the service worker running until each answer is there. */
+function keepingAwakeToDecide(decide: Decide): Decide {
+  return async (state, questions) => {
+    const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
+    try {
+      return await decide(state, questions);
+    } finally {
+      clearInterval(keepAlive);
+    }
+  };
 }
 
 /** Keeps the service worker running until each reply is there. */

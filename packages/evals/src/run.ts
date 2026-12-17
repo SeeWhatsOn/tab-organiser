@@ -1,6 +1,14 @@
-import type { Ai } from '@tab-organiser/ai';
+import type { Ai, Decide } from '@tab-organiser/ai';
 import { cases, scenarioCases, waitingCases } from '../cases';
-import { chooseCases, chooseModel, cloudNotice, modelName, withChosenModel } from './connect-model';
+import {
+  chooseCases,
+  chooseDecide,
+  chooseModel,
+  cloudNotice,
+  connectDecide,
+  modelName,
+  withChosenModel,
+} from './connect-model';
 import { runCase, type CaseResult, type EvalCase } from './eval-case';
 import { checkWaitingCase } from './scenario-case';
 
@@ -13,12 +21,19 @@ type Outcome = {
   failed: boolean;
 };
 
-const { settings, choice } = await readCommand().catch((error: unknown) => {
+const { settings, choice, decideChoice } = await readCommand().catch((error: unknown) => {
   console.error(errorMessage(error));
   process.exit(1);
 });
 const otherCases = choice === 'all' ? cases : [];
-const label = `${settings.provider} / ${modelName(settings)}`;
+const decideLabel = decideChoice
+  ? ` + ${decideChoice.model}${decideChoice.cutOff === undefined ? '' : ` at ${decideChoice.cutOff}`}`
+  : '';
+const label = `${settings.provider} / ${modelName(settings)}${decideLabel}`;
+/** What the decision model answered in the case being run. */
+let decisions: string[] = [];
+const decide: Decide | undefined =
+  decideChoice && connectDecide(decideChoice, (line) => decisions.push(line));
 
 const notice = cloudNotice(settings, otherCases.length + scenarioCases.length);
 if (notice) console.log(notice);
@@ -55,22 +70,31 @@ if ([...outcomes, ...scenarios].some(({ failed }) => failed)) process.exitCode =
 async function readCommand() {
   const args = Bun.argv.slice(2);
   for (const waiting of waitingCases) checkWaitingCase(waiting);
-  return { choice: chooseCases(args), settings: await chooseModel(args) };
+  return {
+    choice: chooseCases(args),
+    settings: await chooseModel(args),
+    decideChoice: await chooseDecide(args),
+  };
 }
 
 async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   const { name, tabs } = evalCase;
   console.log(`\n# ${name} (${tabs.length} tabs)`);
   const replies: string[] = [];
+  decisions = [];
   const start = performance.now();
   let result: CaseResult | undefined;
   let problem = '';
   try {
-    result = await runCase(evalCase, async (prompt, options) => {
-      const reply = await ai(prompt, options);
-      replies.push(reply);
-      return reply;
-    });
+    result = await runCase(
+      evalCase,
+      async (prompt, options) => {
+        const reply = await ai(prompt, options);
+        replies.push(reply);
+        return reply;
+      },
+      decide,
+    );
   } catch (error: unknown) {
     problem = errorMessage(error);
   }
@@ -82,6 +106,7 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   else if (replies.length > 1) {
     console.log('The first reply could not be read, so it was asked again.');
   }
+  for (const line of decisions) console.log(`  DECIDED ${line}`);
   if (result) {
     console.log(`Checks passed: ${result.checks}`);
     for (const line of result.suggested) console.log(`  ${line}`);

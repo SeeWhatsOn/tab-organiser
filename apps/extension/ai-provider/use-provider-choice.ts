@@ -3,6 +3,7 @@ import { modelServerAddress, type ModelSettings } from '@tab-organiser/ai';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
 import { chromeProviderStore } from './chrome-provider-store';
+import { loadDecisionModel } from './decision-choice';
 import { createProviderChoice } from './provider-choice';
 import { dropOtherServerAccess } from './server-access';
 
@@ -29,9 +30,11 @@ export function useProviderChoice(showError: ShowError): {
       .save(next)
       .then(() => {
         setSettings(next);
-        dropOtherServerAccess(modelServerAddress(next)).catch((e: unknown) =>
-          showError(`Could not remove old server access: ${errorMessage(e)}`),
-        );
+        loadDecisionModel()
+          .then((decision) => dropOtherServerAccess(modelServerAddress(next), decision?.baseUrl))
+          .catch((e: unknown) =>
+            showError(`Could not remove old server access: ${errorMessage(e)}`),
+          );
       })
       .catch((e: unknown) => showError(`Could not save your AI settings: ${errorMessage(e)}`));
   }

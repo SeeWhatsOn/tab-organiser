@@ -8,11 +8,14 @@ export function hasServerAccess(baseUrl: string): Promise<boolean> {
   return browser.permissions.contains({ origins: [accessPattern(baseUrl)] });
 }
 
-/** Gives up access to every server except the one in use. Pass nothing to give up all of them. */
-export async function dropOtherServerAccess(baseUrl?: string): Promise<void> {
-  const keep = baseUrl && accessPattern(baseUrl);
+/**
+ * Gives up access to every server except those in use: the text model's and the decision model's.
+ * Pass nothing to give up all of them.
+ */
+export async function dropOtherServerAccess(...inUse: (string | undefined)[]): Promise<void> {
+  const keep = new Set(inUse.flatMap((address) => (address ? [accessPattern(address)] : [])));
   const { origins = [] } = await browser.permissions.getAll();
-  const unused = origins.filter((origin) => origin !== keep);
+  const unused = origins.filter((origin) => !keep.has(origin));
   // Chrome rejects removal of access that the manifest requires, so each one is tried alone.
   await Promise.allSettled(
     unused.map((origin) => browser.permissions.remove({ origins: [origin] })),
