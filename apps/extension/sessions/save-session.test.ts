@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest';
+import type { LiveTabDetails, ParkingApi } from '../park-list/park-tabs';
+import type { SharedValue } from '../saved-values/saved-value';
+import { reopenSession, type ReopenApi } from './reopen-session';
+import { saveSession } from './save-session';
+import { createSessionList, type Session } from './session-list';
+
+const NOW = Date.UTC(2026, 11, 17, 12);
+
+function tab(id: number, change: Partial<LiveTabDetails> = {}): LiveTabDetails {
+  return {
+    url: `https://example.com/${id}`,
+    title: `Page ${id}`,
+    pinned: false,
+    audible: false,
+    active: false,
+    isInView: false,
+    incognito: false,
+    windowId: 10,
+    index: id,
+    ...change,
+  };
+}
+
+function setUp(tabs: Record<number, LiveTabDetails>) {
+  const open = new Map(Object.entries(tabs).map(([id, each]) => [Number(id), each]));
+  const backedUp: string[] = [];
+  const noted: number[] = [];
+  let value: unknown;
+  const store: SharedValue = {
+    get: async () => value,
+    set: async (next) => {
+      value = JSON.parse(JSON.stringify(next));
+    },
+    inTurn: (change) => change(),
+  };
+  const api: ParkingApi = {
+    loadProtectedSites: async () => ['mail.test'],
+    readTab: async (id) => {
+      const found = open.get(id);
+      if (!found) throw new Error('No tab with that id');
+      return found;
+    },
+    removeTab: async (id) => {
+      open.delete(id);
+      return 'closed';
+    },
+    backUp: async (pages) => {
+      backedUp.push(...pages.map(({ url }) => url));
+    },
+    noteClosing: async (ids) => {
+      noted.push(...ids);
+    },
+  };
+  let next = 0;
+  const sessions = createSessionList(store, () => `session-${++next}`);
+  return { api, sessions, openIds: () => [...open.keys()], backedUp, noted };
+}
+
+describe('saveSession', () => {
+  it('saves the tabs as a session, then closes them', async () => {
+    const { api, sessions, openIds, backedUp, noted } = setUp({ 1: tab(1), 2: tab(2) });
+    const { session, counts } = await saveSession([1, 2], ' Japan trip ', sessions, api, NOW);
+    expect(session?.name).toBe('Japan trip');
+    expect(session?.pages.map(({ url }) => url)).toEqual([
+      'https://example.com/1',
+      'https://example.com/2',
+    ]);
+    expect(await sessions.list()).toEqual([session]);
+    expect(openIds()).toEqual([]);
+    expect(counts).toMatchObject({ closed: 2, protected: 0 });
+    expect(backedUp).toHaveLength(2);
+    expect(noted).toEqual([1, 2]);
+  });
+
+  it('leaves out and keeps open pinned, playing, protected and incognito tabs', async () => {
+    const { api, sessions, openIds } = setUp({
+      1: tab(1),
+      2: tab(2, { pinned: true }),
+      3: tab(3, { audible: true }),
+      4: tab(4, { url: 'https://mail.test/inbox' }),
+      5: tab(5, { incognito: true }),
+    });
+    const { session, counts } = await saveSession([1, 2, 3, 4, 5], 'Mixed', sessions, api, NOW);
+    expect(session?.pages.map(({ url }) => url)).toEqual(['https://example.com/1']);
+    expect(openIds()).toEqual([2, 3, 4, 5]);
+    expect(counts).toMatchObject({ closed: 1, protected: 3, unsupported: 1 });
+  });
+
+  it('keeps each page’s window order, position and tab group', async () => {
+    const { api, sessions } = setUp({
+      1: tab(1, { windowId: 20, index: 3 }),
+      2: tab(2, { windowId: 10, index: 0, group: { title: 'Japan', color: 'blue' } }),
+      3: tab(3, { windowId: 20, index: 1 }),
+    });
+    const { session } = await saveSession([1, 2, 3], 'Trip', sessions, api, NOW);
+    expect(session?.pages).toEqual([
+      { url: 'https://example.com/1', title: 'Page 1', place: { window: 0, index: 3 } },
+      {
+        url: 'https://example.com/2',
+        title: 'Page 2',
+        place: { window: 1, index: 0 },
+        group: { title: 'Japan', color: 'blue' },
+      },
+      { url: 'https://example.com/3', title: 'Page 3', place: { window: 0, index: 1 } },
+    ]);
+  });
+
+  it('saves nothing and closes nothing when no tab can be saved', async () => {
+    const { api, sessions, openIds } = setUp({ 1: tab(1, { pinned: true }) });
+    const { session } = await saveSession([1], 'Pinned', sessions, api, NOW);
+    expect(session).toBeUndefined();
+    expect(await sessions.list()).toEqual([]);
+    expect(openIds()).toEqual([1]);
+  });
+
+  it('closes nothing if the session cannot be saved', async () => {
+    const { api, sessions, openIds } = setUp({ 1: tab(1) });
+    sessions.add = async () => {
+      throw new Error('Storage is full');
+    };
+    await expect(saveSession([1], 'Trip', sessions, api, NOW)).rejects.toThrow('Storage is full');
+    expect(openIds()).toEqual([1]);
+  });
+
+  it('refuses an empty name before touching any tab', async () => {
+    const { api, sessions, openIds } = setUp({ 1: tab(1) });
+    await expect(saveSession([1], ' ', sessions, api, NOW)).rejects.toThrow(
+      'Give the session a name.',
+    );
+    expect(openIds()).toEqual([1]);
+  });
+});
+
+const trip: Session = {
+  id: 'trip',
+  name: 'Japan trip',
+  summary: '',
+  createdAt: NOW,
+  pages: [
+    {
+      url: 'https://example.com/b',
+      title: 'B',
+      place: { window: 0, index: 2 },
+      group: { title: 'Japan', color: 'blue' },
+    },
+    { url: 'https://example.com/c', title: 'C', place: { window: 1, index: 0 } },
+    {
+      url: 'https://example.com/a',
+      title: 'A',
+      place: { window: 0, index: 1 },
+      group: { title: 'Japan', color: 'blue' },
+    },
+  ],
+};
+
+function fakeReopen(failing: string[] = []) {
+  const calls: string[] = [];
+  let nextId = 100;
+  const api: ReopenApi = {
+    async openWindow() {
+      calls.push('window');
+      return nextId++;
+    },
+    async openTab(url, windowId) {
+      if (failing.includes(url)) throw new Error('Cannot open');
+      calls.push(`open ${url} in ${windowId}`);
+      return nextId++;
+    },
+    async group(tabIds, { title, color }) {
+      calls.push(`group ${tabIds.join(',')} as ${title} ${color}`);
+    },
+  };
+  return { api, calls };
+}
+
+describe('reopenSession', () => {
+  it('opens each saved window in its own new window, pages in order, with their groups', async () => {
+    const { api, calls } = fakeReopen();
+    const counts = await reopenSession(trip, undefined, api);
+    expect(calls).toEqual([
+      'window',
+      'open https://example.com/a in 100',
+      'open https://example.com/b in 100',
+      'group 101,102 as Japan blue',
+      'window',
+      'open https://example.com/c in 103',
+    ]);
+    expect(counts).toEqual({ opened: 3, failed: 0 });
+  });
+
+  it('opens one page alone', async () => {
+    const { api, calls } = fakeReopen();
+    await reopenSession(trip, 'https://example.com/c', api);
+    expect(calls).toEqual(['open https://example.com/c in undefined']);
+  });
+
+  it('counts pages that will not open and carries on', async () => {
+    const { api } = fakeReopen(['https://example.com/a']);
+    expect(await reopenSession(trip, undefined, api)).toEqual({ opened: 2, failed: 1 });
+  });
+});

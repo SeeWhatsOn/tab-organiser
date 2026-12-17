@@ -20,6 +20,11 @@ export type LiveTabDetails = LiveTab & {
   incognito: boolean;
   lastAccessed?: number;
   topic?: string;
+  /** Where the tab is, kept when it is saved in a session. */
+  windowId?: number;
+  index?: number;
+  /** The Chrome tab group it is in, if any. */
+  group?: { title: string; color: string };
 };
 
 /** The Chrome and settings calls that parking needs, so tests can pass a fake. */
@@ -57,7 +62,11 @@ export type ParkOptions = {
   focus?: ParkedFocus;
 };
 
-type TabToPark = { id: number; url: string; title: string; topic?: string };
+/** A tab that may be saved and closed, as it was read. */
+export type TabToClose = { id: number; url: string; tab: LiveTabDetails };
+
+/** How many tabs ended each way before any closed. */
+type ReadCounts = Pick<Record<ParkOutcome, number>, 'protected' | 'unsupported' | 'failed'>;
 
 /**
  * Saves tabs to the park list, then closes them. Each tab is checked again right before it closes.
@@ -82,18 +91,7 @@ export async function parkTabs(
     return isInUse ? { ...tab, pinned: true } : tab;
   }
 
-  const tabs: TabToPark[] = [];
-  const found = await Promise.all(
-    [...new Set(tabIds)].map(async (id) => ({ id, tab: await readTab(id).catch(() => undefined) })),
-  );
-  // Closing the tab in view can close the popup, so it goes last.
-  found.sort((a, b) => Number(a.tab?.active ?? false) - Number(b.tab?.active ?? false));
-  for (const { id, tab } of found) {
-    if (!tab) counts.failed += 1;
-    else if (isProtected(tab, protectedSites)) counts.protected += 1;
-    else if (!canReopen(tab)) counts.unsupported += 1;
-    else tabs.push({ id, url: pageOf(tab), title: tab.title, topic: tab.topic });
-  }
+  const tabs = await readTabsToClose(tabIds, readTab, protectedSites, counts);
   if (tabs.length === 0) return { counts, parkedUrls: [] };
 
   const { entries, replaced } = await saveEntries(tabs, list, options);
@@ -101,19 +99,7 @@ export async function parkTabs(
   const backUpError = await api.backUp(entries).then(() => undefined, errorMessage);
   await api.noteClosing(tabs.map(({ id }) => id)).catch(() => undefined);
 
-  const outcomes = await Promise.all(
-    tabs.map(({ id, url }) => {
-      const closer: TabCloser = {
-        ...api,
-        async readTab() {
-          const tab = await readTab(id);
-          if (pageOf(tab) !== url) throw new Error('The tab has moved to another page.');
-          return tab;
-        },
-      };
-      return closeUnlessProtected(id, closer, protectedSites).catch((): CloseOutcome => 'failed');
-    }),
-  );
+  const outcomes = await closeReadTabs(tabs, api, readTab, protectedSites);
   for (const outcome of outcomes) counts[outcome === 'closed' ? 'parked' : outcome] += 1;
 
   const urlsThat = (outcome: CloseOutcome) =>
@@ -139,9 +125,58 @@ export async function parkTabs(
   return { counts, parkedUrls: [...closed], ...(backUpError !== undefined && { backUpError }) };
 }
 
+/**
+ * Reads the tabs, and keeps those that can be saved and closed: not protected, and able to open
+ * again. Counts the rest. The tab in view comes last, because closing it can close the popup.
+ */
+export async function readTabsToClose(
+  tabIds: readonly number[],
+  readTab: (id: number) => Promise<LiveTabDetails>,
+  protectedSites: string[],
+  counts: ReadCounts,
+): Promise<TabToClose[]> {
+  const found = await Promise.all(
+    [...new Set(tabIds)].map(async (id) => ({ id, tab: await readTab(id).catch(() => undefined) })),
+  );
+  found.sort((a, b) => Number(a.tab?.active ?? false) - Number(b.tab?.active ?? false));
+  const tabs: TabToClose[] = [];
+  for (const { id, tab } of found) {
+    if (!tab) counts.failed += 1;
+    else if (isProtected(tab, protectedSites)) counts.protected += 1;
+    else if (!canReopen(tab)) counts.unsupported += 1;
+    else tabs.push({ id, url: pageOf(tab), tab });
+  }
+  return tabs;
+}
+
+/**
+ * Closes tabs that were read and saved. Each is checked again right before it closes, and stays
+ * open if it is now protected or on another page.
+ */
+export function closeReadTabs(
+  tabs: readonly TabToClose[],
+  api: TabCloser,
+  readTab: (id: number) => Promise<LiveTabDetails>,
+  protectedSites: string[],
+): Promise<CloseOutcome[]> {
+  return Promise.all(
+    tabs.map(({ id, url }) => {
+      const closer: TabCloser = {
+        ...api,
+        async readTab() {
+          const tab = await readTab(id);
+          if (pageOf(tab) !== url) throw new Error('The tab has moved to another page.');
+          return tab;
+        },
+      };
+      return closeUnlessProtected(id, closer, protectedSites).catch((): CloseOutcome => 'failed');
+    }),
+  );
+}
+
 /** Puts the tabs at the top of the list. `replaced` holds any earlier entries for the same pages. */
 async function saveEntries(
-  tabs: TabToPark[],
+  tabs: TabToClose[],
   list: ParkList,
   { now, snoozedUntil, focus }: ParkOptions,
 ): Promise<{ entries: ParkedTab[]; replaced: ParkedTab[] }> {
@@ -149,7 +184,11 @@ async function saveEntries(
   let replaced: ParkedTab[] = [];
   await list.change((current) => {
     const byUrl = new Map<string, ParkedTab>();
-    for (const { id, url, title, topic } of tabs) {
+    for (const {
+      id,
+      url,
+      tab: { title, topic },
+    } of tabs) {
       const earlier = byUrl.get(url) ?? current.find((entry) => entry.url === url);
       const newTopic = topic ?? earlier?.topic;
       const returnAt = snoozedUntil ?? earlier?.snoozedUntil;
