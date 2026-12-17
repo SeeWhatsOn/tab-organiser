@@ -93,6 +93,7 @@ function App() {
   const tabCleanup = useTabCleanup(loadTabs, setError);
   const parking = useParkList(loadTabs, setError, setNotice);
   const parkableTabs = tabs.filter((tab) => canPark(tab, budgetSettings?.protectedSites));
+  const suggestedIds = suggestions.map(({ tabId }) => tabId);
   const selectedToPark = parkableTabs
     .flatMap(({ id }) => id ?? [])
     .filter((id) => selectedIds.includes(id));
@@ -199,7 +200,13 @@ function App() {
       <h2>Suggested to close ({suggestions.length})</h2>
       <AgeThresholdSetting staleAfterHours={staleAfterHours} onChange={saveStaleAfterHours} />
       {suggestions.length === 0 && <p>Nothing to suggest.</p>}
-      <CloseAllPanel tabIds={suggestions.map(({ tabId }) => tabId)} cleanup={tabCleanup} />
+      <CloseAllPanel
+        tabIds={suggestedIds}
+        parkableIds={suggestedIds.filter((id) => parkableTabs.some((tab) => tab.id === id))}
+        isParking={parking.isBusy}
+        onPark={park}
+        cleanup={tabCleanup}
+      />
       <ul className="tab-list">
         {suggestions.map((suggestion) => (
           <li key={suggestion.tabId} className="tab-row suggestion-row park-row">
