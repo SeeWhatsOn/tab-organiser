@@ -2,6 +2,7 @@
 
 Chrome extension (Manifest V3) that suggests which tabs to close, group, merge or save for later. AI is Chrome's built-in Gemini Nano (Prompt API) by default. All models go through the Vercel AI SDK. Local servers (Ollama, LM Studio) and cloud providers (OpenAI, Anthropic, with the user's own key) are opt-in.
 
+- **Goal:** an assistant that cleans up after the user, not a tab manager. Check features against "The goal" and its user stories in the README.
 - **Name:** users see "Tab Overdrive". The repo and `@tab-organiser/*` packages keep their old name.
 - **Spec:** GitHub issue #1. Tickets are its sub-issues (#2 to #15), with native blocked-by links.
 - **Epic:** GitHub issue #23, with tasks #24 to #33.
