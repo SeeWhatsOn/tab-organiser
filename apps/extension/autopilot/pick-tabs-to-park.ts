@@ -2,7 +2,7 @@ import { checkTabs } from '@tab-organiser/suggestions';
 import { isWebPage, tabsInView, type OpenTab } from '../tab-budget/open-tab';
 
 /** Tabs used this recently are left for a later run, as the user may be about to go back. */
-const JUST_USED_MS = 10 * 60_000;
+export const JUST_USED_MS = 10 * 60_000;
 
 /** The user's settings that decide which tabs Autopilot may act on. */
 export type AutopilotRules = {

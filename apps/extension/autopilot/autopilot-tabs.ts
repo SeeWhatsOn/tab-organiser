@@ -9,7 +9,7 @@ import type { LoggedRun } from './activity-log';
 import { isActive } from './autopilot-state';
 import { activityLog, autopilotState, sleepSettings } from './chrome-autopilot-store';
 import { loadRules } from './load-rules';
-import { pickTabsToPark } from './pick-tabs-to-park';
+import { JUST_USED_MS, pickTabsToPark } from './pick-tabs-to-park';
 import { pickTabsToSleepInRun, type SleepRules } from './pick-tabs-to-sleep';
 import {
   runAutopilot,
@@ -72,7 +72,12 @@ function titlesOf(tabs: OpenTab[]): string[] {
 }
 
 async function park(tabIds: number[], at: number): Promise<ActionResult> {
-  const { parkedUrls, backUpError } = await parkOpenTabs(tabIds, { keepActive: true, now: at });
+  const { parkedUrls, backUpError } = await parkOpenTabs(tabIds, {
+    keepActive: true,
+    now: at,
+    // A run takes a while, so the user can go back to a tab after it was picked.
+    unusedSince: at - JUST_USED_MS,
+  });
   // The list also holds tabs that may still close, once the user answers "Leave site?".
   const saved = await parkList.list([]).catch(() => []);
   const entries = saved.filter(({ parkedAt }) => parkedAt === at);

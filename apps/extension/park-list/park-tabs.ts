@@ -17,6 +17,7 @@ export type OpenTab = LiveTab & {
   /** Whether the user can see it. In a split view, that is both halves. */
   isInView: boolean;
   incognito: boolean;
+  lastAccessed?: number;
   topic?: string;
 };
 
@@ -46,6 +47,8 @@ export type ParkOptions = {
   now: number;
   /** Treats the tabs in view in each window as protected. Use it when nobody clicked. */
   keepActive?: boolean;
+  /** Treats tabs used after this time as protected. Use it when nobody clicked. */
+  unusedSince?: number;
   /** Snoozes the tabs: they open again by themselves at this time. */
   snoozedUntil?: number;
   /** Sets the tabs aside for this focus. */
@@ -65,13 +68,16 @@ export async function parkTabs(
   api: ParkingApi,
   options: ParkOptions,
 ): Promise<ParkResult> {
-  const { keepActive = false } = options;
+  const { keepActive = false, unusedSince } = options;
   const counts = { parked: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
   const protectedSites = await loadProtectedSites(api);
 
   async function readTab(id: number): Promise<OpenTab> {
     const tab = await api.readTab(id);
-    return keepActive && tab.isInView ? { ...tab, pinned: true } : tab;
+    const isInUse =
+      (keepActive && tab.isInView) ||
+      (unusedSince !== undefined && (tab.lastAccessed ?? Infinity) > unusedSince);
+    return isInUse ? { ...tab, pinned: true } : tab;
   }
 
   const tabs: TabToPark[] = [];

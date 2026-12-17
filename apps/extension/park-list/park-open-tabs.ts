@@ -27,7 +27,8 @@ const chromeParkingApi: ParkingApi = {
 
 /**
  * Parks open tabs: saves them, then closes them. Works in the popup and the service worker. Pass
- * `keepActive` when nobody clicked, so the tabs in view stay open. Pass `now` to find these tabs on
+ * `keepActive` when nobody clicked, so the tabs in view stay open, and `unusedSince` to keep
+ * tabs used after that time too. Pass `now` to find these tabs on
  * the list again by their `parkedAt`. Pass `snoozedUntil` or `focus` to snooze them or set them
  * aside. See `parkTabs` for what fails.
  */
@@ -109,8 +110,21 @@ async function toOpenTab(tab: Browser.tabs.Tab): Promise<OpenTab> {
     (await savedTopics.load(Date.now())).get(pageKey(url) ?? '') ??
     undefined;
   // Only one half of a split view is active, so the other tabs are needed to know.
-  const isInView = tab.id !== undefined && tabsInView(await readOpenTabs()).has(tab.id);
-  return { url, pendingUrl, title, pinned, audible, active, isInView, incognito, topic };
+  const openTabs = await readOpenTabs();
+  const isInView = tab.id !== undefined && tabsInView(openTabs).has(tab.id);
+  const lastAccessed = openTabs.find(({ id }) => id === tab.id)?.lastAccessed;
+  return {
+    url,
+    pendingUrl,
+    title,
+    pinned,
+    audible,
+    active,
+    isInView,
+    incognito,
+    lastAccessed,
+    topic,
+  };
 }
 
 // The user's own name for the tab's group comes before a topic the AI found.

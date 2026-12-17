@@ -251,6 +251,20 @@ describe('parkTabs', () => {
     expect(openIds()).toEqual([1]);
   });
 
+  it.each([
+    ['was used', { lastAccessed: NOW + 1 }],
+    ['has no known last use', { lastAccessed: undefined }],
+  ])('can leave a tab alone that %s by the time it would close', async (_name, change) => {
+    const old = { lastAccessed: NOW - 1 };
+    const { api, list, open, openIds } = setUp({ 1: tab(1, old), 2: tab(2, old) });
+    const noteClosing = async () => void open.set(1, tab(1, change));
+    const options = { now: NOW, unusedSince: NOW };
+    const { counts } = await parkTabs([1, 2], list, { ...api, noteClosing }, options);
+    expect(counts).toEqual({ ...none, parked: 1, protected: 1 });
+    expect(await list.list([])).toEqual([parked(2)]);
+    expect(openIds()).toEqual([1]);
+  });
+
   it('counts a tab that has already gone as failed', async () => {
     const { api, list } = setUp({ 1: tab(1) });
     const { counts } = await parkTabs([1, 9], list, api, { now: NOW });
