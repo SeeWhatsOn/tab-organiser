@@ -25,8 +25,9 @@ export type AiRequest = { settings: ModelSettings; protectedSites: string[] };
 const WAITING: AiSuggestions = { state: 'waiting' };
 
 /**
- * How long a request has the model to itself before the next kind is sent too. Three at once took
- * Gemini Nano 43 seconds and in turn 30, but one that stalls must not hold up the others.
+ * How long to wait for one kind before sending the next too, so one that stalls can't hold up the
+ * rest. Not all at once, because Gemini Nano answers one request at a time, and the wait counts
+ * towards each request's time limit.
  */
 const HEAD_START_MS = 10_000;
 
