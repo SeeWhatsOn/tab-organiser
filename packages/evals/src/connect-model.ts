@@ -36,6 +36,18 @@ export async function chooseModel(args: string[]): Promise<ModelSettings> {
   }
 }
 
+/** Which cases to run. Everything if nothing is given. */
+export type CaseChoice = 'all' | 'scenarios';
+
+/** Reads which cases to run from the command line. */
+export function chooseCases(args: string[]): CaseChoice {
+  const { cases } = readOptions(args);
+  if (cases !== 'all' && cases !== 'scenarios') {
+    throw new Error('Unknown cases. Use --cases all or --cases scenarios.');
+  }
+  return cases;
+}
+
 /** The model's name for the results. */
 export function modelName(settings: ModelSettings): string {
   return settings.provider === 'chrome-nano' ? 'Gemini Nano' : settings.model;
@@ -67,11 +79,12 @@ function readOptions(args: string[]) {
         provider: { type: 'string', default: 'chrome-nano' },
         model: { type: 'string' },
         url: { type: 'string' },
+        cases: { type: 'string', default: 'all' },
       },
     }).values;
   } catch {
     throw new Error(
-      'Only --provider, --model and --url work here, each with a value. API keys go in environment variables.',
+      'Only --provider, --model, --url and --cases work here, each with a value. API keys go in environment variables.',
     );
   }
 }

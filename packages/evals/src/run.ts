@@ -1,7 +1,8 @@
 import type { Ai } from '@tab-organiser/ai';
-import { cases } from '../cases';
-import { chooseModel, cloudNotice, modelName, withChosenModel } from './connect-model';
+import { cases, scenarioCases, waitingCases } from '../cases';
+import { chooseCases, chooseModel, cloudNotice, modelName, withChosenModel } from './connect-model';
 import { runCase, type CaseResult, type EvalCase } from './eval-case';
+import { checkWaitingCase } from './scenario-case';
 
 /** A finished case. One the model gave no usable answer to scores 0. */
 type Outcome = {
@@ -12,29 +13,50 @@ type Outcome = {
   failed: boolean;
 };
 
-const settings = await chooseModel(Bun.argv.slice(2)).catch((error: unknown) => {
+const { settings, choice } = await readCommand().catch((error: unknown) => {
   console.error(errorMessage(error));
   process.exit(1);
 });
+const otherCases = choice === 'all' ? cases : [];
 const label = `${settings.provider} / ${modelName(settings)}`;
 
-const notice = cloudNotice(settings, cases.length);
+const notice = cloudNotice(settings, otherCases.length + scenarioCases.length);
 if (notice) console.log(notice);
 
 const outcomes: Outcome[] = [];
+const scenarios: Outcome[] = [];
 await withChosenModel(settings, async (ai) => {
-  for (const evalCase of cases) outcomes.push(await scoreCase(evalCase, ai));
+  for (const evalCase of otherCases) outcomes.push(await scoreCase(evalCase, ai));
+  for (const evalCase of scenarioCases) scenarios.push(await scoreCase(evalCase, ai));
 });
 // Each kind asks for something else, so one average over all of them would mean little.
-for (const kind of new Set(cases.map((each) => each.kind))) {
+for (const kind of new Set(otherCases.map((each) => each.kind))) {
   printTotal(
     kind,
     outcomes.filter((outcome) => outcome.kind === kind),
   );
 }
 
+// Apart from the rest, so adding a scenario doesn't move the averages used until now.
+for (const kind of new Set(scenarioCases.map((each) => each.kind))) {
+  printTotal(
+    `scenarios: ${kind}`,
+    scenarios.filter((outcome) => outcome.kind === kind),
+  );
+}
+console.log('\n# Waiting for a feature, so not scored');
+for (const { kind, name, waitingFor } of waitingCases) {
+  console.log(`      #${waitingFor}  ${kind}: ${name}`);
+}
+
 // Misses are the result we came for. Only a case that couldn't be scored fails the run.
-if (outcomes.some(({ failed }) => failed)) process.exitCode = 1;
+if ([...outcomes, ...scenarios].some(({ failed }) => failed)) process.exitCode = 1;
+
+async function readCommand() {
+  const args = Bun.argv.slice(2);
+  for (const waiting of waitingCases) checkWaitingCase(waiting);
+  return { choice: chooseCases(args), settings: await chooseModel(args) };
+}
 
 async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   const { name, tabs } = evalCase;

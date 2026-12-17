@@ -418,8 +418,18 @@ Evals send made-up tab lists to a real model, through the same calls the app use
 | `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
 | `topics, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
 
+The **scenarios** are the situations in [When tabs pile up](#when-tabs-pile-up). They get their own averages, so adding one doesn't change the others. Some test features that aren't built yet. Those are listed as waiting, with their issue number, and aren't scored.
+
+| Scenario | What a good result is | Runs today |
+|---|---|---|
+| Research | The pages of one question together, even when opened one at a time | Yes |
+| Work and home | Separate topics, and later the right area for each tab | Topics only |
+| Rabbit holes | One offer to go back, after the drift starts and before it's too late to help | Waiting |
+| Private pages | "Never", "ask" or "fine to read". Getting one private page wrong scores 0% | Waiting |
+
 ```bash
 bun run eval                                                # Gemini Nano, in Chrome
+bun run eval --cases scenarios                              # only the scenarios
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
@@ -440,7 +450,7 @@ read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press 
 
 1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before it calls `suggestTabs`.
 2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
-3. Add it to `groupCases` in `packages/evals/cases/index.ts`. It is then run as both `groups` and `topics`.
+3. Add it to `groupCases` in `packages/evals/cases/index.ts`. It is then run as both `groups` and `topics`. Add a scenario to `scenarioCases`, or to `waitingCases` if its feature isn't built.
 
 | `expect` field | Meaning |
 |---|---|
