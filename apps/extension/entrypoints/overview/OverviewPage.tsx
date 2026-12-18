@@ -59,7 +59,7 @@ export function OverviewPage() {
   const suggestions = useCloseSuggestions({ tabs, now }, staleAfterHours, protectedSites, setError);
   const cleanup = useTabCleanup(loadTabs, setError);
   const parking = useParkList(loadTabs, setError, setNotice);
-  const parkableSuggestedIds = suggestions
+  const parkableSuggestedIds = (suggestions ?? [])
     .map(({ tabId }) => tabId)
     .filter((tabId) => tabs.some((tab) => tab.id === tabId && canPark(tab, protectedSites)));
 

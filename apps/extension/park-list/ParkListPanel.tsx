@@ -30,8 +30,8 @@ export function ParkListPanel({ parking, now }: { parking: Parking; now: number 
       </h2>
       {days !== undefined && (
         <p className="park-note">
-          Parked tabs are deleted after {dayCount(days)}, unless you star them. Snoozed tabs, and
-          tabs set aside while you focus, are kept. Change this in Settings.
+          Parked tabs are deleted after {dayCount(days)}, unless you star them. Snoozed tabs are
+          kept. Change this in Settings.
         </p>
       )}
       {parkedTabs.length > 0 && (

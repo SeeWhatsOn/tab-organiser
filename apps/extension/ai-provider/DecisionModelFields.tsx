@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   createDecide,
   listLocalModels,
@@ -28,6 +28,7 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
   const [model, setModel] = useState(SUGGESTED_MODEL);
   const [problem, setProblem] = useState<string>();
   const [isBusy, setIsBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     loadDecisionModel()
@@ -36,6 +37,7 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
   }, [showError]);
 
   function connect() {
+    if (isBusy) return;
     // Chrome only shows its permission prompt if this runs straight from the click.
     const access = requestServerAccess(OLLAMA_ADDRESS);
     setIsBusy(true);
@@ -54,6 +56,11 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
   }
 
   async function turnOn() {
+    if (isBusy) return;
+    if (!model) {
+      setProblem('Choose a model first.');
+      return;
+    }
     const settings = parseDecisionSettings({ baseUrl: OLLAMA_ADDRESS, model });
     if (!settings) {
       setProblem(`"${model}" runs off this computer, so it can't sort tabs. Choose another.`);
@@ -68,6 +75,8 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
       });
       await saveDecisionModel(settings);
       setSaved(settings);
+      // The clicked button is about to disappear, so give keyboard focus a place to go.
+      heading.current?.focus();
     } catch (e: unknown) {
       setProblem(errorMessage(e));
     } finally {
@@ -80,6 +89,7 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
       .then(async () => {
         setSaved(null);
         setModels(undefined);
+        heading.current?.focus();
         const text = await providerChoice.load();
         await dropOtherServerAccess(modelServerAddress(text));
       })
@@ -89,7 +99,9 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
   if (saved === undefined) return null;
   return (
     <section>
-      <h2>Sorting tabs into tasks</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        Sorting tabs into tasks
+      </h2>
       <p>
         A decision model such as Clef Flash, in Ollama on this computer, can pick the task each new
         tab belongs to. It is quicker than the AI above, which still names new tasks.
@@ -113,6 +125,7 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
           <div className="provider-field">
             <label htmlFor="decision-model">Decision model</label>
             <select
+              ref={focusOnce}
               id="decision-model"
               value={model}
               onChange={(event) => setModel(event.target.value)}
@@ -123,16 +136,21 @@ export function DecisionModelFields({ showError }: { showError: ShowError }) {
               ))}
             </select>
           </div>
-          <button type="submit" disabled={!model || isBusy}>
+          <button type="submit" aria-disabled={!model || isBusy}>
             {isBusy ? 'Checking…' : 'Turn on'}
           </button>
         </form>
       ) : (
-        <button type="button" disabled={isBusy} onClick={connect}>
+        <button type="button" aria-disabled={isBusy} onClick={connect}>
           {isBusy ? 'Connecting…' : 'Connect to Ollama'}
         </button>
       )}
       {problem && <p role="alert">{problem}</p>}
     </section>
   );
+}
+
+/** Focuses a button or field when it appears, because the button before it is gone. */
+function focusOnce(element: HTMLElement | null) {
+  element?.focus();
 }

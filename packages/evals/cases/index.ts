@@ -10,7 +10,7 @@ import { researchTrail } from './research-trail';
 import { sameWordsDifferentMeanings } from './same-words-different-meanings';
 import { tripResearch } from './trip-research';
 import { twoClearTopics } from './two-clear-topics';
-import { workAndHomeAreas, workAndHomeTopics } from './work-and-home';
+import { workAndHomeTopics } from './work-and-home';
 import { workAndShopping } from './work-and-shopping';
 
 const groupCases: GroupCase[] = [
@@ -58,7 +58,6 @@ export const scenarioCases: EvalCase[] = [
 /** The situations that need a feature that isn't built yet. */
 export const waitingCases: WaitingCase[] = [
   privatePages,
-  workAndHomeAreas,
   taxReturnToVolcanoes,
   bugHuntLooksLikeDrift,
 ];

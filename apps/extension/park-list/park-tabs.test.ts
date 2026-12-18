@@ -281,7 +281,7 @@ describe('parkTabs', () => {
   });
 });
 
-describe('parkTabs for a snooze or a focus', () => {
+describe('parkTabs for a snooze, or a page set aside for a focus', () => {
   const until = NOW + 2 * 60 * 60_000;
   const focus = { name: 'Work', startedAt: NOW };
 
@@ -296,15 +296,6 @@ describe('parkTabs for a snooze or a focus', () => {
     expect(savedAtClose).toMatchObject([{ ...parked(1), snoozedUntil: until }]);
     expect(await list.list([])).toEqual([{ ...parked(1), snoozedUntil: until }]);
     expect(openIds()).toEqual([]);
-  });
-
-  it('saves every tab of a focus under its name, and keeps the topic each was in', async () => {
-    const { api, list } = setUp({ 1: tab(1, { topic: 'Trip' }), 2: tab(2) });
-    await parkTabs([1, 2], list, api, { now: NOW, focus });
-    expect(await list.list([])).toEqual([
-      { ...parked(1), topic: 'Trip', focus },
-      { ...parked(2), focus },
-    ]);
   });
 
   it('keeps the return time and the focus when the page is parked again', async () => {

@@ -87,15 +87,15 @@ export function TabGroupsPanel({
             </ul>
             <button
               aria-label={`Accept group: ${group.name}`}
-              disabled={isCreating}
-              onClick={() => accept(group, tabIds.length)}
+              aria-disabled={isCreating}
+              onClick={() => !isCreating && accept(group, tabIds.length)}
             >
               Accept
             </button>{' '}
             <button
               aria-label={`Reject group: ${group.name}`}
-              disabled={isCreating}
-              onClick={() => reject(group)}
+              aria-disabled={isCreating}
+              onClick={() => !isCreating && reject(group)}
             >
               Reject
             </button>

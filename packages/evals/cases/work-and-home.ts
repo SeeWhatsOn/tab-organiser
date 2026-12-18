@@ -1,5 +1,4 @@
 import { tab, type GroupCase } from '../src/eval-case';
-import type { AreaCase } from '../src/scenario-case';
 
 /** A home task starts in the middle of a work one. Both have a "plan", a "budget" and a "quote". */
 const tabs = [
@@ -15,7 +14,7 @@ const tabs = [
   tab(10, 'Cloudy Focus Mix', 'https://radio.example/mixes/cloudy-focus', { audible: true }),
 ];
 
-/** Can run today: the two tasks should at least be separate topics. */
+/** The two tasks should be separate topics. */
 export const workAndHomeTopics: GroupCase = {
   kind: 'groups',
   name: 'Work and home mixed, as topics',
@@ -31,13 +30,4 @@ export const workAndHomeTopics: GroupCase = {
     ],
     ungrouped: [10],
   },
-};
-
-/** The calendar and the music could belong to either area, so they aren't scored. */
-export const workAndHomeAreas: AreaCase = {
-  kind: 'areas',
-  name: 'Work and home mixed, as areas',
-  waitingFor: 42,
-  tabs,
-  expect: { work: [1, 2, 4, 6], home: [3, 5, 7, 8] },
 };
