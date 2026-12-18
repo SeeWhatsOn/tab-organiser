@@ -23,17 +23,17 @@ export type BudgetBadge = {
 
 /**
  * Works out the badge for the open tabs: green, amber from 80% of the budget, red when over it. Being
- * over the topic budget makes it red too.
+ * over the task budget makes it red too.
  */
-export function budgetBadge(tabs: BudgetUse, topics?: BudgetUse): BudgetBadge {
-  const isOver = tabs.over > 0 || (topics !== undefined && topics.over > 0);
+export function budgetBadge(tabs: BudgetUse, tasks?: BudgetUse): BudgetBadge {
+  const isOver = tabs.over > 0 || (tasks !== undefined && tasks.over > 0);
   const level = isOver ? 'red' : tabs.count >= tabs.max * NEARLY_FULL ? 'amber' : 'green';
-  const topicPart = topics && topics.count > 0 ? `. ${describe('topic', '', topics)}` : '';
+  const taskPart = tasks && tasks.count > 0 ? `. ${describe('task', '', tasks)}` : '';
   return {
     text: tabs.count > 999 ? '999+' : String(tabs.count),
     level,
     ...COLOURS[level],
-    title: `Tab Overdrive: ${describeTabCount(tabs)}${topicPart}`,
+    title: `Tab Overdrive: ${describeTabCount(tabs)}${taskPart}`,
   };
 }
 

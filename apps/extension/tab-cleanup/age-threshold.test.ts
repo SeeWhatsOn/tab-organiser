@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createAgeThreshold, type AgeThresholdStore } from './age-threshold';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createAgeThreshold } from './age-threshold';
 
 const SEVEN_DAYS_IN_HOURS = 168;
 
-function fakeStore(initial?: unknown): AgeThresholdStore {
+function fakeStore(initial?: unknown): SavedValue {
   let value = initial;
   return {
     get: async () => value,

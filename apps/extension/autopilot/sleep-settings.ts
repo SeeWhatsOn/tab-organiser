@@ -1,4 +1,4 @@
-import type { SavedValue } from '../saved-values/saved-value';
+import type { SharedValue } from '../saved-values/saved-value';
 
 const MIN_MINUTES = 15;
 const MAX_MINUTES = 7 * 24 * 60;
@@ -8,11 +8,6 @@ export type SleepSettings = { idleMinutes: number; inAutopilot: boolean };
 
 /** Off in Autopilot, as people who turned it on before sleeping existed only agreed to parking. */
 export const DEFAULT_SLEEP_SETTINGS: SleepSettings = { idleMinutes: 120, inAutopilot: false };
-
-/** Where the settings are kept. Changes run one at a time, including those from other pages. */
-export type SleepSettingsStore = SavedValue & {
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
-};
 
 /** The saved sleep settings. */
 export type SavedSleepSettings = {
@@ -25,7 +20,7 @@ export type SavedSleepSettings = {
 };
 
 /** Creates the sleep settings on top of a store. */
-export function createSleepSettings(store: SleepSettingsStore): SavedSleepSettings {
+export function createSleepSettings(store: SharedValue<SleepSettings>): SavedSleepSettings {
   const loadForEditing = async () => repair(await store.get());
   return {
     async load() {

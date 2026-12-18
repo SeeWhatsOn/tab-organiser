@@ -8,8 +8,8 @@ export interface TabSnapshot {
   audible: boolean;
   /** Incognito tabs are never sent to a model, whichever one it is. */
   incognito?: boolean;
-  /** What the tab is about, if it has been sorted into a topic. */
-  topic?: string;
+  /** What the tab is about, if it has been sorted into a task. */
+  task?: string;
   /** Leave out if unknown. Tabs in different windows are never put in one group. */
   windowId?: number;
   /** Whether the tab is already in a Chrome tab group. */

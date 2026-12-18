@@ -61,7 +61,7 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 |---|---|
 | Research | Are the right tabs in the session? Is the summary true and useful? |
 | Switching tasks | Is a new tab matched to the right task, open or saved? |
-| Rabbit holes | Is the point where the topic changed found, without false alarms? |
+| Rabbit holes | Is the point where the task changed found, without false alarms? |
 | Private pages | Are sensitive pages left alone? A miss here matters more than any other |
 
 ## What it does
@@ -70,7 +70,7 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 |---|---|
 | **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (counted from when you left the tab) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
-| **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
+| **Group related tabs** | Suggests tasks, then makes a Chrome tab group from each one you accept |
 | **Park tabs** | Saves tabs, then closes them. Search, restore or star them on the full page |
 | **Focus** | Parks everything except one tab group, and brings it all back when you end the focus |
 | **Snooze a tab** | Closes a tab and opens it again later, at a time you pick |
@@ -155,13 +155,13 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 | Kept for | 30 days, or a time you pick. Starred tabs, snoozed tabs and tabs set aside for a focus don't expire | Until you remove it |
 | Opening it again | **Restore** opens it in the background and takes it off the list. Never in an incognito window | **Reopen** opens it and leaves it on the list |
 
-- **Topics:** parked tabs are grouped by topic, then by day. The topic is the name of the tab group the tab was in, or else the [topic the AI found](#topics). **Restore all** opens a whole topic.
+- **Tasks:** parked tabs are grouped by task, then by day. The task is the name of the tab group the tab was in, or else the [task the AI found](#tasks). **Restore all** opens a whole task.
 - **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup or the full page after that, and you are told how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Damaged list:** if the saved list can't be read, nothing is saved over it, and the full page says so. A single entry that can't be read is kept as it is.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
 - **Sessions:** a session is one piece of work saved with a name, a summary and its pages. It never expires, and reopening it, or one page from it, leaves it saved. Saving open tabs as a session closes them with the same checks as parking. Each page keeps its window, its place in the window and its tab group, and reopening a whole session puts them back that way. The same page can be in several sessions. Sessions on the full page come with #40.
-- **Moving to sessions:** the first time this version runs, each focus on the parked list becomes a session, and so do the parked tabs that share a topic. Stars come along. Tabs without a topic and snoozed tabs stay parked, and new parks stay parked too. If the parked list is damaged, nothing moves and it tries again next time.
+- **Moving to sessions:** the first time this version runs, each focus on the parked list becomes a session, and so do the parked tabs that share a task. Stars come along. Tabs without a task and snoozed tabs stay parked, and new parks stay parked too. If the parked list is damaged, nothing moves and it tries again next time.
 - **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**Settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.
 
 ### Focus
@@ -178,7 +178,7 @@ Pick a tab group in the popup and click **Start focus**. It shows how many tabs 
 | **A second focus** | Sets more tabs aside under its own name. The first set stays, and you end each one by itself |
 | **Autopilot and the budget nudge** | Both wait while a focus is on. After the tabs come back, Autopilot waits a whole interval and the nudge stays quiet for 4 hours |
 
-A focus lasts through a Chrome restart, until you end it. You can't focus on a topic yet unless it is a tab group.
+A focus lasts through a Chrome restart, until you end it. You can't focus on a task yet unless it is a tab group.
 
 ### Snooze
 
@@ -199,13 +199,13 @@ Click **Snooze** on a tab under **All tabs** on the full page. It shows on the p
 
 ### Tab budget and protected sites
 
-Set both on the settings page (**Settings** in the popup). The toolbar icon shows your tab count: green, amber from 80% of your budget, red when you're over it. Being over your topic budget makes it red too. Hover over it to see both counts.
+Set both on the settings page (**Settings** in the popup). The toolbar icon shows your tab count: green, amber from 80% of your budget, red when you're over it. Being over your task budget makes it red too. Hover over it to see both counts.
 
 | Rule | How it works |
 |---|---|
-| Budget | 30 tabs and 8 topics by default. Your named tab groups count as topics, and so do [topics the AI found](#topics) |
+| Budget | 30 tabs and 8 tasks by default. Your named tab groups count as tasks, and so do [tasks the AI found](#tasks) |
 | What counts | Every open tab, including protected ones |
-| Parked first | Just enough tabs to get back within budget, the longest unseen first. Over the topic budget, whole topics go, the longest unseen first |
+| Parked first | Just enough tabs to get back within budget, the longest unseen first. Over the task budget, whole tasks go, the longest unseen first |
 | Protected sites | `example.com` also covers `www.example.com` and `docs.example.com`. `docs.example.com` covers only itself and its own subdomains. Paths and ports are ignored |
 
 ### Autopilot
@@ -226,8 +226,8 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 - **If a setting can't be read,** nothing is parked or put to sleep, and the log says why.
 - **The log** stays on this computer. It keeps up to 50 runs, about 1,000 pages and 30 days. Old runs are dropped when a new one is logged. It can list pages you have since removed from your parked tabs, so there is a **Clear this log** button.
 - **Unsent text:** text typed into a page can be lost when its tab is parked or put to sleep. Protect sites where you write.
-- **Not counted:** your topic budget. Autopilot only uses the tab budget so far.
-- **Still to come:** grouping by topic. Topic sorting can run in the background, but Autopilot doesn't use it yet ([#46](https://github.com/SeeWhatsOn/tab-organiser/issues/46)).
+- **Not counted:** your task budget. Autopilot only uses the tab budget so far.
+- **Still to come:** grouping by task. Task sorting can run in the background, but Autopilot doesn't use it yet ([#46](https://github.com/SeeWhatsOn/tab-organiser/issues/46)).
 
 ### Sleeping idle tabs
 
@@ -240,25 +240,25 @@ Click **Put 5 tabs to sleep** under **Autopilot** on the full page, or let Autop
 | **What you lose** | The page loads again when you click it. Text you typed but didn't send can be lost, and so can anything the page was still doing, such as an upload or a silent call. Chrome doesn't warn about this, so protect those sites |
 | **In the log** | Autopilot's log lists the tabs it put to sleep. Your own clicks aren't logged |
 
-### Topics
+### Tasks
 
-Open the full page and your tabs are sorted into topics. The **Suggested groups** you see are those topics, so there is only one set of groups. Each says why its tabs belong together. Accepting one adds its tabs to an open group of the same name in that window, or makes a new group.
+Open the full page and your tabs are sorted into tasks. The **Suggested tasks** you see are those tasks, so there is only one set. Each says why its tabs belong together. Accepting one adds its tabs to an open group of the same name in that window, or makes a new group.
 
 | Step | What happens | Sent to the AI |
 |---|---|---|
-| 1. Rules | A tab in a named tab group has that name as its topic. A page sorted before keeps its topic | No |
-| 2. Matching words | A tab that clearly shares words with the tabs of an open topic joins it | No |
-| 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open topic joins it | Title, site and path, to Ollama on this computer |
+| 1. Rules | A tab in a named tab group has that name as its task. A page sorted before keeps its task | No |
+| 2. Matching words | A tab that clearly shares words with the tabs of an open task joins it | No |
+| 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open task joins it | Title, site and path, to Ollama on this computer |
 | 4. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
-- **A page that has a topic is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
-- **A page that fits no topic is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
+- **A page that has a task is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved task is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
+- **A page that fits no task is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
 - **The same page** means the same site, path and params that pick the content. A new title, tracking or a place on the page doesn't count as a new page.
-- **Saved on this computer:** the page's address and its topic, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved topics** on the settings page removes them all.
-- **Changing your AI provider** keeps saved topics, so pages that have one aren't sent again to the new one.
-- **Protected sites:** if your AI isn't on this computer, pages on them are never sent. They can still join a topic by matching words, which happens on this computer.
+- **Saved on this computer:** the page's address and its task, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved tasks** on the settings page removes them all.
+- **Changing your AI provider** keeps saved tasks, so pages that have one aren't sent again to the new one.
+- **Protected sites:** if your AI isn't on this computer, pages on them are never sent. They can still join a task by matching words, which happens on this computer.
 - **Never sent or saved:** incognito tabs, pinned tabs, pages that aren't `http` or `https`, and the names you give your tab groups.
-- **A limit:** after five tries, a page that fits no topic only joins one that its words clearly match. Delete your saved topics to sort everything again.
+- **A limit:** after five tries, a page that fits no task only joins one that its words clearly match. Delete your saved tasks to sort everything again.
 
 ### Nudges
 
@@ -266,7 +266,7 @@ Nudges are system notifications, so they work with the popup closed. They never 
 
 | Nudge | When | Goes quiet |
 |---|---|---|
-| Over budget | You open a tab while over your tab or topic budget | For 4 hours once shown, or 24 hours if you dismiss it |
+| Over budget | You open a tab while over your tab or task budget | For 4 hours once shown, or 24 hours if you dismiss it |
 | Already open | A new tab loads a page another tab has. **Switch** takes you to that tab and leaves the new one open | For that page, 24 hours if you dismiss it, or until Chrome restarts |
 
 - **Park** picks the oldest tabs again when you click, and never parks more than the nudge said. Tabs in view stay open. If fewer are parked, a notification says so.
@@ -366,6 +366,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-18 | Don't group tabs because they share a site. The site is only a hint on the card. Not built yet (#54) | One site can cover any subject |
 | 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Not built yet (#57, #58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
 | 2026-12-18 | Sort in the background too, not only when the full page loads. With a cloud model, only after a separate warning. Changes the 2026-12-17 row on the full page. Not built yet (#47) | Autopilot can't group tabs it hasn't sorted |
+| 2026-12-18 | Use one word, **task**, for what tabs are sorted into, in the app and the code. Accepting a task still makes a Chrome tab group | "Topic", "task" and "suggested group" meant the same thing. Older rows here still say topic. Values saved under the old name are still read |
 
 ## Development
 
@@ -443,7 +444,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, tasks, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved tasks), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -451,18 +452,18 @@ Evals send made-up tab lists to a real model, through the same calls the app use
 
 | Kind | What it tests |
 |---|---|
-| `groups` | Asking for groups in one request with `suggestTabs`. The popup did this before topics. Kept to compare with |
-| `topics` | Sorting the same tabs into topics with `sortTopics`, as the full page does |
+| `groups` | Asking for groups in one request with `suggestTabs`. The popup did this before tasks. Kept to compare with |
+| `tasks` | Sorting the same tabs into tasks with `sortTasks`, as the full page does |
 | `new tabs, tier 2 alone` | New tabs in a window that is already sorted, matched by words only |
 | `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
-| `topics, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
+| `tasks, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
 
 The **scenarios** are the situations in [When tabs pile up](#when-tabs-pile-up). They get their own averages, so adding one doesn't change the others. Some test features that aren't built yet. Those are listed as waiting, with their issue number, and aren't scored.
 
 | Scenario | What a good result is | Runs today |
 |---|---|---|
 | Research | The pages of one question together, even when opened one at a time | Yes |
-| Work and home | Separate topics for work and home tabs | Yes |
+| Work and home | Separate tasks for work and home tabs | Yes |
 | Rabbit holes | One offer to go back, after the drift starts and before it's too late to help | Waiting |
 | Private pages | "Never", "ask" or "fine to read". Getting one private page wrong scores 0% | Waiting |
 
@@ -471,12 +472,12 @@ bun run eval                                                # Gemini Nano, in Ch
 bun run eval --cases scenarios                              # only the scenarios
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
-bun run eval --provider local-server --model qwen3.5:9b --cases topics --decide clef-flash   # with Clef too
+bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash   # with Clef too
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-`--cases topics` runs only the cases that sort tabs into topics, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's.
+`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's.
 
 Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
@@ -486,13 +487,13 @@ Leave out `--model` to see the choices. For a cloud provider, those are only the
 read -rs OPENAI_API_KEY && export OPENAI_API_KEY    # paste the key, then press Enter
 ```
 
-**The score** for `groups`, `topics` and `topics, one tab at a time` is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. For new tabs, it is the share that got the right topic, or rightly got none. The command only fails if a case gets no usable answer.
+**The score** for `groups`, `tasks` and `tasks, one tab at a time` is the share of tabs correctly put together, times the share of checks for keeping tabs apart that passed. Suggesting one big group, or no groups, scores 0%. Misses are listed under each case. For new tabs, it is the share that got the right task, or rightly got none. The command only fails if a case gets no usable answer.
 
 **To add a case:**
 
 1. Copy a file in `packages/evals/cases/` and change the tabs. Make them up: this repo is public. Number them 1, 2, 3. The script turns the numbers into long ids like Chrome's before it calls `suggestTabs`.
 2. Fill in `expect` with only what clearly matters. Tabs you don't mention aren't scored. Every case needs `together`, and `apart` or `ungrouped`.
-3. Add it to `groupCases` in `packages/evals/cases/index.ts`. It is then run as both `groups` and `topics`. Add a scenario to `scenarioCases`, or to `waitingCases` if its feature isn't built.
+3. Add it to `groupCases` in `packages/evals/cases/index.ts`. It is then run as both `groups` and `tasks`. Add a scenario to `scenarioCases`, or to `waitingCases` if its feature isn't built.
 
 | `expect` field | Meaning |
 |---|---|
@@ -548,7 +549,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, snoozing, and the settings for parked and saved tabs |
 | `apps/extension/sessions/` | Sessions: the saved list, search, saving open tabs as one, reopening it, and the one-time move from the parked list |
 | `apps/extension/focus-mode/` | Focus mode: choosing a tab group, saving everything else as a session, and bringing it back, with its popup panel |
-| `apps/extension/tab-groups/` | Asking the AI for all its suggestions, sorting tabs into topics, the saved topics, and the suggested groups with accept and reject |
+| `apps/extension/tab-groups/` | Asking the AI for all its suggestions, sorting tabs into tasks, the saved tasks, and the suggested tasks with accept and reject |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, undo, and following tabs whose id changes |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
@@ -556,7 +557,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/autopilot/` | Autopilot: the timer, pause, choosing what to park, the activity log and undo, with its popup panel and settings. Also sleeping idle tabs, from the popup or Autopilot |
 | `apps/extension/weekly-recap/` | Weekly recap: counting parked, restored and slept tabs and the peak, with its popup panel and setting |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
-| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring. Also `sortTopics`, which sorts tabs into topics |
+| `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring. Also `sortTasks`, which sorts tabs into tasks |
 | `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic. `createDecide` asks a decision model in Ollama typed questions. `compareTexts` says how alike texts are, without a model |
 | `packages/evals/` | Made-up tab lists, and the script that scores a real model on them |
 | `.githooks/` | Format on commit, lint and type check on push |
@@ -568,7 +569,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your sessions, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your sessions, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and task budget and protected sites, the tasks of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |

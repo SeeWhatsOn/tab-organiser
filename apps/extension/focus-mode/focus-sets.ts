@@ -10,7 +10,7 @@ export type FocusSet = { sessionId: string; name: string; startedAt: number; url
 
 /**
  * What the user can focus on: their Chrome tab groups. Groups with the same name count as one.
- * Topics (#30) can be added here.
+ * Tasks (#30) can be added here.
  */
 export function listFocusChoices(
   tabs: readonly { id?: number; groupId: number }[],

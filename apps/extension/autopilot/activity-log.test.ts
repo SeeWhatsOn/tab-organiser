@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createActivityLog, type ActivityLogStore, type LoggedPage } from './activity-log';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createActivityLog, type LoggedPage } from './activity-log';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const DAY = 24 * 60 * 60_000;
@@ -12,7 +13,7 @@ const many = (count: number) => Array.from({ length: count }, (_, index) => page
 
 function setUp(stored?: unknown) {
   let value = stored;
-  const store: ActivityLogStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));

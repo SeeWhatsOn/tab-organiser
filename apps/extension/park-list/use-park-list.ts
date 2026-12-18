@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import { useRefreshOnLoad } from '../open-tabs/use-refresh-on-load';
 import { tabCount } from '../messages/tab-count';
 import { formatWhen } from '../messages/format-when';
 import { expireAfterDays, onParkListChange, parkList } from './chrome-park-list';
@@ -36,7 +35,6 @@ export function useParkList(
   const [parkedTabs, setParkedTabs] = useState<ParkedTab[]>();
   const [days, setDays] = useState<number>();
   const [isBusy, setIsBusy] = useState(false);
-  const [hasActed, setHasActed] = useState(false);
 
   const reload = useCallback(() => {
     readParkedTabs()
@@ -58,13 +56,9 @@ export function useParkList(
     return onParkListChange(reload);
   }, [reload, showError, showNotice]);
 
-  useRefreshOnLoad(hasActed, onTabsChanged);
-
   function run(action: () => Promise<string>, failure: string) {
     if (isBusy) return;
     setIsBusy(true);
-    // Tabs that an action opens get their titles once they load.
-    setHasActed(true);
     showNotice('');
     showError();
     action()

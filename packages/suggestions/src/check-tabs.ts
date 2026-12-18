@@ -2,7 +2,7 @@ import { findDuplicates, type DuplicateSet } from './duplicate-tabs';
 import { createSiteMatcher } from './protected-sites';
 import {
   DEFAULT_BUDGET,
-  groupByTopic,
+  groupByTask,
   measureBudget,
   pickTabsOverBudget,
   type BudgetUse,
@@ -36,8 +36,8 @@ export type CheckTabsInput = {
 export type TabCheck = {
   /** All open tabs, including protected ones, against the budget. */
   tabs: BudgetUse;
-  /** Distinct topics against the budget. Tabs without a topic are not counted. */
-  topics: BudgetUse;
+  /** Distinct tasks against the budget. Tabs without a task are not counted. */
+  tasks: BudgetUse;
   protectedIds: number[];
   staleIds: number[];
   duplicates: DuplicateSet[];
@@ -50,7 +50,7 @@ export function checkTabs({
   tabs,
   now,
   staleAfterMs = DEFAULT_STALE_AFTER_MS,
-  budget: { maxTabs = DEFAULT_BUDGET.maxTabs, maxTopics = DEFAULT_BUDGET.maxTopics } = {},
+  budget: { maxTabs = DEFAULT_BUDGET.maxTabs, maxTasks = DEFAULT_BUDGET.maxTasks } = {},
   protectedSites = [],
   skipTabIds = [],
 }: CheckTabsInput): TabCheck {
@@ -66,14 +66,14 @@ export function checkTabs({
     tab.lastAccessed !== undefined && now - tab.lastAccessed >= staleAfterMs;
 
   const tabUse = measureBudget(tabs.length, maxTabs);
-  const topicUse = measureBudget(groupByTopic(tabs).size, maxTopics);
+  const taskUse = measureBudget(groupByTask(tabs).size, maxTasks);
 
   return {
     tabs: tabUse,
-    topics: topicUse,
+    tasks: taskUse,
     protectedIds: [...protectedIds],
     staleIds: tabs.filter((tab) => canPick(tab) && isStale(tab)).map((tab) => tab.id),
     duplicates: findDuplicates(tabs, protectedIds, canPick),
-    parkFirstIds: pickTabsOverBudget(tabs, tabUse.over, topicUse.over, canPick),
+    parkFirstIds: pickTabsOverBudget(tabs, tabUse.over, taskUse.over, canPick),
   };
 }

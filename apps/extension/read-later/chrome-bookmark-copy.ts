@@ -1,8 +1,7 @@
+import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { createBookmarkCopy } from './bookmark-copy';
 import { saveToBookmarks } from './bookmarks';
 import type { ReadLaterItem } from './read-later-list';
-
-const STORAGE_KEY = 'copyToBookmarks';
 
 /** Saves pages to the "Read later" bookmark folder, skipping pages already in it. */
 export async function saveToChromeBookmarks(
@@ -16,14 +15,6 @@ export async function saveToChromeBookmarks(
 
 /** The saved setting that copies saved and parked tabs to bookmarks. */
 export const bookmarkCopy = createBookmarkCopy(
-  {
-    async get() {
-      const stored: Record<string, unknown> = await browser.storage.local.get(STORAGE_KEY);
-      return stored[STORAGE_KEY];
-    },
-    async set(isOn) {
-      await browser.storage.local.set({ [STORAGE_KEY]: isOn });
-    },
-  },
+  chromeSavedValue('local', 'copyToBookmarks'),
   saveToChromeBookmarks,
 );

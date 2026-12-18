@@ -1,16 +1,16 @@
 import { useRef, useState } from 'react';
 import { formatWhen } from '../messages/format-when';
-import { groupParkedTabs, startOfDay, type ParkedTopic } from './group-parked-tabs';
+import { groupParkedTabs, startOfDay, type ParkedTask } from './group-parked-tabs';
 import { expiresAt, type ParkedTab } from './park-list';
 import { dayCount, type Parking } from './use-park-list';
 import './park-list.css';
 
-/** The parked tabs by topic and day, with search, restore, star and remove. */
+/** The parked tabs by task and day, with search, restore, star and remove. */
 export function ParkListPanel({ parking, now }: { parking: Parking; now: number }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState('');
   const { parkedTabs = [], days, isBusy } = parking;
-  const topics = groupParkedTabs(parkedTabs, search);
+  const tasks = groupParkedTabs(parkedTabs, search);
 
   // The clicked button is about to disappear, so give keyboard focus a place to go.
   function restore(tabs: ParkedTab[]) {
@@ -45,23 +45,23 @@ export function ParkListPanel({ parking, now }: { parking: Parking; now: number 
         />
       )}
       {parking.parkedTabs?.length === 0 && <p>Nothing parked yet.</p>}
-      {parkedTabs.length > 0 && topics.length === 0 && <p>No parked tabs match.</p>}
+      {parkedTabs.length > 0 && tasks.length === 0 && <p>No parked tabs match.</p>}
 
-      {topics.map((group) => {
+      {tasks.map((group) => {
         const { key, days: parkedDays } = group;
         const name = nameOf(group, now);
-        const topicTabs = parkedDays.flatMap(({ tabs }) => tabs);
+        const taskTabs = parkedDays.flatMap(({ tabs }) => tabs);
         return (
           <section key={key} aria-label={name}>
-            <div className="park-topic">
+            <div className="park-task">
               <h3>{name}</h3>
-              {group.topic && (
+              {group.task && (
                 <button
-                  aria-label={`Restore ${topicTabs.length} from ${name}`}
+                  aria-label={`Restore ${taskTabs.length} from ${name}`}
                   aria-disabled={isBusy}
-                  onClick={() => restore(topicTabs)}
+                  onClick={() => restore(taskTabs)}
                 >
-                  {search.trim() ? 'Restore found' : 'Restore all'} ({topicTabs.length})
+                  {search.trim() ? 'Restore found' : 'Restore all'} ({taskTabs.length})
                 </button>
               )}
             </div>
@@ -111,9 +111,9 @@ export function ParkListPanel({ parking, now }: { parking: Parking; now: number 
   );
 }
 
-function nameOf({ topic, focus, isSnoozed }: ParkedTopic, now: number): string {
+function nameOf({ task, focus, isSnoozed }: ParkedTask, now: number): string {
   if (focus) return `Set aside for ${focus.name}, ${formatWhen(focus.startedAt, now)}`;
-  return isSnoozed ? 'Snoozed' : (topic ?? 'No topic');
+  return isSnoozed ? 'Snoozed' : (task ?? 'No task');
 }
 
 function describeEnd(tab: ParkedTab, days: number | undefined, now: number): string | undefined {

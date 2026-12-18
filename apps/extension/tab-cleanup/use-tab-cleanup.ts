@@ -6,7 +6,6 @@ import type { ShowError } from '../messages/show-error';
 import { closeTabs, countUndoableTabs, undoLastClose } from './close-and-reopen-tabs';
 import { closeMergedTabs } from './close-merged-tabs';
 import type { CloseCounts, UndoCounts } from './last-close';
-import { useRefreshOnLoad } from '../open-tabs/use-refresh-on-load';
 
 /** Closing and undo, as the popup uses them. */
 export type TabCleanup = {
@@ -26,7 +25,6 @@ export function useTabCleanup(onTabsChanged: () => void, showError: ShowError): 
   const [undoCount, setUndoCount] = useState(0);
   const [isBusy, setIsBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [hasReopened, setHasReopened] = useState(false);
 
   const loadUndoCount = useCallback(() => {
     countUndoableTabs()
@@ -35,8 +33,6 @@ export function useTabCleanup(onTabsChanged: () => void, showError: ShowError): 
   }, [showError]);
 
   useEffect(loadUndoCount, [loadUndoCount]);
-
-  useRefreshOnLoad(hasReopened, onTabsChanged);
 
   function run(action: Promise<string>, failure: string) {
     setIsBusy(true);
@@ -67,7 +63,6 @@ export function useTabCleanup(onTabsChanged: () => void, showError: ShowError): 
 
   function undo() {
     if (isBusy) return;
-    setHasReopened(true);
     run(undoLastClose().then(describeUndo), 'Could not undo');
   }
 

@@ -15,6 +15,6 @@ export type { DuplicateSet } from './duplicate-tabs';
 export { DEFAULT_BUDGET } from './tab-budget';
 export type { BudgetUse, TabBudget } from './tab-budget';
 export { parseSite } from './protected-sites';
-export { applySavedTopics, sortTopics } from './sort-topics';
-export type { SavedTopics, SortTopicsInput, TopicSort } from './sort-topics';
+export { applySavedTasks, sortTasks } from './sort-tasks';
+export type { SavedTasks, SortTasksInput, TaskSort } from './sort-tasks';
 export { pageKey } from './same-page';

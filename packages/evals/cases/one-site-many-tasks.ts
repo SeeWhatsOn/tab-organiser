@@ -1,9 +1,9 @@
 import { tab, type GroupCase } from '../src/eval-case';
 
-/** Sharing a site means nothing here: three topics, each spread over the same three sites. */
-export const oneSiteManyTopics: GroupCase = {
+/** Sharing a site means nothing here: three tasks, each spread over the same three sites. */
+export const oneSiteManyTasks: GroupCase = {
   kind: 'groups',
-  name: 'Same sites, different topics',
+  name: 'Same sites, different tasks',
   tabs: [
     tab(
       1,

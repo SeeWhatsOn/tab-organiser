@@ -25,8 +25,8 @@ function tabsByAge(count: number): TabSnapshot[] {
   return Array.from({ length: count }, (_, i) => tab({ id: i + 1, lastAccessed: NOW - i * HOUR }));
 }
 
-function withOwnTopic(each: TabSnapshot): TabSnapshot {
-  return { ...each, topic: `Topic ${each.id}` };
+function withOwnTask(each: TabSnapshot): TabSnapshot {
+  return { ...each, task: `Task ${each.id}` };
 }
 
 describe('checkTabs: stale tabs', () => {
@@ -142,8 +142,8 @@ describe('checkTabs: tab budget', () => {
   });
 
   it('uses the default for a limit that is left out', () => {
-    expect(check(tabsByAge(3), { budget: { maxTabs: 50 } }).topics.max).toBe(8);
-    expect(check(tabsByAge(3), { budget: { maxTopics: 2 } }).tabs.max).toBe(30);
+    expect(check(tabsByAge(3), { budget: { maxTabs: 50 } }).tasks.max).toBe(8);
+    expect(check(tabsByAge(3), { budget: { maxTasks: 2 } }).tabs.max).toBe(30);
   });
 
   it('has no tab limit when the maximum is Infinity', () => {
@@ -202,42 +202,42 @@ describe('checkTabs: tabs to leave alone, such as the one the user is on', () =>
   });
 });
 
-describe('checkTabs: topic budget', () => {
+describe('checkTabs: task budget', () => {
   const tabs = [
-    tab({ id: 1, topic: 'Work', lastAccessed: NOW - 20 * DAY }),
-    tab({ id: 2, topic: 'Work', lastAccessed: NOW }),
-    tab({ id: 3, topic: 'Travel', lastAccessed: NOW - 5 * DAY }),
-    tab({ id: 4, topic: 'Travel', lastAccessed: NOW - 9 * DAY }),
-    tab({ id: 5, topic: 'Recipes', lastAccessed: NOW - 2 * DAY }),
+    tab({ id: 1, task: 'Work', lastAccessed: NOW - 20 * DAY }),
+    tab({ id: 2, task: 'Work', lastAccessed: NOW }),
+    tab({ id: 3, task: 'Travel', lastAccessed: NOW - 5 * DAY }),
+    tab({ id: 4, task: 'Travel', lastAccessed: NOW - 9 * DAY }),
+    tab({ id: 5, task: 'Recipes', lastAccessed: NOW - 2 * DAY }),
     tab({ id: 6, lastAccessed: NOW - 30 * DAY }),
   ];
 
-  it('picks the whole topic that was looked at longest ago', () => {
-    const result = check(tabs, { budget: { maxTopics: 2 } });
-    expect(result.topics).toEqual({ count: 3, max: 2, over: 1 });
+  it('picks the whole task that was looked at longest ago', () => {
+    const result = check(tabs, { budget: { maxTasks: 2 } });
+    expect(result.tasks).toEqual({ count: 3, max: 2, over: 1 });
     expect(result.parkFirstIds).toEqual([4, 3]);
   });
 
-  it('counts tabs picked for the topic budget towards the tab budget', () => {
-    const result = check(tabs, { budget: { maxTabs: 3, maxTopics: 2 } });
+  it('counts tabs picked for the task budget towards the tab budget', () => {
+    const result = check(tabs, { budget: { maxTabs: 3, maxTasks: 2 } });
     expect(result.parkFirstIds).toEqual([6, 4, 3]);
   });
 
-  it('leaves a topic alone if one of its tabs must stay open', () => {
+  it('leaves a task alone if one of its tabs must stay open', () => {
     const pinned = tabs.map((t) => (t.id === 3 ? { ...t, pinned: true } : t));
-    expect(check(pinned, { budget: { maxTopics: 2 } }).parkFirstIds).toEqual([5]);
-    const skipped = check(tabs, { budget: { maxTopics: 2 }, skipTabIds: [4] });
+    expect(check(pinned, { budget: { maxTasks: 2 } }).parkFirstIds).toEqual([5]);
+    const skipped = check(tabs, { budget: { maxTasks: 2 }, skipTabIds: [4] });
     expect(skipped.parkFirstIds).toEqual([5]);
   });
 
-  it('allows 8 topics when no budget is given', () => {
-    expect(check(tabsByAge(8).map(withOwnTopic)).parkFirstIds).toEqual([]);
-    expect(check(tabsByAge(9).map(withOwnTopic)).parkFirstIds).toEqual([9]);
+  it('allows 8 tasks when no budget is given', () => {
+    expect(check(tabsByAge(8).map(withOwnTask)).parkFirstIds).toEqual([]);
+    expect(check(tabsByAge(9).map(withOwnTask)).parkFirstIds).toEqual([9]);
   });
 
-  it('is never over the topic budget when no tab has a topic', () => {
-    const result = check([tab({ id: 1 }), tab({ id: 2 })], { budget: { maxTopics: 0 } });
-    expect(result.topics).toEqual({ count: 0, max: 0, over: 0 });
+  it('is never over the task budget when no tab has a task', () => {
+    const result = check([tab({ id: 1 }), tab({ id: 2 })], { budget: { maxTasks: 0 } });
+    expect(result.tasks).toEqual({ count: 0, max: 0, over: 0 });
     expect(result.parkFirstIds).toEqual([]);
   });
 });

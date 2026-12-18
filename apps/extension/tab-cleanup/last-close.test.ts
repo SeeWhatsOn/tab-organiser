@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createLastClose,
-  type ClosedTab,
-  type LastCloseStore,
-  type LiveTab,
-  type TabCloser,
-} from './last-close';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createLastClose, type ClosedTab, type LiveTab, type TabCloser } from './last-close';
 
 function tab(id: number, place: Partial<ClosedTab> = {}): ClosedTab {
   return {
@@ -21,7 +16,7 @@ function tab(id: number, place: Partial<ClosedTab> = {}): ClosedTab {
 function fakeStore(initial?: unknown) {
   let value = initial;
   let last: Promise<unknown> = Promise.resolve();
-  const store: LastCloseStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       // Copy through JSON, as chrome.storage does.

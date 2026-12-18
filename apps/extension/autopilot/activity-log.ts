@@ -1,3 +1,5 @@
+import type { SharedValue } from '../saved-values/saved-value';
+
 const MAX_RUNS = 50;
 const MAX_PAGES = 1000;
 const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
@@ -20,14 +22,6 @@ export type LoggedRun = {
 type SavedPage = LoggedPage & { isPending?: true };
 type SavedRun = Omit<LoggedRun, 'pages'> & { pages: SavedPage[] };
 
-/** Where the log is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type ActivityLogStore = {
-  get(): Promise<unknown>;
-  set(runs: LoggedRun[]): Promise<void>;
-  /** Runs changes one at a time, including changes from other pages and the service worker. */
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
-};
-
 /** Everything Autopilot did, the latest run first. Old runs are dropped to limit its size. */
 export type ActivityLog = {
   /** Leaves out pages that are still pending. */
@@ -43,7 +37,7 @@ export type ActivityLog = {
 };
 
 /** Creates an activity log on top of a store. */
-export function createActivityLog(store: ActivityLogStore): ActivityLog {
+export function createActivityLog(store: SharedValue<LoggedRun[]>): ActivityLog {
   const read = async () => parseRuns(await store.get());
 
   const change = (edit: (runs: SavedRun[]) => SavedRun[]): Promise<void> =>

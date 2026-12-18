@@ -8,9 +8,6 @@ export type ReadLaterItem = {
   savedAt: number;
 };
 
-/** Where the list is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type ReadLaterStore = SavedValue;
-
 /** The saved list. Changes return the updated items, newest first. Throws if it is damaged. */
 export type ReadLaterList = {
   list(): Promise<ReadLaterItem[]>;
@@ -22,7 +19,7 @@ const DAMAGED =
   'Your Read later list is damaged, so nothing was changed. It is still saved on this computer.';
 
 /** Creates a read-later list on top of a store. */
-export function createReadLaterList(store: ReadLaterStore): ReadLaterList {
+export function createReadLaterList(store: SavedValue): ReadLaterList {
   // Changes run one at a time, so two quick clicks can't overwrite each other.
   let lastChange: Promise<unknown> = Promise.resolve();
 
@@ -54,7 +51,7 @@ export function createReadLaterList(store: ReadLaterStore): ReadLaterList {
 
 /** The items that can be read, and those that can't, which are kept so nothing is lost. */
 async function readStored(
-  store: ReadLaterStore,
+  store: SavedValue,
 ): Promise<{ items: ReadLaterItem[]; unreadable: unknown[] }> {
   const stored = await store.get();
   if (stored === undefined) return { items: [], unreadable: [] };
