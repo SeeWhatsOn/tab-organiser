@@ -1,6 +1,8 @@
 import type { Ai } from '@tab-organiser/ai/ai-function';
 import type { CompareTexts } from '@tab-organiser/ai/compare-texts';
+import type { Decide } from '@tab-organiser/ai/decide';
 import { askTwice, messageOf } from './ask-twice';
+import { decideTopics } from './decide-topics';
 import type { GroupSuggestion } from './group-suggestions';
 import { keepGroupable } from './groupable-tabs';
 import { createSiteMatcher } from './protected-sites';
@@ -41,6 +43,11 @@ export type SortTopicsInput = {
   /** Finds clear matches with open topics, so fewer tabs go to the model. */
   compareTexts?: CompareTexts;
   ai?: Ai;
+  /**
+   * Puts each new page in a task it clearly fits, such as Clef Flash in Ollama. Pages it is unsure
+   * about go to `ai`. If it fails, nothing is sent to `ai` either.
+   */
+  decide?: Decide;
   /** Sites whose pages must not reach the model. They can still match an open topic by words. */
   unsentSites?: string[];
   /** Given the results of each request before the next is sent. If it fails, sorting stops. */
@@ -68,6 +75,7 @@ export async function sortTopics({
   saved,
   compareTexts,
   ai,
+  decide,
   unsentSites = [],
   onFound,
 }: SortTopicsInput): Promise<TopicSort> {
@@ -82,10 +90,27 @@ export async function sortTopics({
   const found = new Map<string, string | NoTopic>(
     [...matches].filter(([, name]) => named.includes(name)),
   );
-  const known: SavedTopics = new Map([...saved, ...matches]);
-  const outcome: AiOutcome = ai
-    ? await findTopics(ai, sendable, known, modelTopics(sendable, saved), found, onFound)
-    : { state: 'off' };
+  const known = new Map<string, string | NoTopic>([...saved, ...matches]);
+  // Only names a model gave, and only those of pages that may be sent. A user's group names stay here.
+  const tasks = modelTopics(sendable, saved);
+  let outcome: AiOutcome = { state: 'off' };
+  if (decide) {
+    try {
+      const decided = await decideTopics(decide, neverSent(sendable, known), tasks);
+      const part = new Map([...decided].map(([tab, name]) => [pageKey(tab.url) ?? '', name]));
+      for (const [key, name] of part) {
+        found.set(key, name);
+        known.set(key, name);
+      }
+      if (part.size > 0) await onFound?.(part);
+      outcome = { state: 'done' };
+    } catch (e: unknown) {
+      outcome = { state: 'failed', message: messageOf(e) };
+    }
+  }
+  if (ai && outcome.state !== 'failed') {
+    outcome = await findTopics(ai, sendable, known, tasks, found, onFound);
+  }
   const topics: SavedTopics = new Map([...known, ...found]);
   const sorted = applySavedTopics(tabs, topics);
   const groups = [...groupByTopic(sorted)].map(([name, topicTabs]) => ({
@@ -185,6 +210,11 @@ export function applySavedTopics<T extends TabSnapshot>(tabs: T[], saved: SavedT
     const topic = tab.topic ?? saved.get(pageKey(tab.url) ?? '');
     return typeof topic === 'string' ? { ...tab, topic } : tab;
   });
+}
+
+/** One tab for each page that was never sent: it has no topic and wasn't found to fit none. */
+function neverSent(tabs: TabSnapshot[], known: SavedTopics): TabSnapshot[] {
+  return findWithoutTopic(tabs, known).filter(({ url }) => !known.has(pageKey(url) ?? ''));
 }
 
 /** One tab for each page that has no topic yet. */

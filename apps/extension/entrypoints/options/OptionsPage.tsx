@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cloudProviders, type ModelSettings } from '@tab-organiser/ai';
+import { DecisionModelFields } from '../../ai-provider/DecisionModelFields';
 import { ProviderForm } from '../../ai-provider/ProviderForm';
 import { useProviderChoice } from '../../ai-provider/use-provider-choice';
 import { AiSetupMessage } from '../../ai-status/AiSetupMessage';
@@ -32,6 +33,7 @@ export function OptionsPage() {
           <AiSetupMessage setup={setup} />
         </>
       )}
+      <DecisionModelFields showError={setError} />
       {settingsToEdit && (
         <BudgetSettingsForm settings={settingsToEdit} onSave={saveBudgetSettings} />
       )}

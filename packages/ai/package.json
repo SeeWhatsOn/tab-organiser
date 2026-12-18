@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./ai-function": "./src/ai-function.ts",
-    "./compare-texts": "./src/compare-texts.ts"
+    "./compare-texts": "./src/compare-texts.ts",
+    "./decide": "./src/decide.ts"
   },
   "scripts": {
     "test": "vitest run",

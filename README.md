@@ -2,13 +2,13 @@
 
 A Chrome extension that cleans up your tabs for you, like an assistant. It puts away what you've finished with and keeps it easy to find again.
 
-Today it **suggests** what to do with each tab, and acts only when you click, unless you turn on **Autopilot**. Saving your work as sessions with summaries comes next.
+Today it **suggests** what to do with each tab, and acts only when you click, unless you turn on **Autopilot**. Next, it will group, sleep and save your tabs by itself, unless you turn that off.
 
 ## The goal
 
 Tabs pile up because closing them feels like losing something. The pile slows you down, and it uses up memory and battery.
 
-**Tab Overdrive should notice what you were doing, save it with a short summary, and clear it away.** You can pick it up again whenever you like.
+**Tab Overdrive should notice what you were doing, save it with a short summary, and clear it away.** It should do this by itself, and get better when you correct it. You can pick your work up again whenever you like.
 
 ### When tabs pile up
 
@@ -42,9 +42,16 @@ These are the situations it is built for. Check new features against them.
 
 **Trust**
 
-10. I want it to offer to wrap up work I've left, so I don't have to remember.
+10. I want work I've left to be saved and cleared away by itself, so I don't have to remember.
 11. I want at most one offer at a time, so the assistant isn't another distraction.
 12. I want private pages never read, so I can trust it with all my tabs.
+
+**Tidying by itself**
+
+13. I want my tabs grouped by task without a click, so my windows are less cluttered.
+14. I want idle tabs put to sleep, so they don't use up memory and battery.
+15. I want to choose how long an unused group stays open, so it fits how I work.
+16. I want to say if a session is right, so the sorting gets better.
 
 ### How we'll know it works
 
@@ -61,7 +68,7 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 
 | Goal | How |
 |---|---|
-| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (uses Chrome's `lastAccessed` time) |
+| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (counted from when you left the tab) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
 | **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
 | **Park tabs** | Saves tabs, then closes them. Search, restore or star them on the full page |
@@ -97,6 +104,7 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 | **Local server** on another computer | Sent to that computer, after you accept a warning |
 | **Ollama cloud model** (name ends in `cloud`) | Sent to Ollama's cloud, after you accept a warning |
 | **OpenAI** or **Anthropic** with your own key | Sent to that provider, after you accept a warning |
+| **Decision model** (Clef Flash in Ollama), optional | Stay on this computer. Only an address on this computer can be saved |
 
 The AI gets each tab's title, site and path. The rest of the address is never sent, because it can hold a login or share key.
 
@@ -219,7 +227,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 - **The log** stays on this computer. It keeps up to 50 runs, about 1,000 pages and 30 days. Old runs are dropped when a new one is logged. It can list pages you have since removed from your parked tabs, so there is a **Clear this log** button.
 - **Unsent text:** text typed into a page can be lost when its tab is parked or put to sleep. Protect sites where you write.
 - **Not counted:** your topic budget. Autopilot only uses the tab budget so far.
-- **Still to come:** grouping by topic. Topic sorting works in the background ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)), but Autopilot doesn't use it yet.
+- **Still to come:** grouping by topic. Topic sorting can run in the background, but Autopilot doesn't use it yet ([#46](https://github.com/SeeWhatsOn/tab-organiser/issues/46)).
 
 ### Sleeping idle tabs
 
@@ -240,7 +248,8 @@ Open the full page and your tabs are sorted into topics. The **Suggested groups*
 |---|---|---|
 | 1. Rules | A tab in a named tab group has that name as its topic. A page sorted before keeps its topic | No |
 | 2. Matching words | A tab that clearly shares words with the tabs of an open topic joins it | No |
-| 3. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
+| 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open topic joins it | Title, site and path, to Ollama on this computer |
+| 4. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
 - **A page that has a topic is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
 - **A page that fits no topic is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
@@ -334,21 +343,29 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Run Gemini Nano straight from the service worker. No offscreen page | Tested in Chrome 158 with no extension page open. It sorts tabs after a cold start. Chrome stops the worker after 30 seconds without an extension API call, which cut off a long prompt. Calling one every 20 seconds let a 45 second prompt finish. The model must already be downloaded, because a download needs a click |
 | 2026-12-17 | Give up on every Nano request after 60 seconds, and on other models after 5 minutes, and cancel it. A tab list is sent twice at most: once more if Nano gave no answer or any model's reply couldn't be read, never both | Some Nano requests never got an answer. The cause isn't known, though the laptop was low on power and sleeping during some of them. A new request worked in one test and stalled again in another, so it gets one more try only. Asking another model again after no answer can cost money |
 | 2026-12-17 | Send the merge, topic and read-later requests one after the other, but start the next after 10 seconds if the last isn't done | One that stalls no longer stops the others from being sent. Tested with a local server that never answered. Nano answers one request at a time (50 made-up tabs took 48 seconds in turn and 45 at once), so a stalled one may still delay the others there, until its 60 seconds are up. Sending all at once would use up that limit while waiting |
-| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary, an area and its tabs. Not built yet | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
-| 2026-12-17 | Offer to wrap up a session when you switch area, or when you haven't touched it for a day. One offer at a time, and one click to accept. Not built yet | The assistant should do the remembering, without nagging |
+| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary and its tabs. Saving and reopening are built (#39). The screen (#40) and summaries (#41) are not | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
+| 2026-12-17 | Offer to wrap up a session when you move on to another task. One offer at a time, and one click to accept. Not built yet (#43). Changed since: Autopilot will save unused groups without asking (2026-12-18) | The assistant should do the remembering, without nagging |
 | 2026-12-17 | Read page text only on sites you have said are fine to read. Never in incognito tabs, protected sites or known private sites. Save the summary, not the text. Not built yet | You can't tell that a page is private without reading it, so the choice has to come first |
-| 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Not built yet | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
+| 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Never built: replaced by Clef Flash on this computer, below | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 | 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
 | 2026-12-17 | Move most of the popup to a full page, and ask the AI only there | The popup had grown to 11 sections, and it closes when you click elsewhere, which lost suggestions still loading. Asking in both would send tabs twice. The cost is that topics are only updated when the page loads |
-| 2026-12-17 | Sort tabs into tasks with Clef Flash in Ollama, on this computer, through Ollama's decision endpoint (`/v1/systemone`). Gemini Nano stays a choice in Settings, but isn't the default. Replaces the Clef 2 row above. Not built yet (#31) | Clef picks from a list and says how sure it is. In a first test on made-up tabs it matched 6 of 6 to the right task, including "none of these", at about 0.3 seconds a question. It can't write text |
+| 2026-12-17 | Sort tabs into tasks with Clef Flash in Ollama, on this computer, through Ollama's decision endpoint (`/v1/systemone`). Gemini Nano stays a choice in Settings, but isn't the default. Replaces the Clef 2 row above. Built, but Gemini Nano is still the default (#31) | Clef picks from a list and says how sure it is. In a first test on made-up tabs it matched 6 of 6 to the right task, including "none of these", at about 0.3 seconds a question. It can't write text |
 | 2026-12-17 | Names and summaries come from a text model through the Vercel AI SDK: a local server, OpenAI or Anthropic, and maybe xAI later. Not built yet | Clef only answers typed questions. The SDK keeps every text model the same to call |
 | 2026-12-17 | Drop Work and Home areas (#42) | Tasks cover switching. A new tab that fits a task you left offers it back instead (#48) |
 | 2026-12-17 | Sessions never expire. Loose parked tabs still can | Sessions are a history to go back to. Losing one breaks "make letting go feel safe" |
 | 2026-12-17 | Offer to go back from a rabbit hole after 3 tabs in a row that don't follow on from the task or the last 3 tabs. Not built yet (#44) | Tested with Clef on two made-up trails. Judged against the task alone, a bug hunt that went deep got a false alarm. With the last 3 tabs, the drift got one offer at tab 7, and the bug hunt none |
 | 2026-12-17 | Move parked focus sets, and parked tabs that share a topic, into sessions once. Snoozed tabs, tabs without a topic and new parks stay on the parked list. The Read later list stays separate | The user's choice (#39). Snoozed tabs open again by themselves from the parked list. Autopilot parks most tabs with a topic, and its parks should keep expiring and undoing as before |
 | 2026-12-17 | A focus is a session that is on. Ending it leaves the session saved | One place to look. Before, ending a focus made its tabs expire again |
+| 2026-12-17 | Call Clef through `fetch`, not the Vercel AI SDK. An exception to using the SDK for every model | The SDK doesn't cover Ollama's decision endpoint. Its settings accept only an address on this computer |
+| 2026-12-17 | Clef puts a tab in a task when it is at least 0.5 sure. Below that, and for "none", the text model decides. If Clef fails, nothing is sorted by a model. Not yet tuned | A first guess. On 20 new tabs from the eval cases it was right every time, from 0.73 to 0.98 sure, so there is nothing yet to tune it against |
 | 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
+| 2026-12-18 | Autopilot will be on by default for new users: group tabs by task, sleep them after 2 idle hours, then save and close a whole group unused for 2 days. Replaces Autopilot and sleeping as opt-in. Parking single tabs that are old or over budget becomes the opt-in part. Not built yet (#59) | Tidying shouldn't need a decision each time. Grouping clears the clutter, sleeping frees the memory, and a saved session brings the work back |
+| 2026-12-18 | Tabs sleep one by one, but a group is saved and closed as a whole. You choose the time, from minutes to days, and time away counts. Not built yet (#59) | One busy tab shouldn't keep the others in memory, but half a task is no use. After a weekend you start clean, and the sessions are there to reopen |
+| 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Not built yet (#54 to #56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
+| 2026-12-18 | Don't group tabs because they share a site. The site is only a hint on the card. Not built yet (#54) | One site can cover any subject |
+| 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Not built yet (#57, #58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
+| 2026-12-18 | Sort in the background too, not only when the full page loads. With a cloud model, only after a separate warning. Changes the 2026-12-17 row on the full page. Not built yet (#47) | Autopilot can't group tabs it hasn't sorted |
 
 ## Development
 
@@ -398,6 +415,15 @@ launchctl setenv OLLAMA_ORIGINS "chrome-extension://<your extension id>"
 
 For Windows and Linux, see [Ollama's guide](https://docs.ollama.com/faq#how-do-i-configure-ollama-server).
 
+### Sort tabs with Clef Flash
+
+Clef Flash is a decision model: it can't write text, but it quickly picks the task a new tab belongs to, and says how sure it is. It runs in Ollama on this computer, beside the AI you chose above, which still names new tasks.
+
+1. Run `ollama pull clef-flash`, and allow the extension with `OLLAMA_ORIGINS` as above.
+2. In **Settings**, under **Sorting tabs into tasks**, click **Connect to Ollama**, choose `clef-flash` and click **Turn on**. It asks one small question first, and says what to fix if that fails.
+
+Each new page is offered the open tasks a model named, up to 25, plus "none of these". A page it is sure about joins that task straight away. Pages it is unsure about, or that start a new task, go to the AI above. If Ollama or the model isn't there, nothing is sorted, and the full page says what to fix.
+
 ### Use a cloud model
 
 1. Create a key at [OpenAI](https://platform.openai.com/api-keys) or [Anthropic](https://platform.claude.com/keys/api-keys). Your account there pays for each request.
@@ -417,7 +443,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, and cloud status, prompts and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -436,7 +462,7 @@ The **scenarios** are the situations in [When tabs pile up](#when-tabs-pile-up).
 | Scenario | What a good result is | Runs today |
 |---|---|---|
 | Research | The pages of one question together, even when opened one at a time | Yes |
-| Work and home | Separate topics, and later the right area for each tab | Topics only |
+| Work and home | Separate topics for work and home tabs | Yes |
 | Rabbit holes | One offer to go back, after the drift starts and before it's too late to help | Waiting |
 | Private pages | "Never", "ask" or "fine to read". Getting one private page wrong scores 0% | Waiting |
 
@@ -445,9 +471,12 @@ bun run eval                                                # Gemini Nano, in Ch
 bun run eval --cases scenarios                              # only the scenarios
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
+bun run eval --provider local-server --model qwen3.5:9b --cases topics --decide clef-flash   # with Clef too
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
+
+`--cases topics` runs only the cases that sort tabs into topics, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's.
 
 Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
@@ -528,7 +557,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/weekly-recap/` | Weekly recap: counting parked, restored and slept tabs and the peak, with its popup panel and setting |
 | `apps/extension/entrypoints/background.ts` | Background service worker |
 | `packages/suggestions/` | Pure logic behind `checkTabs` (the rules: budget, age, duplicates, protected tabs) and `suggestTabs`: close suggestions, the same-page check, prompts, reading replies, scoring. Also `sortTopics`, which sorts tabs into topics |
-| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic. `compareTexts` says how alike texts are, without a model |
+| `packages/ai/` | Turns model settings into the `Ai` function that `suggestTabs` uses, through the Vercel AI SDK. Also reports if the model is ready. Supports Gemini Nano, local servers, OpenAI and Anthropic. `createDecide` asks a decision model in Ollama typed questions. `compareTexts` says how alike texts are, without a model |
 | `packages/evals/` | Made-up tab lists, and the script that scores a real model on them |
 | `.githooks/` | Format on commit, lint and type check on push |
 | `apps/extension/wxt.config.ts` | WXT config and manifest permissions |
@@ -539,7 +568,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your sessions, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your sessions, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |
