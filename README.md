@@ -70,7 +70,7 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 |---|---|
 | **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (counted from when you left the tab) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
-| **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
+| **Group related tabs** | Suggests tasks, then makes a Chrome tab group from each one you accept |
 | **Park tabs** | Saves tabs, then closes them. Search, restore or star them on the full page |
 | **Focus** | Parks everything except one tab group, and brings it all back when you end the focus |
 | **Snooze a tab** | Closes a tab and opens it again later, at a time you pick |
