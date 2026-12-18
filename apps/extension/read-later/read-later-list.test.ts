@@ -91,13 +91,32 @@ describe('createReadLaterList', () => {
   });
 
   it.each([null, 'text', 42, { items: [] }])(
-    'treats stored %j as an empty list',
+    'fails on a damaged list, %j, and never saves over it',
     async (stored) => {
-      expect(await createReadLaterList(fakeStore(stored).store).list()).toEqual([]);
+      const { store, writeCount } = fakeStore(stored);
+      const list = createReadLaterList(store);
+      await expect(list.list()).rejects.toThrow('damaged');
+      await expect(list.add(article, NOW)).rejects.toThrow('damaged');
+      await expect(list.remove(article.url)).rejects.toThrow('damaged');
+      expect(writeCount()).toBe(0);
+      expect(await store.get()).toEqual(stored);
     },
   );
 
-  it('drops invalid and repeated stored items and keeps valid ones', async () => {
+  it('keeps items it cannot read when the list changes', async () => {
+    const damaged = { url: video.url, title: 'No date' };
+    const { store } = fakeStore([damaged, { ...article, savedAt: NOW }]);
+    const list = createReadLaterList(store);
+    expect(await list.add(video, LATER)).toEqual([
+      { ...video, savedAt: LATER },
+      { ...article, savedAt: NOW },
+    ]);
+    expect(await store.get()).toContainEqual(damaged);
+    expect(await list.remove(article.url)).toEqual([{ ...video, savedAt: LATER }]);
+    expect(await store.get()).toContainEqual(damaged);
+  });
+
+  it('lists only valid stored items, each once', async () => {
     const valid = { ...article, savedAt: NOW };
     const stored = [
       null,

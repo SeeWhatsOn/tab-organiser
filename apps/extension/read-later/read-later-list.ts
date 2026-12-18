@@ -1,3 +1,5 @@
+import type { SavedValue } from '../saved-values/saved-value';
+
 /** A page saved to read later. The URL identifies it. */
 export type ReadLaterItem = {
   url: string;
@@ -7,17 +9,17 @@ export type ReadLaterItem = {
 };
 
 /** Where the list is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type ReadLaterStore = {
-  get(): Promise<unknown>;
-  set(items: ReadLaterItem[]): Promise<void>;
-};
+export type ReadLaterStore = SavedValue;
 
-/** The saved list. Changes return the updated items, newest first. */
+/** The saved list. Changes return the updated items, newest first. Throws if it is damaged. */
 export type ReadLaterList = {
   list(): Promise<ReadLaterItem[]>;
   add(page: { url: string; title: string }, now: number): Promise<ReadLaterItem[]>;
   remove(url: string): Promise<ReadLaterItem[]>;
 };
+
+const DAMAGED =
+  'Your Read later list is damaged, so nothing was changed. It is still saved on this computer.';
 
 /** Creates a read-later list on top of a store. */
 export function createReadLaterList(store: ReadLaterStore): ReadLaterList {
@@ -25,14 +27,14 @@ export function createReadLaterList(store: ReadLaterStore): ReadLaterList {
   let lastChange: Promise<unknown> = Promise.resolve();
 
   async function list(): Promise<ReadLaterItem[]> {
-    return parseItems(await store.get());
+    return (await readStored(store)).items;
   }
 
   function change(edit: (items: ReadLaterItem[]) => ReadLaterItem[]): Promise<ReadLaterItem[]> {
     const result = lastChange.then(async () => {
-      const before = await list();
+      const { items: before, unreadable } = await readStored(store);
       const after = edit(before);
-      if (after.length !== before.length) await store.set(after);
+      if (after.length !== before.length) await store.set([...after, ...unreadable]);
       return after;
     });
     // A failed change must not block the next one. The caller still sees the error.
@@ -50,14 +52,21 @@ export function createReadLaterList(store: ReadLaterStore): ReadLaterList {
   };
 }
 
-function parseItems(stored: unknown): ReadLaterItem[] {
-  if (!Array.isArray(stored)) return [];
+/** The items that can be read, and those that can't, which are kept so nothing is lost. */
+async function readStored(
+  store: ReadLaterStore,
+): Promise<{ items: ReadLaterItem[]; unreadable: unknown[] }> {
+  const stored = await store.get();
+  if (stored === undefined) return { items: [], unreadable: [] };
+  if (!Array.isArray(stored)) throw new Error(DAMAGED);
+  const unreadable: unknown[] = [];
   const byUrl = new Map<string, ReadLaterItem>();
   for (const value of stored as unknown[]) {
     const item = parseItem(value);
-    if (item && !byUrl.has(item.url)) byUrl.set(item.url, item);
+    if (!item) unreadable.push(value);
+    else if (!byUrl.has(item.url)) byUrl.set(item.url, item);
   }
-  return [...byUrl.values()];
+  return { items: [...byUrl.values()], unreadable };
 }
 
 function parseItem(value: unknown): ReadLaterItem | undefined {
