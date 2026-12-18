@@ -8,7 +8,7 @@ import {
 } from '@tab-organiser/suggestions';
 import { scoreGroups, type GroupExpectation } from '@tab-organiser/suggestions/evals';
 import { compareTexts } from '@tab-organiser/ai/compare-texts';
-import type { Ai } from '@tab-organiser/ai';
+import type { Ai, Decide } from '@tab-organiser/ai';
 
 // Fixed, so every run gets the same input.
 const NOW = Date.UTC(2026, 11, 16, 12, 0, 0);
@@ -70,19 +70,22 @@ export function tab(
   };
 }
 
-/** Runs one case against a model. Throws if the model gives no usable answer. */
-export function runCase(evalCase: EvalCase, ai: Ai): Promise<CaseResult> {
+/**
+ * Runs one case against a model. With `decide`, topics are sorted as the app does with a decision
+ * model too. Throws if a model gives no usable answer.
+ */
+export function runCase(evalCase: EvalCase, ai: Ai, decide?: Decide): Promise<CaseResult> {
   switch (evalCase.kind) {
     case 'groups':
       return runGroupCase(evalCase, ai);
     case 'topics':
-      return runTopicCase(evalCase, ai);
+      return runTopicCase(evalCase, ai, decide);
     case 'topics, one tab at a time':
-      return runArrivingCase(evalCase, ai);
+      return runArrivingCase(evalCase, ai, decide);
     case 'new tabs, tier 2 alone':
       return runNewTabsCase(evalCase);
     case 'new tabs, tier 2 and AI':
-      return runNewTabsCase(evalCase, ai);
+      return runNewTabsCase(evalCase, ai, decide);
   }
 }
 
@@ -107,21 +110,30 @@ async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<
 }
 
 // The prompt numbers the tabs itself, so their ids never reach the model.
-async function runTopicCase({ name, tabs, expect }: TopicCase, ai: Ai): Promise<CaseResult> {
+async function runTopicCase(
+  { name, tabs, expect }: TopicCase,
+  ai: Ai,
+  decide?: Decide,
+): Promise<CaseResult> {
   checkCase(name, tabs, expect);
-  const { groups, ai: outcome } = await sortTopics({ tabs, saved: new Map(), compareTexts, ai });
+  const sort = { tabs, saved: new Map(), compareTexts, ai, decide };
+  const { groups, ai: outcome } = await sortTopics(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
   return scoreResult(groups, expect, tabs);
 }
 
 /** Keeps what is found between sorts, as the app does. Only the groups at the end are scored. */
-async function runArrivingCase({ name, tabs, expect }: ArrivingCase, ai: Ai): Promise<CaseResult> {
+async function runArrivingCase(
+  { name, tabs, expect }: ArrivingCase,
+  ai: Ai,
+  decide?: Decide,
+): Promise<CaseResult> {
   checkCase(name, tabs, expect);
   let saved: SavedTopics = new Map();
   let groups: GroupSuggestion[] = [];
   for (const [index] of tabs.entries()) {
     const open = tabs.slice(0, index + 1);
-    const sorted = await sortTopics({ tabs: open, saved, compareTexts, ai });
+    const sorted = await sortTopics({ tabs: open, saved, compareTexts, ai, decide });
     if (sorted.ai.state === 'failed') throw new Error(sorted.ai.message);
     saved = new Map([...saved, ...sorted.found]);
     groups = sorted.groups;
@@ -133,6 +145,7 @@ async function runArrivingCase({ name, tabs, expect }: ArrivingCase, ai: Ai): Pr
 async function runNewTabsCase(
   { name, tabs, expect, topicNames }: NewTabsCase,
   ai?: Ai,
+  decide?: Decide,
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
   const { together = [], ungrouped = [] } = expect;
@@ -145,7 +158,8 @@ async function runNewTabsCase(
     }
   }
   const open = tabs.filter(({ id, url }) => expected.has(id) || saved.has(pageKey(url) ?? ''));
-  const { tabs: sorted, ai: outcome } = await sortTopics({ tabs: open, saved, compareTexts, ai });
+  const sort = { tabs: open, saved, compareTexts, ai, decide };
+  const { tabs: sorted, ai: outcome } = await sortTopics(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
 
   const newTabs = sorted.filter(({ id }) => expected.has(id));

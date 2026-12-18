@@ -1,7 +1,14 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { cloudProviders, createAi, listLocalModels, parseServerAddress } from '@tab-organiser/ai';
-import type { Ai, CloudProvider, ModelSettings } from '@tab-organiser/ai';
+import {
+  cloudProviders,
+  createAi,
+  createDecide,
+  listLocalModels,
+  parseDecisionSettings,
+  parseServerAddress,
+} from '@tab-organiser/ai';
+import type { Ai, CloudProvider, Decide, ModelSettings } from '@tab-organiser/ai';
 import { withModel } from './chrome-prompt';
 
 const REPO_DIR = path.resolve(import.meta.dir, '../../..');
@@ -36,14 +43,64 @@ export async function chooseModel(args: string[]): Promise<ModelSettings> {
   }
 }
 
-/** Which cases to run. Everything if nothing is given. */
-export type CaseChoice = 'all' | 'scenarios';
+/** The decision model to sort with as well, such as clef-flash, and how sure it must be. */
+export type DecideChoice = { model: string; cutOff?: number };
+
+/** Reads `--decide <model>` and `--cut-off <0 to 1>`. Undefined without `--decide`. */
+export async function chooseDecide(args: string[]): Promise<DecideChoice | undefined> {
+  const values = readOptions(args);
+  if (values['cut-off'] !== undefined && !values.decide) {
+    throw new Error('--cut-off only works with --decide.');
+  }
+  if (!values.decide) return undefined;
+  const cutOff = values['cut-off'] === undefined ? undefined : Number(values['cut-off']);
+  if (cutOff !== undefined && !(cutOff >= 0 && cutOff <= 1)) {
+    throw new Error('--cut-off takes a number from 0 to 1.');
+  }
+  const found = await listLocalModels(OLLAMA_ADDRESS, 'this script');
+  if ('problem' in found) throw new Error(found.problem.message);
+  const names = found.models.map((name) => name.replace(/:latest$/, ''));
+  if (!names.includes(values.decide.replace(/:latest$/, ''))) {
+    throw new Error(`Ollama doesn't have "${values.decide}". Run: ollama pull ${values.decide}`);
+  }
+  // The same check as the app's, so a cloud model can't take the made-up tabs off this computer.
+  if (!parseDecisionSettings({ baseUrl: OLLAMA_ADDRESS, model: values.decide })) {
+    throw new Error(`"${values.decide}" runs off this computer. Choose a model on this computer.`);
+  }
+  return { model: values.decide, ...(cutOff !== undefined && { cutOff }) };
+}
+
+/**
+ * The decision model in Ollama. With a cut-off, answers below it are made fully unsure and the
+ * rest fully sure, so any cut-off can be tried without changing the app's own.
+ */
+export function connectDecide(
+  { model, cutOff }: DecideChoice,
+  onAnswer: (line: string) => void,
+): Decide {
+  const decide = createDecide({ baseUrl: OLLAMA_ADDRESS, model }, 'this script');
+  return async (state, questions) => {
+    const answers = await decide(state, questions);
+    for (const answer of Object.values(answers)) {
+      if (answer.type !== 'choice') continue;
+      onAnswer(`${answer.confidence.toFixed(2)} ${answer.choice}  ${state}`);
+      if (cutOff !== undefined) answer.confidence = answer.confidence >= cutOff ? 1 : 0;
+    }
+    return answers;
+  };
+}
+
+/**
+ * Which cases to run. Everything if nothing is given. `topics` runs only the cases that sort tabs
+ * into topics with a model, which is all a decision model changes.
+ */
+export type CaseChoice = 'all' | 'topics' | 'scenarios';
 
 /** Reads which cases to run from the command line. */
 export function chooseCases(args: string[]): CaseChoice {
   const { cases } = readOptions(args);
-  if (cases !== 'all' && cases !== 'scenarios') {
-    throw new Error('Unknown cases. Use --cases all or --cases scenarios.');
+  if (cases !== 'all' && cases !== 'topics' && cases !== 'scenarios') {
+    throw new Error('Unknown cases. Use --cases all, --cases topics or --cases scenarios.');
   }
   return cases;
 }
@@ -80,11 +137,13 @@ function readOptions(args: string[]) {
         model: { type: 'string' },
         url: { type: 'string' },
         cases: { type: 'string', default: 'all' },
+        decide: { type: 'string' },
+        'cut-off': { type: 'string' },
       },
     }).values;
   } catch {
     throw new Error(
-      'Only --provider, --model, --url and --cases work here, each with a value. API keys go in environment variables.',
+      'Only --provider, --model, --url, --cases, --decide and --cut-off work here, each with a value. API keys go in environment variables.',
     );
   }
 }
