@@ -7,16 +7,16 @@ import type { OpenTabsView } from '../open-tabs/use-open-tabs';
 import { hoursToMs } from './age-threshold';
 
 /**
- * Suggests which tabs to close, using rules only, so nothing is sent to a model. Empty until both
- * settings are known, so the list doesn't flash suggestions made with the defaults.
+ * Suggests which tabs to close, using rules only, so nothing is sent to a model. Undefined
+ * until the tabs have been checked, and for as long as a setting it needs can't be read.
  */
 export function useCloseSuggestions(
   { tabs, now }: OpenTabsView,
   staleAfterHours: number | undefined,
   protectedSites: string[] | undefined,
   showError: ShowError,
-): CloseSuggestion[] {
-  const [suggestions, setSuggestions] = useState<CloseSuggestion[]>([]);
+): CloseSuggestion[] | undefined {
+  const [suggestions, setSuggestions] = useState<CloseSuggestion[]>();
 
   useEffect(() => {
     if (staleAfterHours === undefined || !protectedSites) return;

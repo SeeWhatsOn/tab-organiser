@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PROVIDER_KEY } from '../../ai-provider/chrome-provider-store';
+import { DECISION_KEY } from '../../ai-provider/decision-choice';
 import { EXPIRY_KEY } from '../../park-list/chrome-park-list';
 import { BUDGET_SETTINGS_KEY } from '../../tab-budget/chrome-budget-settings-store';
 
@@ -15,7 +16,9 @@ export function useReloadOnNewSettings(): void {
       if (hasChanged && !document.hidden) location.reload();
     };
     const note = (changes: Record<string, unknown>) => {
-      hasChanged ||= [PROVIDER_KEY, BUDGET_SETTINGS_KEY, EXPIRY_KEY].some((key) => key in changes);
+      hasChanged ||= [PROVIDER_KEY, DECISION_KEY, BUDGET_SETTINGS_KEY, EXPIRY_KEY].some(
+        (key) => key in changes,
+      );
       reloadInView();
     };
     browser.storage.local.onChanged.addListener(note);
