@@ -93,8 +93,12 @@ const chromeReopenApi: ReopenApi = {
     if (tab.id === undefined) throw new Error('Chrome did not open the page.');
     return tab.id;
   },
-  async group(tabIds, { title, color }) {
-    const groupId = await browser.tabs.group({ tabIds: tabIds as [number, ...number[]] });
+  async group(tabIds, windowId, { title, color }) {
+    const groupId = await browser.tabs.group({
+      tabIds: tabIds as [number, ...number[]],
+      // Without this, Chrome moves the tabs to the current window.
+      createProperties: { windowId },
+    });
     await browser.tabGroups.update(groupId, {
       title,
       color: color as Browser.tabGroups.Color,
