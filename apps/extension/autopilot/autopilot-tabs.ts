@@ -34,9 +34,11 @@ const chromeRun: AutopilotRun = {
   ],
 };
 
-/** Does one run on the open tabs. Skips it while the user is focusing, as with a missed run. */
+/**
+ * Does one run on the open tabs. While the user is focusing it does nothing, as `isAllowed` checks
+ * for that. Asked inside the run, so the log says why if the check fails.
+ */
 export async function runOnOpenTabs(at: number): Promise<void> {
-  if (await isFocusing()) return;
   await runAutopilot(at, chromeRun);
 }
 
