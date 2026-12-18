@@ -31,8 +31,8 @@ export const chromeParkingApi: ParkingApi = {
  * Parks open tabs: saves them, then closes them. Works in the popup and the service worker. Pass
  * `keepActive` when nobody clicked, so the tabs in view stay open, and `unusedSince` to keep
  * tabs used after that time too. Pass `now` to find these tabs on
- * the list again by their `parkedAt`. Pass `snoozedUntil` or `focus` to snooze them or set them
- * aside. See `parkTabs` for what fails.
+ * the list again by their `parkedAt`, and `snoozedUntil` to snooze them. See `parkTabs` for what
+ * fails.
  */
 export async function parkOpenTabs(
   tabIds: readonly number[],
