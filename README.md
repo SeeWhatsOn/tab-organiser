@@ -2,13 +2,13 @@
 
 A Chrome extension that cleans up your tabs for you, like an assistant. It puts away what you've finished with and keeps it easy to find again.
 
-Today it **suggests** what to do with each tab, and acts only when you click, unless you turn on **Autopilot**. Saving your work as sessions with summaries comes next.
+Today it **suggests** what to do with each tab, and acts only when you click, unless you turn on **Autopilot**. Next, it will group, sleep and save your tabs by itself, unless you turn that off.
 
 ## The goal
 
 Tabs pile up because closing them feels like losing something. The pile slows you down, and it uses up memory and battery.
 
-**Tab Overdrive should notice what you were doing, save it with a short summary, and clear it away.** You can pick it up again whenever you like.
+**Tab Overdrive should notice what you were doing, save it with a short summary, and clear it away.** It should do this by itself, and get better when you correct it. You can pick your work up again whenever you like.
 
 ### When tabs pile up
 
@@ -42,9 +42,16 @@ These are the situations it is built for. Check new features against them.
 
 **Trust**
 
-10. I want it to offer to wrap up work I've left, so I don't have to remember.
+10. I want work I've left to be saved and cleared away by itself, so I don't have to remember.
 11. I want at most one offer at a time, so the assistant isn't another distraction.
 12. I want private pages never read, so I can trust it with all my tabs.
+
+**Tidying by itself**
+
+13. I want my tabs grouped by task without a click, so my windows are less cluttered.
+14. I want idle tabs put to sleep, so they don't use up memory and battery.
+15. I want to choose how long an unused group stays open, so it fits how I work.
+16. I want to say if a session is right, so the sorting gets better.
 
 ### How we'll know it works
 
@@ -61,7 +68,7 @@ Evals score the parts where the AI makes a judgement. Normal tests cover the res
 
 | Goal | How |
 |---|---|
-| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (uses Chrome's `lastAccessed` time) |
+| **Close stale tabs** | Flags tabs you haven't looked at for 7 days, or a time you pick on the full page (counted from when you left the tab) |
 | **Merge duplicates** | Finds same-URL and near-duplicate tabs |
 | **Group related tabs** | Suggests named groups, then creates real Chrome tab groups when you accept |
 | **Park tabs** | Saves tabs, then closes them. Search, restore or star them on the full page |
@@ -218,7 +225,7 @@ Off by default. It parks tabs on a timer, and can also put idle tabs to sleep. T
 - **The log** stays on this computer. It keeps up to 50 runs, about 1,000 pages and 30 days. Old runs are dropped when a new one is logged. It can list pages you have since removed from your parked tabs, so there is a **Clear this log** button.
 - **Unsent text:** text typed into a page can be lost when its tab is parked or put to sleep. Protect sites where you write.
 - **Not counted:** your topic budget. Autopilot only uses the tab budget so far.
-- **Still to come:** grouping by topic. Topic sorting works in the background ([#30](https://github.com/SeeWhatsOn/tab-organiser/issues/30)), but Autopilot doesn't use it yet.
+- **Still to come:** grouping by topic. Topic sorting can run in the background, but Autopilot doesn't use it yet ([#46](https://github.com/SeeWhatsOn/tab-organiser/issues/46)).
 
 ### Sleeping idle tabs
 
@@ -239,7 +246,8 @@ Open the full page and your tabs are sorted into topics. The **Suggested groups*
 |---|---|---|
 | 1. Rules | A tab in a named tab group has that name as its topic. A page sorted before keeps its topic | No |
 | 2. Matching words | A tab that clearly shares words with the tabs of an open topic joins it | No |
-| 3. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
+| 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open topic joins it | Title, site and path, to Ollama on this computer |
+| 4. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
 - **A page that has a topic is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved topic is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
 - **A page that fits no topic is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
@@ -333,10 +341,10 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Run Gemini Nano straight from the service worker. No offscreen page | Tested in Chrome 158 with no extension page open. It sorts tabs after a cold start. Chrome stops the worker after 30 seconds without an extension API call, which cut off a long prompt. Calling one every 20 seconds let a 45 second prompt finish. The model must already be downloaded, because a download needs a click |
 | 2026-12-17 | Give up on every Nano request after 60 seconds, and on other models after 5 minutes, and cancel it. A tab list is sent twice at most: once more if Nano gave no answer or any model's reply couldn't be read, never both | Some Nano requests never got an answer. The cause isn't known, though the laptop was low on power and sleeping during some of them. A new request worked in one test and stalled again in another, so it gets one more try only. Asking another model again after no answer can cost money |
 | 2026-12-17 | Send the merge, topic and read-later requests one after the other, but start the next after 10 seconds if the last isn't done | One that stalls no longer stops the others from being sent. Tested with a local server that never answered. Nano answers one request at a time (50 made-up tabs took 48 seconds in turn and 45 at once), so a stalled one may still delay the others there, until its 60 seconds are up. Sending all at once would use up that limit while waiting |
-| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary, an area and its tabs. Not built yet | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
-| 2026-12-17 | Offer to wrap up a session when you switch area, or when you haven't touched it for a day. One offer at a time, and one click to accept. Not built yet | The assistant should do the remembering, without nagging |
+| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary and its tabs. Not built yet | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
+| 2026-12-17 | Offer to wrap up a session when you move on to another task. One offer at a time, and one click to accept. Not built yet (#43). Changed since: Autopilot will save unused groups without asking (2026-12-18) | The assistant should do the remembering, without nagging |
 | 2026-12-17 | Read page text only on sites you have said are fine to read. Never in incognito tabs, protected sites or known private sites. Save the summary, not the text. Not built yet | You can't tell that a page is private without reading it, so the choice has to come first |
-| 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Not built yet | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
+| 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Never built: replaced by Clef Flash on this computer, below | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 | 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
 | 2026-12-17 | Move most of the popup to a full page, and ask the AI only there | The popup had grown to 11 sections, and it closes when you click elsewhere, which lost suggestions still loading. Asking in both would send tabs twice. The cost is that topics are only updated when the page loads |
@@ -348,6 +356,12 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Call Clef through `fetch`, not the Vercel AI SDK. An exception to using the SDK for every model | The SDK doesn't cover Ollama's decision endpoint. Its settings accept only an address on this computer |
 | 2026-12-17 | Clef puts a tab in a task when it is at least 0.5 sure. Below that, and for "none", the text model decides. If Clef fails, nothing is sorted by a model. Not yet tuned | A first guess. On 20 new tabs from the eval cases it was right every time, from 0.73 to 0.98 sure, so there is nothing yet to tune it against |
 | 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
+| 2026-12-18 | Autopilot will be on by default for new users: group tabs by task, sleep them after 2 idle hours, then save and close a whole group unused for 2 days. Replaces Autopilot and sleeping as opt-in. Parking single tabs that are old or over budget becomes the opt-in part. Not built yet (#59) | Tidying shouldn't need a decision each time. Grouping clears the clutter, sleeping frees the memory, and a saved session brings the work back |
+| 2026-12-18 | Tabs sleep one by one, but a group is saved and closed as a whole. You choose the time, from minutes to days, and time away counts. Not built yet (#59) | One busy tab shouldn't keep the others in memory, but half a task is no use. After a weekend you start clean, and the sessions are there to reopen |
+| 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Not built yet (#54 to #56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
+| 2026-12-18 | Don't group tabs because they share a site. The site is only a hint on the card. Not built yet (#54) | One site can cover any subject |
+| 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Not built yet (#57, #58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
+| 2026-12-18 | Sort in the background too, not only when the full page loads. With a cloud model, only after a separate warning. Changes the 2026-12-17 row on the full page. Not built yet (#47) | Autopilot can't group tabs it hasn't sorted |
 
 ## Development
 
@@ -444,7 +458,7 @@ The **scenarios** are the situations in [When tabs pile up](#when-tabs-pile-up).
 | Scenario | What a good result is | Runs today |
 |---|---|---|
 | Research | The pages of one question together, even when opened one at a time | Yes |
-| Work and home | Separate topics, and later the right area for each tab | Topics only |
+| Work and home | Separate topics for work and home tabs | Yes |
 | Rabbit holes | One offer to go back, after the drift starts and before it's too late to help | Waiting |
 | Private pages | "Never", "ask" or "fine to read". Getting one private page wrong scores 0% | Waiting |
 
