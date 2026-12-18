@@ -2,12 +2,9 @@ import { useEffect, useState } from 'react';
 import { modelServerAddress, type ModelSettings } from '@tab-organiser/ai';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import { chromeProviderStore } from './chrome-provider-store';
+import { providerChoice } from './chrome-provider-choice';
 import { loadDecisionModel } from './decision-choice';
-import { createProviderChoice } from './provider-choice';
 import { dropOtherServerAccess } from './server-access';
-
-const providerChoice = createProviderChoice(chromeProviderStore);
 
 /** Loads the saved provider choice and saves changes to it. */
 export function useProviderChoice(showError: ShowError): {

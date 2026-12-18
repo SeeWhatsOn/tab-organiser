@@ -1,10 +1,10 @@
 import { isFocusing } from '../focus-mode/focus-tabs';
 import { parkList } from '../park-list/chrome-park-list';
 import { parkOpenTabs, readParkedTabs, restoreParkedTabs } from '../park-list/park-open-tabs';
-import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
+import { budgetSettingsStore } from '../tab-budget/chrome-budget-settings';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
-import { chromeAgeThresholdStore } from '../tab-cleanup/chrome-age-threshold-store';
+import { ageThresholdStore } from '../tab-cleanup/chrome-age-threshold';
 import type { LoggedRun } from './activity-log';
 import { isActive } from './autopilot-state';
 import { activityLog, autopilotState, sleepSettings } from './chrome-autopilot-store';
@@ -23,8 +23,7 @@ import { undoRun, type RunUndoCounts } from './undo-run';
 const chromeRun: AutopilotRun = {
   log: activityLog,
   isAllowed: async () => isActive(await autopilotState.load(), Date.now()) && !(await isFocusing()),
-  loadRules: () =>
-    loadRules(chromeBudgetSettingsStore, chromeAgeThresholdStore, sleepSettings.load),
+  loadRules: () => loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load),
   readTabs: readOpenTabs,
   // Grouping (#30) goes here, before parking. Sleeping is last, as a tab about to be parked needs no
   // sleep, and Chrome can change a tab's id when it goes to sleep.

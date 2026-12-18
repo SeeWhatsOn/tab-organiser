@@ -8,15 +8,12 @@ import {
 } from '@tab-organiser/ai';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import { chromeProviderStore } from './chrome-provider-store';
+import { providerChoice } from './chrome-provider-choice';
 import { loadDecisionModel, saveDecisionModel } from './decision-choice';
-import { createProviderChoice } from './provider-choice';
 import { dropOtherServerAccess, requestServerAccess } from './server-access';
 
 const OLLAMA_ADDRESS = 'http://localhost:11434/v1';
 const SUGGESTED_MODEL = 'clef-flash';
-
-const providerChoice = createProviderChoice(chromeProviderStore);
 
 /**
  * Turns sorting with a decision model on or off. It must run on this computer. Saving checks

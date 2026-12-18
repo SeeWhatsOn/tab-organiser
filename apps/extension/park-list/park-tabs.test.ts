@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createParkList, type ParkListStore } from './park-list';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createParkList } from './park-list';
 import { parkTabs, type LiveTabDetails, type ParkingApi } from './park-tabs';
 import { restoreTabs } from './restore-tabs';
 
@@ -27,7 +28,7 @@ function setUp(tabs: Record<number, LiveTabDetails>, stored?: unknown) {
   const open = new Map(Object.entries(tabs).map(([id, each]) => [Number(id), each]));
   const backedUp: string[] = [];
   let value = stored;
-  const store: ParkListStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));

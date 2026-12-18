@@ -1,3 +1,5 @@
+import type { SharedValue } from '../saved-values/saved-value';
+
 const DAY_MS = 24 * 60 * 60_000;
 
 /** The focus a tab was set aside for. `startedAt` tells apart two with the same name. */
@@ -21,14 +23,6 @@ export type ParkedTab = {
   closingTabIds?: number[];
 };
 
-/** Where the list is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type ParkListStore = {
-  get(): Promise<unknown>;
-  set(tabs: ParkedTab[]): Promise<void>;
-  /** Runs changes one at a time, including changes from other pages and the service worker. */
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
-};
-
 /** The parts of an open tab needed to tell if a parked entry really closed. */
 export type OpenPage = { id?: number; url?: string };
 
@@ -49,7 +43,7 @@ export type ParkList = {
 };
 
 /** Creates a park list on top of a store. */
-export function createParkList(store: ParkListStore): ParkList {
+export function createParkList(store: SharedValue): ParkList {
   const read = async () => (await readStored(store)).tabs;
 
   function change(edit: (tabs: ParkedTab[]) => ParkedTab[]): Promise<void> {
@@ -57,7 +51,7 @@ export function createParkList(store: ParkListStore): ParkList {
       const { tabs: before, unreadable } = await readStored(store);
       const after = edit(before);
       // Entries that can't be read are saved again as they were, so a change never deletes them.
-      if (after !== before) await store.set([...after, ...(unreadable as ParkedTab[])]);
+      if (after !== before) await store.set([...after, ...unreadable]);
     });
   }
 
@@ -130,7 +124,7 @@ type StoredTabs = { tabs: ParkedTab[]; unreadable: unknown[] };
  * Reads the saved list. Throws if what is saved isn't a list at all, because saving over it would
  * delete every parked tab in it.
  */
-async function readStored(store: ParkListStore): Promise<StoredTabs> {
+async function readStored(store: SharedValue): Promise<StoredTabs> {
   const stored = await store.get();
   if (stored === undefined) return { tabs: [], unreadable: [] };
   if (!Array.isArray(stored)) {

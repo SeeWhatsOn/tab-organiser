@@ -8,8 +8,7 @@ import { TOPICS_KEY } from '../tab-groups/chrome-saved-topics';
 import { readTabsWithTopics } from '../tab-groups/sort-open-tabs';
 import { countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { createBrowserStart } from './browser-start';
-import { createBudgetSettings } from './budget-settings';
-import { BUDGET_SETTINGS_KEY, chromeBudgetSettingsStore } from './chrome-budget-settings-store';
+import { BUDGET_SETTINGS_KEY, budgetSettings } from './chrome-budget-settings';
 import { overBudgetNudge } from './chrome-over-budget-nudge';
 import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { drawBadge } from './draw-badge';
@@ -22,7 +21,6 @@ import { readOpenTabs } from '../open-tabs/read-open-tabs';
 const BADGE_PAUSE_MS = 100;
 const NUDGE_PAUSE_MS = 1000;
 
-const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const browserStart = createBrowserStart(chromeSavedValue('session', 'browserStartedAt'));
 const duplicates = createDuplicateCatch({
   watched: chromeSavedValue('session', 'newTabs'),

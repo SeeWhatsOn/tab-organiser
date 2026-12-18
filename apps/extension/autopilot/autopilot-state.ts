@@ -1,3 +1,4 @@
+import type { SharedValue } from '../saved-values/saved-value';
 import { pauseEnd, type PauseChoice, type PauseEnd } from './pause-end';
 
 const MIN_MINUTES = 5;
@@ -18,14 +19,6 @@ export type AutopilotState = {
   nextRunAt?: number;
   /** Left out when not paused. */
   pausedUntil?: PauseEnd;
-};
-
-/** Where the state is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type AutopilotStateStore = {
-  get(): Promise<unknown>;
-  set(state: AutopilotState): Promise<void>;
-  /** Runs changes one at a time, including changes from other pages and the service worker. */
-  inTurn<T>(change: () => Promise<T>): Promise<T>;
 };
 
 /** The saved state. Everything fails if it can't be read, so nothing runs without it. */
@@ -51,7 +44,7 @@ export type SavedAutopilotState = {
 };
 
 /** Creates the saved state on top of a store. */
-export function createAutopilotState(store: AutopilotStateStore): SavedAutopilotState {
+export function createAutopilotState(store: SharedValue<AutopilotState>): SavedAutopilotState {
   const load = async () => parseState(await store.get());
 
   const change = (edit: (state: AutopilotState) => AutopilotState): Promise<void> =>

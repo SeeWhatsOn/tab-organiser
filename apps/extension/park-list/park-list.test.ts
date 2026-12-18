@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createParkList, type ParkListStore } from './park-list';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createParkList } from './park-list';
 import { groupParkedTabs } from './group-parked-tabs';
 
 // Local time, because days are shown in the user's time zone.
@@ -14,7 +15,7 @@ const video = { url: 'https://example.com/video', title: 'Video', parkedAt: NOW 
 function fakeStore(initial?: unknown) {
   let value = initial;
   let last: Promise<unknown> = Promise.resolve();
-  const store: ParkListStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));

@@ -1,12 +1,8 @@
+import type { SavedValue } from '../saved-values/saved-value';
+
 /** Used until the user picks a time. */
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 3650;
-
-/** Where the time is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type ExpireAfterDaysStore = {
-  get(): Promise<unknown>;
-  set(days: number): Promise<void>;
-};
 
 /** The saved time, in whole days, that a parked tab is kept. */
 export type ExpireAfterDays = {
@@ -16,7 +12,7 @@ export type ExpireAfterDays = {
 };
 
 /** Creates the saved time on top of a store. */
-export function createExpireAfterDays(store: ExpireAfterDaysStore): ExpireAfterDays {
+export function createExpireAfterDays(store: SavedValue<number>): ExpireAfterDays {
   return {
     load: async () => parseDays(await store.get()),
     save: (days) => store.set(days),

@@ -12,11 +12,9 @@ import {
   type SavedTopics,
   type TopicSort,
 } from '@tab-organiser/suggestions';
-import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
+import { providerChoice } from '../ai-provider/chrome-provider-choice';
 import { loadDecisionModel } from '../ai-provider/decision-choice';
-import { createProviderChoice } from '../ai-provider/provider-choice';
-import { createBudgetSettings } from '../tab-budget/budget-settings';
-import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
+import { budgetSettings } from '../tab-budget/chrome-budget-settings';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { savedTopics } from './chrome-saved-topics';
@@ -24,9 +22,6 @@ import { unsentSites } from './unsent-sites';
 
 /** Chrome stops a service worker after 30 seconds without a call to an extension API. */
 const KEEP_ALIVE_MS = 20_000;
-
-const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
-const providerChoice = createProviderChoice(chromeProviderStore);
 
 /**
  * Sorts the open tabs into topics with the user's chosen model, and the decision model if one is on, and saves each part as it finishes. Works in the

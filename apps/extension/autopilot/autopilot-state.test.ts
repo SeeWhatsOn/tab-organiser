@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createAutopilotState,
-  firstRunAt,
-  isActive,
-  nextAlarmAt,
-  type AutopilotStateStore,
-} from './autopilot-state';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createAutopilotState, firstRunAt, isActive, nextAlarmAt } from './autopilot-state';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const MINUTE = 60_000;
@@ -14,7 +9,7 @@ const DAY = 24 * HOUR;
 
 function setUp(stored?: unknown) {
   let value = stored;
-  const store: AutopilotStateStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createBudgetSettings,
-  parseSiteLines,
-  type BudgetSettings,
-  type BudgetSettingsStore,
-} from './budget-settings';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createBudgetSettings, parseSiteLines, type BudgetSettings } from './budget-settings';
 
 const DEFAULTS: BudgetSettings = {
   maxTabs: 30,
@@ -13,7 +9,7 @@ const DEFAULTS: BudgetSettings = {
   nudges: true,
 };
 
-function fakeStore(initial?: unknown): BudgetSettingsStore {
+function fakeStore(initial?: unknown): SavedValue {
   let value = initial;
   return {
     get: async () => value,

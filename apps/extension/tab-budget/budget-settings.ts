@@ -1,3 +1,4 @@
+import type { SavedValue } from '../saved-values/saved-value';
 import { DEFAULT_BUDGET, parseSite } from '@tab-organiser/suggestions';
 
 /** The smallest tab budget the user can set. */
@@ -17,12 +18,6 @@ export type BudgetSettings = {
   protectedSites: string[];
   /** Whether to mention being over budget and pages that are already open. */
   nudges: boolean;
-};
-
-/** Where the settings are kept. Reads are `unknown` because stored data can be old or damaged. */
-export type BudgetSettingsStore = {
-  get(): Promise<unknown>;
-  set(settings: BudgetSettings): Promise<void>;
 };
 
 /** Settings for the settings page, which must open even when they are damaged. */
@@ -45,7 +40,7 @@ export type SavedBudgetSettings = {
 };
 
 /** Creates the saved budget settings on top of a store. */
-export function createBudgetSettings(store: BudgetSettingsStore): SavedBudgetSettings {
+export function createBudgetSettings(store: SavedValue<BudgetSettings>): SavedBudgetSettings {
   const loadForEditing = async () => parseSettings(await store.get());
   return {
     async load() {

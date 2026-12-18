@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ShowError } from '../messages/show-error';
 import { bookmarkCopy } from './chrome-bookmark-copy';
-import { chromeStore } from './chrome-store';
+import { readLaterList } from './chrome-read-later-list';
 import { errorMessage } from '../messages/error-message';
-import { createReadLaterList, type ReadLaterItem } from './read-later-list';
-
-const readLaterList = createReadLaterList(chromeStore);
+import type { ReadLaterItem } from './read-later-list';
 
 /** The saved list plus the actions the popup offers on it. */
 export type ReadLater = {

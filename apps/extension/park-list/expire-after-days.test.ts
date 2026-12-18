@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createExpireAfterDays, type ExpireAfterDaysStore } from './expire-after-days';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createExpireAfterDays } from './expire-after-days';
 
-function fakeStore(initial?: unknown): ExpireAfterDaysStore {
+function fakeStore(initial?: unknown): SavedValue {
   let value = initial;
   return {
     get: async () => value,
