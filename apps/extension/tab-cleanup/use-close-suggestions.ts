@@ -19,7 +19,8 @@ export function useCloseSuggestions(
   const [suggestions, setSuggestions] = useState<CloseSuggestion[]>();
 
   useEffect(() => {
-    if (staleAfterHours === undefined || !protectedSites) return;
+    // No tabs means they haven't been read yet.
+    if (tabs.length === 0 || staleAfterHours === undefined || !protectedSites) return;
     let isCurrent = true;
     suggestTabs({
       tabs: tabs.flatMap(toSnapshot),
@@ -36,5 +37,5 @@ export function useCloseSuggestions(
     };
   }, [tabs, now, staleAfterHours, protectedSites, showError]);
 
-  return suggestions;
+  return tabs.length > 0 ? suggestions : undefined;
 }
