@@ -17,7 +17,7 @@ const SURE_ENOUGH = 0.5;
  * Asks the decision model which task each tab belongs to, one tab at a time. Returns the tabs it
  * is sure about. A tab it is unsure about, or that fits none, is left out. Throws if it fails.
  */
-export async function decideTopics(
+export async function decideTasks(
   decide: Decide,
   tabs: readonly TabSnapshot[],
   tasks: readonly string[],

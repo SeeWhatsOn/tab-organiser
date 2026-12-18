@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { ChoiceAnswer, Decide, Question } from '@tab-organiser/ai/decide';
-import { pageKey, sortTopics, type SavedTopics, type TabSnapshot } from './index';
+import { pageKey, sortTasks, type SavedTasks, type TabSnapshot } from './index';
 
 const RAMEN = tab(901, 'Ramen recipe', 'https://food.test/ramen?token=secret#steps');
 const UDON = tab(902, 'Udon broth', 'https://noodles.test/udon');
 const KYOTO = tab(903, 'Kyoto temple opening hours', 'https://travel.test/kyoto');
 const BIKE = tab(904, 'Fix a puncture', 'https://bikes.test/puncture');
 
-// RAMEN and UDON are already in the model-named topic "Noodles".
-const SAVED: SavedTopics = new Map([
+// RAMEN and UDON are already in the model-named task "Noodles".
+const SAVED: SavedTasks = new Map([
   [key(RAMEN), 'Noodles'],
   [key(UDON), 'Noodles'],
 ]);
@@ -54,19 +54,19 @@ async function noTextModel(): Promise<string> {
   throw new Error('the text model was asked');
 }
 
-describe('sortTopics with a decision model', () => {
+describe('sortTasks with a decision model', () => {
   it('puts a new tab in the open task it fits, without the text model', async () => {
     const { decide, asked } = fakeClef(() => 'Noodles');
     const ramenSoup = tab(905, 'Ramen soup', 'https://soup.test/ramen');
 
-    const { tabs, found } = await sortTopics({
+    const { tabs, found } = await sortTasks({
       tabs: [RAMEN, UDON, ramenSoup],
       saved: SAVED,
       decide,
       ai: noTextModel,
     });
 
-    expect(tabs.map(({ topic }) => topic)).toEqual(['Noodles', 'Noodles', 'Noodles']);
+    expect(tabs.map(({ task }) => task)).toEqual(['Noodles', 'Noodles', 'Noodles']);
     expect(found.get(key(ramenSoup))).toBe('Noodles');
     expect(asked).toEqual([
       {
@@ -79,7 +79,7 @@ describe('sortTopics with a decision model', () => {
   it('leaves a tab it is unsure about for the text model', async () => {
     const { decide } = fakeClef(() => 'Noodles', 0.3);
     const prompts: string[] = [];
-    const { found } = await sortTopics({
+    const { found } = await sortTasks({
       tabs: [RAMEN, UDON, KYOTO],
       saved: SAVED,
       decide,
@@ -96,7 +96,7 @@ describe('sortTopics with a decision model', () => {
   it('leaves a tab that fits no task for the text model to name', async () => {
     const { decide } = fakeClef(() => 'None of these: a new task');
     const prompts: string[] = [];
-    await sortTopics({
+    await sortTasks({
       tabs: [RAMEN, UDON, KYOTO, BIKE],
       saved: SAVED,
       decide,
@@ -114,7 +114,7 @@ describe('sortTopics with a decision model', () => {
     const decide = (async () => {
       throw new Error("Can't reach http://localhost:11434/v1. Check that Ollama is running.");
     }) as Decide;
-    const { ai, found } = await sortTopics({
+    const { ai, found } = await sortTasks({
       tabs: [RAMEN, UDON, KYOTO, BIKE],
       saved: SAVED,
       decide,
@@ -131,16 +131,16 @@ describe('sortTopics with a decision model', () => {
     const many = Array.from({ length: 30 }, (_, index) =>
       tab(1000 + index, `Page ${index}`, `https://many.test/${index}`),
     );
-    const saved: SavedTopics = new Map(many.map((each, index) => [key(each), `Task ${index}`]));
+    const saved: SavedTasks = new Map(many.map((each, index) => [key(each), `Task ${index}`]));
     const { decide, asked } = fakeClef(() => 'Task 3');
-    await sortTopics({ tabs: [...many, KYOTO], saved, decide });
+    await sortTasks({ tabs: [...many, KYOTO], saved, decide });
     expect(Object.keys(asked[0]?.criteria ?? {})).toHaveLength(26);
   });
 
   it('never sends incognito tabs, pages on sites kept from the AI, or group names the user typed', async () => {
     const { decide, asked } = fakeClef(() => 'Noodles');
-    const grouped = tab(906, 'Ramen shop', 'https://shops.test/ramen', { topic: 'My lunch spots' });
-    await sortTopics({
+    const grouped = tab(906, 'Ramen shop', 'https://shops.test/ramen', { task: 'My lunch spots' });
+    await sortTasks({
       tabs: [
         RAMEN,
         UDON,
@@ -161,7 +161,7 @@ describe('sortTopics with a decision model', () => {
   it('asks nothing when there is no task to pick from yet, and leaves the tabs for the text model', async () => {
     const { decide, asked } = fakeClef(() => 'Noodles');
     const prompts: string[] = [];
-    await sortTopics({
+    await sortTasks({
       tabs: [KYOTO, BIKE],
       saved: new Map(),
       decide,

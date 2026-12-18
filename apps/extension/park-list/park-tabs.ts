@@ -19,7 +19,7 @@ export type LiveTabDetails = LiveTab & {
   isInView: boolean;
   incognito: boolean;
   lastAccessed?: number;
-  topic?: string;
+  task?: string;
   /** Where the tab is, kept when it is saved in a session. */
   windowId?: number;
   index?: number;
@@ -185,10 +185,10 @@ async function saveEntries(
     for (const {
       id,
       url,
-      tab: { title, topic },
+      tab: { title, task },
     } of tabs) {
       const earlier = byUrl.get(url) ?? current.find((entry) => entry.url === url);
-      const newTopic = topic ?? earlier?.topic;
+      const newTask = task ?? earlier?.task;
       const returnAt = snoozedUntil ?? earlier?.snoozedUntil;
       // Snoozing takes a page out of its focus. Ending the focus would bring it back too early.
       const focus = snoozedUntil === undefined ? earlier?.focus : undefined;
@@ -196,7 +196,7 @@ async function saveEntries(
         url,
         title,
         parkedAt: now,
-        ...(newTopic && { topic: newTopic }),
+        ...(newTask && { task: newTask }),
         ...(earlier?.starred && { starred: true }),
         ...(returnAt !== undefined && { snoozedUntil: returnAt }),
         ...(focus && { focus }),

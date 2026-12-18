@@ -16,7 +16,7 @@ export const sessionList = createSessionList(chromeSharedValue('local', SESSIONS
 );
 
 /**
- * Moves parked focus sets and parked tabs with a topic into sessions, the first time it runs. Call
+ * Moves parked focus sets and parked tabs with a task into sessions, the first time it runs. Call
  * as the service worker starts. If the parked tabs are damaged, nothing moves and it tries again
  * next time.
  */

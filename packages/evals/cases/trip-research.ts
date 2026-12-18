@@ -1,6 +1,6 @@
 import { tab, type GroupCase } from '../src/eval-case';
 
-/** One topic spread over sites that share no address, and only some of them say "Japan". */
+/** One task spread over sites that share no address, and only some of them say "Japan". */
 export const tripResearch: GroupCase = {
   kind: 'groups',
   name: 'Trip research across sites',

@@ -3,9 +3,9 @@ import type { SavedValue } from '../saved-values/saved-value';
 import { uniquePages, type Session, type SessionList, type SessionPage } from './session-list';
 
 /**
- * Moves parked tabs into sessions, once: one session for each focus, and one for each topic. Tabs
- * without a topic, and snoozed or still-closing tabs outside a focus, stay parked. Safe to run again: a session
- * is found again by an id made from its focus or topic, and `moved` stops later runs from taking
+ * Moves parked tabs into sessions, once: one session for each focus, and one for each task. Tabs
+ * without a task, and snoozed or still-closing tabs outside a focus, stay parked. Safe to run again: a session
+ * is found again by an id made from its focus or task, and `moved` stops later runs from taking
  * new parks. Changes nothing if the parked tabs are damaged.
  */
 export async function moveParkedTabs(
@@ -48,7 +48,8 @@ function planMove(parked: readonly ParkedTab[]): { made: Session[]; movedTabs: P
           name: tab.focus.name,
           focus: { startedAt: tab.focus.startedAt },
         }
-      : tab.topic && { id: `moved-topic:${tab.topic}`, name: tab.topic };
+      : // The id keeps its old name, so a run that was cut off still finds its sessions.
+        tab.task && { id: `moved-topic:${tab.task}`, name: tab.task };
     if (!from) continue;
     const earlier = made.get(from.id);
     made.set(from.id, {

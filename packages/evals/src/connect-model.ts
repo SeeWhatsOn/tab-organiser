@@ -91,16 +91,16 @@ export function connectDecide(
 }
 
 /**
- * Which cases to run. Everything if nothing is given. `topics` runs only the cases that sort tabs
- * into topics with a model, which is all a decision model changes.
+ * Which cases to run. Everything if nothing is given. `tasks` runs only the cases that sort tabs
+ * into tasks with a model, which is all a decision model changes.
  */
-export type CaseChoice = 'all' | 'topics' | 'scenarios';
+export type CaseChoice = 'all' | 'tasks' | 'scenarios';
 
 /** Reads which cases to run from the command line. */
 export function chooseCases(args: string[]): CaseChoice {
   const { cases } = readOptions(args);
-  if (cases !== 'all' && cases !== 'topics' && cases !== 'scenarios') {
-    throw new Error('Unknown cases. Use --cases all, --cases topics or --cases scenarios.');
+  if (cases !== 'all' && cases !== 'tasks' && cases !== 'scenarios') {
+    throw new Error('Unknown cases. Use --cases all, --cases tasks or --cases scenarios.');
   }
   return cases;
 }

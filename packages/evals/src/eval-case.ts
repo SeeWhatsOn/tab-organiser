@@ -1,9 +1,9 @@
 import {
   pageKey,
-  sortTopics,
+  sortTasks,
   suggestTabs,
   type GroupSuggestion,
-  type SavedTopics,
+  type SavedTasks,
   type TabSnapshot,
 } from '@tab-organiser/suggestions';
 import { scoreGroups, type GroupExpectation } from '@tab-organiser/suggestions/evals';
@@ -21,22 +21,22 @@ export type GroupCase = {
   expect: GroupExpectation;
 };
 
-/** Sorts the tabs of a group case into topics from scratch, so the two ways can be compared. */
-export type TopicCase = Omit<GroupCase, 'kind'> & { kind: 'topics' };
+/** Sorts the tabs of a group case into tasks from scratch, so the two ways can be compared. */
+export type TaskCase = Omit<GroupCase, 'kind'> & { kind: 'tasks' };
 
 /** Opens new tabs in a window that is already sorted. */
 export type NewTabsCase = Omit<GroupCase, 'kind'> & {
   /** Whether only tier 2 may be used, or the model too. */
   kind: 'new tabs, tier 2 alone' | 'new tabs, tier 2 and AI';
   /** A name for each `together` list. Its last tab is new, and so are the `ungrouped` tabs. */
-  topicNames: string[];
+  taskNames: string[];
 };
 
 /** Opens the tabs of a group case one by one, and sorts after each, as when pages pile up. */
-export type ArrivingCase = Omit<GroupCase, 'kind'> & { kind: 'topics, one tab at a time' };
+export type ArrivingCase = Omit<GroupCase, 'kind'> & { kind: 'tasks, one tab at a time' };
 
 /** Every kind of case. Add a kind here and in `runCase`. */
-export type EvalCase = GroupCase | TopicCase | NewTabsCase | ArrivingCase;
+export type EvalCase = GroupCase | TaskCase | NewTabsCase | ArrivingCase;
 
 /** What a kind of case reports back, whatever it tests. */
 export type CaseResult = {
@@ -71,16 +71,16 @@ export function tab(
 }
 
 /**
- * Runs one case against a model. With `decide`, topics are sorted as the app does with a decision
+ * Runs one case against a model. With `decide`, tasks are sorted as the app does with a decision
  * model too. Throws if a model gives no usable answer.
  */
 export function runCase(evalCase: EvalCase, ai: Ai, decide?: Decide): Promise<CaseResult> {
   switch (evalCase.kind) {
     case 'groups':
       return runGroupCase(evalCase, ai);
-    case 'topics':
-      return runTopicCase(evalCase, ai, decide);
-    case 'topics, one tab at a time':
+    case 'tasks':
+      return runTaskCase(evalCase, ai, decide);
+    case 'tasks, one tab at a time':
       return runArrivingCase(evalCase, ai, decide);
     case 'new tabs, tier 2 alone':
       return runNewTabsCase(evalCase);
@@ -110,14 +110,14 @@ async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<
 }
 
 // The prompt numbers the tabs itself, so their ids never reach the model.
-async function runTopicCase(
-  { name, tabs, expect }: TopicCase,
+async function runTaskCase(
+  { name, tabs, expect }: TaskCase,
   ai: Ai,
   decide?: Decide,
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
   const sort = { tabs, saved: new Map(), compareTexts, ai, decide };
-  const { groups, ai: outcome } = await sortTopics(sort);
+  const { groups, ai: outcome } = await sortTasks(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
   return scoreResult(groups, expect, tabs);
 }
@@ -129,11 +129,11 @@ async function runArrivingCase(
   decide?: Decide,
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
-  let saved: SavedTopics = new Map();
+  let saved: SavedTasks = new Map();
   let groups: GroupSuggestion[] = [];
   for (const [index] of tabs.entries()) {
     const open = tabs.slice(0, index + 1);
-    const sorted = await sortTopics({ tabs: open, saved, compareTexts, ai, decide });
+    const sorted = await sortTasks({ tabs: open, saved, compareTexts, ai, decide });
     if (sorted.ai.state === 'failed') throw new Error(sorted.ai.message);
     saved = new Map([...saved, ...sorted.found]);
     groups = sorted.groups;
@@ -141,9 +141,9 @@ async function runArrivingCase(
   return scoreResult(groups, expect, tabs);
 }
 
-/** Scores the share of new tabs that got the right topic, or rightly got none. */
+/** Scores the share of new tabs that got the right task, or rightly got none. */
 async function runNewTabsCase(
-  { name, tabs, expect, topicNames }: NewTabsCase,
+  { name, tabs, expect, taskNames }: NewTabsCase,
   ai?: Ai,
   decide?: Decide,
 ): Promise<CaseResult> {
@@ -152,25 +152,25 @@ async function runNewTabsCase(
   const expected = new Map<number, string | undefined>(ungrouped.map((id) => [id, undefined]));
   const saved = new Map<string, string>();
   for (const [index, ids] of together.entries()) {
-    expected.set(ids.at(-1) ?? 0, topicNames[index]);
+    expected.set(ids.at(-1) ?? 0, taskNames[index]);
     for (const { id, url } of tabs) {
-      if (ids.slice(0, -1).includes(id)) saved.set(pageKey(url) ?? '', topicNames[index] ?? '');
+      if (ids.slice(0, -1).includes(id)) saved.set(pageKey(url) ?? '', taskNames[index] ?? '');
     }
   }
   const open = tabs.filter(({ id, url }) => expected.has(id) || saved.has(pageKey(url) ?? ''));
   const sort = { tabs: open, saved, compareTexts, ai, decide };
-  const { tabs: sorted, ai: outcome } = await sortTopics(sort);
+  const { tabs: sorted, ai: outcome } = await sortTasks(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
 
   const newTabs = sorted.filter(({ id }) => expected.has(id));
-  const wrong = newTabs.filter(({ id, topic }) => topic !== expected.get(id));
+  const wrong = newTabs.filter(({ id, task }) => task !== expected.get(id));
   const right = newTabs.length - wrong.length;
   return {
     score: right / newTabs.length,
     checks: `${right} of ${newTabs.length} new tabs`,
-    suggested: newTabs.flatMap(({ title, topic }) => (topic ? [`${topic}: "${title}"`] : [])),
+    suggested: newTabs.flatMap(({ title, task }) => (task ? [`${task}: "${title}"`] : [])),
     misses: wrong.map(
-      ({ id, title }) => `"${title}" should be in ${expected.get(id) ?? 'no open topic'}`,
+      ({ id, title }) => `"${title}" should be in ${expected.get(id) ?? 'no open task'}`,
     ),
   };
 }

@@ -1,9 +1,9 @@
 import { tab, type GroupCase } from '../src/eval-case';
 
 /** The easy one: two obvious pairs and a tab that fits neither. */
-export const twoClearTopics: GroupCase = {
+export const twoClearTasks: GroupCase = {
   kind: 'groups',
-  name: 'Two clear topics',
+  name: 'Two clear tasks',
   tabs: [
     tab(
       1,

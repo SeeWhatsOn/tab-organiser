@@ -5,16 +5,16 @@ import { DEFAULT_BUDGET, parseSite } from '@tab-organiser/suggestions';
 export const MIN_TABS = 1;
 /** The largest tab budget the user can set. */
 export const MAX_TABS = 1000;
-/** The smallest topic budget the user can set. */
-export const MIN_TOPICS = 1;
-/** The largest topic budget the user can set. */
-export const MAX_TOPICS = 100;
+/** The smallest task budget the user can set. */
+export const MIN_TASKS = 1;
+/** The largest task budget the user can set. */
+export const MAX_TASKS = 100;
 
 /** The user's tab budget, and the sites whose tabs must be left alone. */
 export type BudgetSettings = {
   maxTabs: number;
-  /** The most topics to have open at once. */
-  maxTopics: number;
+  /** The most tasks to have open at once. */
+  maxTasks: number;
   protectedSites: string[];
   /** Whether to mention being over budget and pages that are already open. */
   nudges: boolean;
@@ -72,17 +72,17 @@ function parseSettings(stored: unknown): EditableBudgetSettings {
   if (stored === undefined) {
     return { settings: { ...DEFAULT_BUDGET, protectedSites: [], nudges: true } };
   }
-  const { maxTabs, maxTopics, protectedSites, nudges }: Record<string, unknown> =
+  const saved: Record<string, unknown> =
     typeof stored === 'object' && stored !== null ? { ...stored } : {};
+  // Tasks were saved as topics before.
+  const { maxTabs, maxTasks = saved.maxTopics, protectedSites, nudges } = saved;
   const entries: unknown[] = Array.isArray(protectedSites) ? protectedSites : [];
   const sites = entries.filter(isSite);
   const isDamaged = !Array.isArray(protectedSites) || sites.length < entries.length;
   return {
     settings: {
       maxTabs: isWholeNumber(maxTabs, MIN_TABS, MAX_TABS) ? maxTabs : DEFAULT_BUDGET.maxTabs,
-      maxTopics: isWholeNumber(maxTopics, MIN_TOPICS, MAX_TOPICS)
-        ? maxTopics
-        : DEFAULT_BUDGET.maxTopics,
+      maxTasks: isWholeNumber(maxTasks, MIN_TASKS, MAX_TASKS) ? maxTasks : DEFAULT_BUDGET.maxTasks,
       protectedSites: sites,
       nudges: nudges !== false,
     },

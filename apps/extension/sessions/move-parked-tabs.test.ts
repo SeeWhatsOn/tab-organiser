@@ -11,14 +11,14 @@ const kyoto: ParkedTab = {
   url: 'https://travel.test/kyoto',
   title: 'Kyoto',
   parkedAt: TUESDAY,
-  topic: 'Japan',
+  task: 'Japan',
   starred: true,
 };
 const rail: ParkedTab = {
   url: 'https://rail.test/pass',
   title: 'Rail pass',
   parkedAt: MONDAY,
-  topic: 'Japan',
+  task: 'Japan',
 };
 const essay: ParkedTab = {
   url: 'https://docs.test/essay',
@@ -31,7 +31,7 @@ const snoozed: ParkedTab = {
   url: 'https://shop.test/sale',
   title: 'Sale',
   parkedAt: MONDAY,
-  topic: 'Shopping',
+  task: 'Shopping',
   snoozedUntil: TUESDAY,
 };
 
@@ -57,7 +57,7 @@ function setUp(parked: unknown) {
 }
 
 describe('moveParkedTabs', () => {
-  it('turns each topic and each focus into a session, and leaves loose and snoozed tabs', async () => {
+  it('turns each task and each focus into a session, and leaves loose and snoozed tabs', async () => {
     const { parkList, sessions, move } = setUp([kyoto, rail, essay, loose, snoozed]);
     await move();
 
@@ -95,7 +95,7 @@ describe('moveParkedTabs', () => {
     expect(await parkList.list([])).toEqual([]);
   });
 
-  it('does nothing the second time, even with new parks that have a topic', async () => {
+  it('does nothing the second time, even with new parks that have a task', async () => {
     const { parkList, sessions, move } = setUp([kyoto]);
     await move();
     const newPark: ParkedTab = { ...rail, parkedAt: TUESDAY };

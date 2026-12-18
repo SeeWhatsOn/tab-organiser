@@ -3,7 +3,7 @@ import { tab, type GroupCase } from '../src/eval-case';
 /** A normal day: a new puppy and a job application, opened bit by bit with other things between. */
 export const onePageAtATime: GroupCase = {
   kind: 'groups',
-  name: 'Two topics, opened bit by bit',
+  name: 'Two tasks, opened bit by bit',
   tabs: [
     tab(
       1,

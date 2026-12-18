@@ -35,7 +35,7 @@ export function identifyPage({ url, title }: TabSnapshot): PageIdentity | undefi
 }
 
 /**
- * Names the page at an address, for saving its topic. Leaves out the title, tracking, places on the
+ * Names the page at an address, for saving its task. Leaves out the title, tracking, places on the
  * page and params that rarely change the content. Undefined if it isn't a web page.
  */
 export function pageKey(url: string): string | undefined {

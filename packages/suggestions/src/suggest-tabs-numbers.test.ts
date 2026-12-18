@@ -82,7 +82,7 @@ describe('suggestTabs: tab numbers in the text the user sees', () => {
     ['Tabs 1 and 2 are recipes', 'These tabs are recipes'],
     ['Recipes (tabs 1, 2)', 'Recipes (these tabs)'],
     ['Tab 1 is baked and tab 2 is boiled', '"Easy lasagne" is baked and "Fresh pasta" is boiled'],
-    ['Tab IDs 1 & 2 share a topic', 'These tabs share a topic'],
+    ['Tab IDs 1 & 2 share a task', 'These tabs share a task'],
     ['Tab 7 and 2 recipes', 'Tab 7 and 2 recipes'],
     ['Top 2 recipes for 2026', 'Top 2 recipes for 2026'],
   ])('turns the reason %j into %j', async (reason, shown) => {

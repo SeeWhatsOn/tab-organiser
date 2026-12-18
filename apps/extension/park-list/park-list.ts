@@ -12,7 +12,7 @@ export type ParkedTab = {
   /** Milliseconds since the epoch. The time until it expires starts here. */
   parkedAt: number;
   /** What the tab was about. For now, the name of the Chrome tab group it was in. */
-  topic?: string;
+  task?: string;
   /** Starred tabs never expire. */
   starred?: true;
   /** Set on a snoozed tab: when it opens again. It never expires. */
@@ -146,15 +146,17 @@ async function readStored(store: SharedValue): Promise<StoredTabs> {
 // A damaged optional field is dropped on its own, so it can't cost the user the whole tab.
 function parseParkedTab(value: unknown): ParkedTab | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { url, title, parkedAt, topic, starred, snoozedUntil, focus, closingTabIds } =
+  const { url, title, parkedAt, topic, starred, snoozedUntil, focus, closingTabIds, ...rest } =
     value as Record<string, unknown>;
+  // Tasks were saved as topics before.
+  const { task = topic } = rest;
   if (typeof url !== 'string' || !URL.canParse(url)) return undefined;
   if (typeof title !== 'string' || typeof parkedAt !== 'number') return undefined;
   return {
     url,
     title,
     parkedAt,
-    ...(typeof topic === 'string' && topic !== '' && { topic }),
+    ...(typeof task === 'string' && task !== '' && { task }),
     ...(starred === true && { starred }),
     // A damaged return time counts as now. Dropping it would let the tab expire unseen.
     ...(snoozedUntil !== undefined && {

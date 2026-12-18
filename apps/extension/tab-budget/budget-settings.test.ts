@@ -4,7 +4,7 @@ import { createBudgetSettings, parseSiteLines, type BudgetSettings } from './bud
 
 const DEFAULTS: BudgetSettings = {
   maxTabs: 30,
-  maxTopics: 8,
+  maxTasks: 8,
   protectedSites: [],
   nudges: true,
 };
@@ -26,7 +26,7 @@ describe('createBudgetSettings', () => {
 
   it('keeps changed settings after a restart', async () => {
     const store = fakeStore();
-    const changed = { maxTabs: 50, maxTopics: 5, protectedSites: ['mail.test'], nudges: false };
+    const changed = { maxTabs: 50, maxTasks: 5, protectedSites: ['mail.test'], nudges: false };
     await createBudgetSettings(store).save(changed);
     expect(await createBudgetSettings(store).load()).toEqual(changed);
   });
@@ -41,14 +41,21 @@ describe('createBudgetSettings', () => {
     expect((await load()).nudges).toBe(true);
   });
 
-  it('allows 8 topics for settings saved before there was a topic budget', async () => {
+  it('allows 8 tasks for settings saved before there was a task budget', async () => {
     const { load } = createBudgetSettings(fakeStore({ maxTabs: 50, protectedSites: [] }));
-    expect((await load()).maxTopics).toBe(8);
+    expect((await load()).maxTasks).toBe(8);
   });
 
-  it.each([0, 1.5, 101, '5', null])('allows 8 topics when the saved maximum is %j', async (max) => {
-    const saved = { maxTabs: 50, maxTopics: max, protectedSites: [] };
-    expect((await createBudgetSettings(fakeStore(saved)).load()).maxTopics).toBe(8);
+  it('keeps a limit saved when tasks were called topics', async () => {
+    const { load } = createBudgetSettings(
+      fakeStore({ maxTabs: 50, maxTopics: 5, protectedSites: [] }),
+    );
+    expect((await load()).maxTasks).toBe(5);
+  });
+
+  it.each([0, 1.5, 101, '5', null])('allows 8 tasks when the saved maximum is %j', async (max) => {
+    const saved = { maxTabs: 50, maxTasks: max, protectedSites: [] };
+    expect((await createBudgetSettings(fakeStore(saved)).load()).maxTasks).toBe(8);
   });
 
   it.each([0, -1, 1.5, 1001, '50', Number.NaN])(
@@ -89,7 +96,7 @@ describe('createBudgetSettings: editing', () => {
 
   it('loads again once a good list is saved', async () => {
     const budget = createBudgetSettings(fakeStore({ maxTabs: 50, protectedSites: 'mail.test' }));
-    const repaired = { maxTabs: 50, maxTopics: 8, protectedSites: ['mail.test'], nudges: true };
+    const repaired = { maxTabs: 50, maxTasks: 8, protectedSites: ['mail.test'], nudges: true };
     await budget.save(repaired);
     expect(await budget.load()).toEqual(repaired);
   });
