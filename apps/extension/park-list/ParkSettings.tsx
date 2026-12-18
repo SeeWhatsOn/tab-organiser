@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
@@ -17,6 +17,7 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
   /** A shorter time that would delete tabs, waiting for the user to agree. */
   const [toConfirm, setToConfirm] = useState<{ days: number; count: number }>();
   const [status, setStatus] = useState('');
+  const daysField = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     const report = (e: unknown) =>
@@ -54,6 +55,14 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
     });
   }
 
+  /** Closes the question. Its buttons disappear, so keyboard focus goes back to the setting. */
+  function answer(shouldSave: boolean) {
+    if (!toConfirm) return;
+    daysField.current?.focus();
+    if (shouldSave) run(() => saveDays(toConfirm.days));
+    else setToConfirm(undefined);
+  }
+
   function turnCopying(isOn: boolean) {
     run(async () => {
       await bookmarkCopy.turn(isOn);
@@ -72,6 +81,7 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
         <label>
           Delete parked tabs after{' '}
           <select
+            ref={daysField}
             value={toConfirm?.days ?? days ?? ''}
             aria-describedby="park-days-help"
             onChange={(event) => chooseDays(Number(event.target.value))}
@@ -90,8 +100,8 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
         </label>
       )}
       <small id="park-days-help">
-        Starred tabs, snoozed tabs, tabs set aside while you focus and your Read later list are
-        never deleted. This applies to tabs you have already parked too.
+        Starred tabs, snoozed tabs, saved sessions and your Read later list are never deleted. This
+        applies to tabs you have already parked too.
       </small>
       {toConfirm && (
         <div role="alert">
@@ -99,10 +109,8 @@ export function ParkSettings({ showError }: { showError: ShowError }) {
             Not saved yet. You have {tabCount(toConfirm.count)} parked {dayCount(toConfirm.days)}{' '}
             ago or more. With this setting, they are deleted the next time you open Tab Overdrive.
           </p>
-          <button onClick={() => run(() => saveDays(toConfirm.days))}>
-            Save, and delete {tabCount(toConfirm.count)}
-          </button>{' '}
-          <button onClick={() => setToConfirm(undefined)}>Cancel</button>
+          <button onClick={() => answer(true)}>Save, and delete {tabCount(toConfirm.count)}</button>{' '}
+          <button onClick={() => answer(false)}>Cancel</button>
         </div>
       )}
       {isCopying !== undefined && (

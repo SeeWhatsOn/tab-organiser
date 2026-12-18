@@ -50,6 +50,11 @@ button {
 button:hover {
   border-color: #646cff;
 }
+/* Still takes keyboard focus, unlike `disabled`, so focus isn't lost while something runs. */
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;

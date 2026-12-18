@@ -36,6 +36,11 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
     heading.current?.focus();
   }
 
+  function cancel() {
+    setToConfirm(undefined);
+    heading.current?.focus();
+  }
+
   // A valid saved value may not be one of the choices, so add it rather than show the wrong one.
   const choices = [...new Set([...MINUTE_CHOICES, state.everyMinutes])].toSorted((a, b) => a - b);
 
@@ -88,7 +93,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
       )}
       {!state.isOn && toConfirm && (
         <div role="alert">
-          <p>
+          <p ref={focusOnce} tabIndex={-1}>
             <strong>
               The first run, in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}, would{' '}
               {describeRun(toConfirm)}, if you don’t use them before then.
@@ -129,11 +134,16 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
           <button aria-disabled={isBusy} onClick={() => turn(true)}>
             Turn on
           </button>{' '}
-          <button onClick={() => setToConfirm(undefined)}>Cancel</button>
+          <button onClick={cancel}>Cancel</button>
         </div>
       )}
     </section>
   );
+}
+
+/** Focuses the explanation when it appears, because the button that opened it is gone. */
+function focusOnce(element: HTMLElement | null) {
+  element?.focus();
 }
 
 function TabTitles({ summary, titles }: { summary: string; titles: string[] }) {
