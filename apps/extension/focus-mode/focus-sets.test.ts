@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ParkedTab } from '../park-list/park-list';
+import type { Session } from '../sessions/session-list';
 import type { OpenTab } from '../open-tabs/open-tab';
-import { listFocusChoices, listFocusSets, pickTabsToSetAside, releaseFocusSet } from './focus-sets';
+import { listFocusChoices, listFocusSets, pickTabsToSetAside } from './focus-sets';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const HOUR = 60 * 60_000;
@@ -18,10 +18,6 @@ function open(id: number, change: Partial<OpenTab> = {}): OpenTab {
     windowId: 1,
     ...change,
   };
-}
-
-function parked(id: number, change: Partial<ParkedTab> = {}): ParkedTab {
-  return { url: `https://example.com/${id}`, title: `Page ${id}`, parkedAt: NOW, ...change };
 }
 
 describe('listFocusChoices', () => {
@@ -85,50 +81,36 @@ describe('pickTabsToSetAside', () => {
   });
 });
 
+function session(id: string, startedAt: number | undefined, pages: number[]): Session {
+  return {
+    id,
+    name: 'Work',
+    summary: '',
+    createdAt: NOW,
+    pages: pages.map((each) => ({ url: `https://example.com/${each}`, title: `Page ${each}` })),
+    ...(startedAt !== undefined && { focus: { startedAt } }),
+  };
+}
+
 describe('listFocusSets', () => {
-  const first = { name: 'Work', startedAt: NOW };
-  const second = { name: 'Work', startedAt: NOW + HOUR };
-
-  it('keeps the tabs of each focus apart, the newest focus first', () => {
-    const tabs = [
-      parked(1, { focus: first }),
-      parked(2),
-      parked(3, { focus: second }),
-      parked(4, { focus: first }),
+  it('lists the sessions that are a focus that is on, the newest focus first', () => {
+    const sessions = [
+      session('a', NOW, [1, 4]),
+      session('b', undefined, [2]),
+      session('c', NOW + HOUR, [3]),
     ];
-    expect(listFocusSets(tabs)).toEqual([
-      { ...second, urls: ['https://example.com/3'] },
-      { ...first, urls: ['https://example.com/1', 'https://example.com/4'] },
+    expect(listFocusSets(sessions)).toEqual([
+      { sessionId: 'c', name: 'Work', startedAt: NOW + HOUR, urls: ['https://example.com/3'] },
+      {
+        sessionId: 'a',
+        name: 'Work',
+        startedAt: NOW,
+        urls: ['https://example.com/1', 'https://example.com/4'],
+      },
     ]);
   });
 
-  it('is empty once every tab has been restored or removed', () => {
-    expect(listFocusSets([parked(1)])).toEqual([]);
-  });
-});
-
-describe('releaseFocusSet', () => {
-  it('turns the tabs of one focus into ordinary parked tabs, still under one name', () => {
-    const released = { name: 'Work', startedAt: NOW };
-    const other = parked(3, { focus: { name: 'Work', startedAt: NOW + HOUR } });
-    const tabs = [
-      parked(1, { focus: released, topic: 'Trip' }),
-      parked(2, { focus: released, starred: true, snoozedUntil: NOW + 9 * HOUR }),
-      other,
-      parked(4),
-    ];
-    // Their 30 days start now, or an old focus would expire the moment it ends.
-    const at = NOW + 2 * HOUR;
-    expect(releaseFocusSet(tabs, NOW, at)).toEqual([
-      parked(1, { parkedAt: at, topic: 'Set aside for Work' }),
-      parked(2, {
-        parkedAt: at,
-        topic: 'Set aside for Work',
-        starred: true,
-        snoozedUntil: NOW + 9 * HOUR,
-      }),
-      other,
-      parked(4),
-    ]);
+  it('is empty when no focus is on', () => {
+    expect(listFocusSets([session('b', undefined, [2])])).toEqual([]);
   });
 });

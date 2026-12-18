@@ -160,23 +160,25 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Damaged list:** if the saved list can't be read, nothing is saved over it, and the full page says so. A single entry that can't be read is kept as it is.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
+- **Sessions:** a session is one piece of work saved with a name, a summary and its pages. It never expires, and reopening it, or one page from it, leaves it saved. Saving open tabs as a session closes them with the same checks as parking. Each page keeps its window, its place in the window and its tab group, and reopening a whole session puts them back that way. The same page can be in several sessions. Sessions on the full page come with #40.
+- **Moving to sessions:** the first time this version runs, each focus on the parked list becomes a session, and so do the parked tabs that share a topic. Stars come along. Tabs without a topic and snoozed tabs stay parked, and new parks stay parked too. If the parked list is damaged, nothing moves and it tries again next time.
 - **Bookmarks:** off by default. Turn on **Also copy saved and parked tabs to bookmarks** on the settings page (**Settings** in the popup) to copy each one to the "Read later" bookmark folder too. Removing a tab from a list, or a parked tab expiring, leaves its bookmark alone. **Save list to bookmarks** copies the whole Read later list once, with the setting on or off.
 
 ### Focus
 
-Pick a tab group in the popup and click **Start focus**. It shows how many tabs it will park and asks you to confirm.
+Pick a tab group in the popup and click **Start focus**. It shows how many tabs it will set aside and asks you to confirm.
 
 | | How it works |
 |---|---|
-| **What it parks** | Every other tab, in all windows. They stay together on the parked list under the name of the group, and don't expire while the focus is on |
-| **What stays open** | The group, the tab in view in each window (both halves of a split view), protected tabs, and tabs that can't be parked. Groups with the same name count as one |
+| **What it sets aside** | Every other tab, in all windows. They are saved as one session, named after the group, and closed |
+| **What stays open** | The group, the tab in view in each window (both halves of a split view), protected tabs, and tabs that can't be saved. Groups with the same name count as one |
 | **New tabs** | Tabs you open during a focus stay open, then and when it ends |
-| **End focus and reopen** | Opens the tabs in the background of the window you click in, not in their old windows or tab groups. Any you restored or removed yourself are skipped. If one won't open, it stays set aside and you can click again |
-| **End focus, leave them parked** | Keeps them on the parked list as one topic. Their time to expire starts then |
+| **End focus and reopen** | Opens the pages in the background of the window you click in, not in their old windows or tab groups. Pages already open are skipped. If one won't open, the focus stays on and a second click tries again. The session stays saved |
+| **End focus, keep them saved** | Ends the focus. The pages stay in its session |
 | **A second focus** | Sets more tabs aside under its own name. The first set stays, and you end each one by itself |
 | **Autopilot and the budget nudge** | Both wait while a focus is on. After the tabs come back, Autopilot waits a whole interval and the nudge stays quiet for 4 hours |
 
-A focus lasts through a Chrome restart. It is over once none of its tabs are left on the parked list. You can't focus on a topic yet unless it is a tab group.
+A focus lasts through a Chrome restart, until you end it. You can't focus on a topic yet unless it is a tab group.
 
 ### Snooze
 
@@ -341,7 +343,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Run Gemini Nano straight from the service worker. No offscreen page | Tested in Chrome 158 with no extension page open. It sorts tabs after a cold start. Chrome stops the worker after 30 seconds without an extension API call, which cut off a long prompt. Calling one every 20 seconds let a 45 second prompt finish. The model must already be downloaded, because a download needs a click |
 | 2026-12-17 | Give up on every Nano request after 60 seconds, and on other models after 5 minutes, and cancel it. A tab list is sent twice at most: once more if Nano gave no answer or any model's reply couldn't be read, never both | Some Nano requests never got an answer. The cause isn't known, though the laptop was low on power and sleeping during some of them. A new request worked in one test and stalled again in another, so it gets one more try only. Asking another model again after no answer can cost money |
 | 2026-12-17 | Send the merge, topic and read-later requests one after the other, but start the next after 10 seconds if the last isn't done | One that stalls no longer stops the others from being sent. Tested with a local server that never answered. Nano answers one request at a time (50 made-up tabs took 48 seconds in turn and 45 at once), so a stalled one may still delay the others there, until its 60 seconds are up. Sending all at once would use up that limit while waiting |
-| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary and its tabs. Not built yet | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
+| 2026-12-17 | Build around **sessions**: one piece of work with a name, a summary and its tabs. Saving and reopening are built (#39). The screen (#40) and summaries (#41) are not | Tabs pile up around tasks, so saving the task makes it safe to close the tabs. Parked tabs and focus sets will become sessions, so there is one place to look |
 | 2026-12-17 | Offer to wrap up a session when you move on to another task. One offer at a time, and one click to accept. Not built yet (#43). Changed since: Autopilot will save unused groups without asking (2026-12-18) | The assistant should do the remembering, without nagging |
 | 2026-12-17 | Read page text only on sites you have said are fine to read. Never in incognito tabs, protected sites or known private sites. Save the summary, not the text. Not built yet | You can't tell that a page is private without reading it, so the choice has to come first |
 | 2026-12-17 | Add Cloudflare's Clef 2 as an optional sorter, with your own Cloudflare account. It sees titles and addresses, never page text. It replaces Jev (#31). Never built: replaced by Clef Flash on this computer, below | It gives a certainty score, so only unclear tabs need an LLM. Cloudflare says it doesn't keep or train on the data. Local versions can come later |
@@ -353,6 +355,8 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Drop Work and Home areas (#42) | Tasks cover switching. A new tab that fits a task you left offers it back instead (#48) |
 | 2026-12-17 | Sessions never expire. Loose parked tabs still can | Sessions are a history to go back to. Losing one breaks "make letting go feel safe" |
 | 2026-12-17 | Offer to go back from a rabbit hole after 3 tabs in a row that don't follow on from the task or the last 3 tabs. Not built yet (#44) | Tested with Clef on two made-up trails. Judged against the task alone, a bug hunt that went deep got a false alarm. With the last 3 tabs, the drift got one offer at tab 7, and the bug hunt none |
+| 2026-12-17 | Move parked focus sets, and parked tabs that share a topic, into sessions once. Snoozed tabs, tabs without a topic and new parks stay on the parked list. The Read later list stays separate | The user's choice (#39). Snoozed tabs open again by themselves from the parked list. Autopilot parks most tabs with a topic, and its parks should keep expiring and undoing as before |
+| 2026-12-17 | A focus is a session that is on. Ending it leaves the session saved | One place to look. Before, ending a focus made its tabs expire again |
 | 2026-12-17 | Call Clef through `fetch`, not the Vercel AI SDK. An exception to using the SDK for every model | The SDK doesn't cover Ollama's decision endpoint. Its settings accept only an address on this computer |
 | 2026-12-17 | Clef puts a tab in a task when it is at least 0.5 sure. Below that, and for "none", the text model decides. If Clef fails, nothing is sorted by a model. Not yet tuned | A first guess. On 20 new tabs from the eval cases it was right every time, from 0.73 to 0.98 sure, so there is nothing yet to tune it against |
 | 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
@@ -439,7 +443,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/focus-mode` (what a focus parks, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, topics, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved topics), `apps/extension/autopilot` (the timer, pausing, what a run parks or puts to sleep, the sleep settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -542,7 +546,8 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/ai-provider/` | Choosing an AI provider: form, privacy warning, saved choice and server access |
 | `apps/extension/read-later/` | Read-later list: saving, the AI's hints, storage, exporters, bookmarks, the bookmark copy setting and its popup panel |
 | `apps/extension/park-list/` | Parked tabs: parking, restoring, search, expiry, snoozing, and the settings for parked and saved tabs |
-| `apps/extension/focus-mode/` | Focus mode: choosing a tab group, parking everything else, and bringing it back, with its popup panel |
+| `apps/extension/sessions/` | Sessions: the saved list, search, saving open tabs as one, reopening it, and the one-time move from the parked list |
+| `apps/extension/focus-mode/` | Focus mode: choosing a tab group, saving everything else as a session, and bringing it back, with its popup panel |
 | `apps/extension/tab-groups/` | Asking the AI for all its suggestions, sorting tabs into topics, the saved topics, and the suggested groups with accept and reject |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, undo, and following tabs whose id changes |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
@@ -563,7 +568,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your sessions, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and topic budget and protected sites, the topics of pages you had open, when the over-budget nudge may show again, Autopilot's state and activity log, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges | Now |
 | `alarms` | Run Autopilot on a timer, end a pause on time, and open snoozed tabs | Now |

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import type { ShowError } from '../messages/show-error';
-import { listFocusSets } from '../focus-mode/focus-sets';
 import { previewRun, type RunPreview } from './autopilot-tabs';
 import { firstRunAt, isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
@@ -20,7 +19,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
   const [toConfirm, setToConfirm] = useState<RunPreview>();
   if (!view) return null;
   const { state, now } = view;
-  const [focus] = listFocusSets(view.parkedTabs);
+  const [focus] = view.focusSets;
 
   const explain = () =>
     run(

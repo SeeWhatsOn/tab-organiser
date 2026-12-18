@@ -17,7 +17,8 @@ import {
 } from './park-tabs';
 import { restoreTabs, type RestoreCounts } from './restore-tabs';
 
-const chromeParkingApi: ParkingApi = {
+/** Parking's Chrome calls. Saving a session uses them too, so it closes tabs the same way. */
+export const chromeParkingApi: ParkingApi = {
   ...chromeTabCloser,
   readTab: async (id) => readLiveTab(await browser.tabs.get(id)),
   async backUp(pages) {
@@ -87,6 +88,31 @@ async function openAndCount(urls: readonly string[], windowId?: number): Promise
   return counts;
 }
 
+/**
+ * Opens pages saved in a session in the background of a normal window, and counts them for the
+ * weekly recap. The parked list isn't touched.
+ */
+export async function openSavedPages(
+  urls: readonly string[],
+): Promise<{ opened: number; failed: number }> {
+  const counts = { opened: 0, failed: 0 };
+  for (const url of urls) {
+    try {
+      await openInNormalWindow(url);
+      counts.opened += 1;
+    } catch {
+      counts.failed += 1;
+    }
+  }
+  await countReopenedPages(counts.opened);
+  return counts;
+}
+
+/** Counts pages opened again from a session for the weekly recap. A failed count is ignored. */
+export async function countReopenedPages(count: number): Promise<void> {
+  if (count > 0) await countQuietly(weeklyRecap.recordRestored(count, Date.now()));
+}
+
 /** Reads the parked tabs, leaving out any that turned out to still be open. */
 export async function readParkedTabs(): Promise<ParkedTab[]> {
   return parkList.list(await readOpenPages());
@@ -106,8 +132,8 @@ async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
   const savedTopic = (await savedTopics.load(Date.now())).get(pageKey(url) ?? '');
-  const topic =
-    (await groupName(tab.groupId)) ?? (typeof savedTopic === 'string' ? savedTopic : undefined);
+  const group = await readGroup(tab.groupId);
+  const topic = group?.title || (typeof savedTopic === 'string' ? savedTopic : undefined);
   // Only one half of a split view is active, so the other tabs are needed to know.
   const openTabs = await readOpenTabs();
   const isInView = tab.id !== undefined && tabsInView(openTabs).has(tab.id);
@@ -123,14 +149,18 @@ async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
     incognito,
     lastAccessed,
     topic,
+    windowId: tab.windowId,
+    index: tab.index,
+    ...(group && { group }),
   };
 }
 
 // The user's own name for the tab's group comes before a topic the AI found.
-async function groupName(groupId: number): Promise<string | undefined> {
+async function readGroup(groupId: number): Promise<{ title: string; color: string } | undefined> {
   if (groupId === browser.tabGroups.TAB_GROUP_ID_NONE) return undefined;
   try {
-    return (await browser.tabGroups.get(groupId)).title?.trim() || undefined;
+    const { title, color } = await browser.tabGroups.get(groupId);
+    return { title: title?.trim() ?? '', color };
   } catch {
     // The group has just gone. The tab can still be parked without a topic.
     return undefined;
