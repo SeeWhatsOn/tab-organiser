@@ -42,6 +42,10 @@ import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
 import { summarizeDueSessions } from './summarize-saved-groups';
 import { undoGroups, undoRun, undoSaves, type RunUndoCounts } from './undo-run';
 
+/** The user's settings. Leaves out the check of `autopilotIntro`, which only turning on repairs. */
+const readRules = () =>
+  loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load, stepSettings.load);
+
 const groupAction: AutopilotAction = {
   kind: 'group',
   pick: pickOpenTabsToGroup,
@@ -55,7 +59,7 @@ const chromeRun: AutopilotRun = {
   loadRules: async () => {
     // Fails if it is damaged. Without it, this could be a first run, which must only group.
     await autopilotIntro.load();
-    return loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load, stepSettings.load);
+    return readRules();
   },
   readTabs: readTabsWithTasks,
   // Saving comes before grouping, so old tabs aren't grouped and closed before the user has seen the
@@ -122,7 +126,7 @@ export type RunPreview = {
 
 /** What a run at time `at` would do, if no tabs are used before then. Fails if a run would now. */
 export async function previewRun(at: number): Promise<RunPreview> {
-  const rules = await chromeRun.loadRules();
+  const rules = await readRules();
   const tabs = await readTabsWithTasks();
   return {
     groups: rules.groupsTabs,
