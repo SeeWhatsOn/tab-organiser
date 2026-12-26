@@ -6,7 +6,7 @@ import type { TabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 
 /** The tabs suggested for closing, to park or close one by one or all at once. */
 export function CloseSuggestionsSection({
-  suggestions,
+  suggestions: checked,
   parkableIds,
   staleAfterHours,
   onStaleAfterHoursChange,
@@ -14,7 +14,8 @@ export function CloseSuggestionsSection({
   onPark,
   cleanup,
 }: {
-  suggestions: CloseSuggestion[];
+  /** Undefined until the tabs have been checked. */
+  suggestions: CloseSuggestion[] | undefined;
   /** Those of the suggested tabs that can be parked. */
   parkableIds: number[];
   staleAfterHours: number | undefined;
@@ -23,11 +24,12 @@ export function CloseSuggestionsSection({
   onPark(tabIds: number[]): void;
   cleanup: TabCleanup;
 }) {
+  const suggestions = checked ?? [];
   return (
     <>
-      <h2>Suggested to close ({suggestions.length})</h2>
+      <h2>Suggested to close{checked && ` (${checked.length})`}</h2>
       <AgeThresholdSetting staleAfterHours={staleAfterHours} onChange={onStaleAfterHoursChange} />
-      {suggestions.length === 0 && <p>Nothing to suggest.</p>}
+      {checked?.length === 0 && <p>Nothing to suggest.</p>}
       <CloseAllPanel
         tabIds={suggestions.map(({ tabId }) => tabId)}
         parkableIds={parkableIds}

@@ -8,11 +8,11 @@ import { budgetBadge } from './budget-badge';
  * paused, the badge shows that instead of the tab count.
  */
 export async function drawBadge(
-  { tabs, topics }: Pick<TabCheck, 'tabs' | 'topics'>,
+  { tabs, tasks }: Pick<TabCheck, 'tabs' | 'tasks'>,
   autopilot: AutopilotState,
   now: number,
 ): Promise<void> {
-  const budget = budgetBadge(tabs, topics);
+  const budget = budgetBadge(tabs, tasks);
   const { text, background, color, title } = isPaused(autopilot, now)
     ? pausedBadge(budget, autopilot, now)
     : budget;

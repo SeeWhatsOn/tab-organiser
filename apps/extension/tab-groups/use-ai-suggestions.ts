@@ -67,7 +67,7 @@ export function useAiSuggestions(
     try {
       const suggestions =
         kind === 'groups'
-          ? await suggestTopicGroups()
+          ? await suggestTaskGroups()
           : await suggestTabs({
               tabs,
               now,
@@ -111,8 +111,8 @@ function followTab(ai: AiSuggestions, oldId: number, newId: number): AiSuggestio
   return { ...ai, suggestions: replaceTabId(ai.suggestions, oldId, newId) };
 }
 
-// Groups come from topics, so there is one set of groups and each page is sent only once.
-async function suggestTopicGroups(): Promise<Omit<TabSuggestions, 'close'>> {
+// Groups come from tasks, so there is one set of groups and each page is sent only once.
+async function suggestTaskGroups(): Promise<Omit<TabSuggestions, 'close'>> {
   const { groups, ai } = await sortOpenTabs();
   return { groups, merges: [], readLater: [], ai };
 }

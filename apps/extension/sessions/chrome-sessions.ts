@@ -16,7 +16,7 @@ export const sessionList = createSessionList(chromeSharedValue('local', SESSIONS
 );
 
 /**
- * Moves parked focus sets and parked tabs with a topic into sessions, the first time it runs. Call
+ * Moves parked focus sets and parked tabs with a task into sessions, the first time it runs. Call
  * as the service worker starts. If the parked tabs are damaged, nothing moves and it tries again
  * next time.
  */
@@ -93,8 +93,12 @@ const chromeReopenApi: ReopenApi = {
     if (tab.id === undefined) throw new Error('Chrome did not open the page.');
     return tab.id;
   },
-  async group(tabIds, { title, color }) {
-    const groupId = await browser.tabs.group({ tabIds: tabIds as [number, ...number[]] });
+  async group(tabIds, windowId, { title, color }) {
+    const groupId = await browser.tabs.group({
+      tabIds: tabIds as [number, ...number[]],
+      // Without this, Chrome moves the tabs to the current window.
+      createProperties: { windowId },
+    });
     await browser.tabGroups.update(groupId, {
       title,
       color: color as Browser.tabGroups.Color,

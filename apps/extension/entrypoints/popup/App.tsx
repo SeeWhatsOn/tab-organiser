@@ -29,7 +29,7 @@ function App() {
   const cleanup = useTabCleanup(loadTabs, setError);
   const parking = useParkList(loadTabs, setError, setNotice);
 
-  const suggestedIds = suggestions.map(({ tabId }) => tabId);
+  const suggestedIds = suggestions?.map(({ tabId }) => tabId) ?? [];
   const parkableIds = tabs
     .filter((tab) => canPark(tab, protectedSites))
     .flatMap(({ id }) => id ?? [])
@@ -78,8 +78,8 @@ function App() {
         <button onClick={openSettings}>Settings</button>
       </div>
 
-      <h2>Suggested to put away ({parkableIds.length})</h2>
-      {parkableIds.length === 0 && <p>Nothing to suggest.</p>}
+      <h2>Suggested to put away{suggestions && ` (${parkableIds.length})`}</h2>
+      {suggestions && parkableIds.length === 0 && <p>Nothing to suggest.</p>}
       <CloseAllPanel
         tabIds={parkableIds}
         parkableIds={parkableIds}

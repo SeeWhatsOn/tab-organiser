@@ -1,8 +1,4 @@
-/** Where the setting is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type BookmarkCopyStore = {
-  get(): Promise<unknown>;
-  set(isOn: boolean): Promise<void>;
-};
+import type { SavedValue } from '../saved-values/saved-value';
 
 /** The setting that also copies saved and parked tabs to bookmarks. Off until turned on. */
 export type BookmarkCopy = {
@@ -16,7 +12,7 @@ type Page = { url: string; title: string };
 
 /** Creates the setting on top of a store. `copy` saves pages to bookmarks. */
 export function createBookmarkCopy(
-  store: BookmarkCopyStore,
+  store: SavedValue<boolean>,
   copy: (pages: Page[]) => Promise<unknown>,
 ): BookmarkCopy {
   const isOn = async () => (await store.get()) === true;

@@ -54,6 +54,11 @@ export function FocusPanel({
     heading.current?.focus({ preventScroll: true });
   }
 
+  function cancel() {
+    setIsConfirming(false);
+    heading.current?.focus({ preventScroll: true });
+  }
+
   function start(name: string) {
     act(async () => {
       const result = await startFocus(
@@ -130,7 +135,10 @@ export function FocusPanel({
             </select>
           </label>
           {!isConfirming && toPark.length > 0 && (
-            <button aria-disabled={parking.isBusy} onClick={() => setIsConfirming(true)}>
+            <button
+              aria-disabled={parking.isBusy}
+              onClick={() => !parking.isBusy && setIsConfirming(true)}
+            >
               Start focus
             </button>
           )}
@@ -153,10 +161,18 @@ export function FocusPanel({
             >
               Save and close {tabCount(toPark.length)}
             </button>
-            <button onClick={() => setIsConfirming(false)}>Cancel</button>
+            {/* Focused when it appears, so pressing Enter twice changes nothing. */}
+            <button ref={focusOnce} onClick={cancel}>
+              Cancel
+            </button>
           </div>
         </div>
       )}
     </section>
   );
+}
+
+/** Focuses a button or field when it appears, because the button before it is gone. */
+function focusOnce(element: HTMLElement | null) {
+  element?.focus();
 }

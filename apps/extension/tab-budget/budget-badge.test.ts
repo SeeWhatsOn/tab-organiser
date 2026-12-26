@@ -28,19 +28,19 @@ describe('budgetBadge', () => {
     expect(badge(1, 30).title).toBe('Tab Overdrive: 1 tab open, budget 30');
   });
 
-  it('is red when over the topic budget, and says so', () => {
+  it('is red when over the task budget, and says so', () => {
     const tabs = { count: 12, max: 30, over: 0 };
     const over = budgetBadge(tabs, { count: 9, max: 8, over: 1 });
     expect(over).toMatchObject({ text: '12', level: 'red' });
     expect(over.title).toBe(
-      'Tab Overdrive: 12 tabs open, budget 30. 9 topics, 1 over your budget of 8',
+      'Tab Overdrive: 12 tabs open, budget 30. 9 tasks, 1 over your budget of 8',
     );
     const within = budgetBadge(tabs, { count: 1, max: 8, over: 0 });
     expect(within).toMatchObject({ level: 'green' });
-    expect(within.title).toBe('Tab Overdrive: 12 tabs open, budget 30. 1 topic, budget 8');
+    expect(within.title).toBe('Tab Overdrive: 12 tabs open, budget 30. 1 task, budget 8');
   });
 
-  it('leaves topics out until there are some', () => {
+  it('leaves tasks out until there are some', () => {
     const none = { count: 0, max: 8, over: 0 };
     expect(budgetBadge({ count: 12, max: 30, over: 0 }, none).title).toBe(
       'Tab Overdrive: 12 tabs open, budget 30',

@@ -1,5 +1,5 @@
 .park-actions,
-.park-topic {
+.park-task {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -7,7 +7,7 @@
   margin: 0.5rem 0;
 }
 
-.park-topic h3 {
+.park-task h3 {
   flex: 1;
   margin: 0;
 }
@@ -27,7 +27,7 @@
 }
 
 .park-actions button,
-.park-topic button,
+.park-task button,
 .park-list button,
 .park-row button {
   padding: 0.4em 0.7em;

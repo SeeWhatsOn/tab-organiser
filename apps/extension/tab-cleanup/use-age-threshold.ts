@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import { createAgeThreshold, DEFAULT_STALE_AFTER_HOURS } from './age-threshold';
-import { chromeAgeThresholdStore } from './chrome-age-threshold-store';
-
-const ageThreshold = createAgeThreshold(chromeAgeThresholdStore);
+import { DEFAULT_STALE_AFTER_HOURS } from './age-threshold';
+import { ageThreshold } from './chrome-age-threshold';
 
 /** Loads the saved age threshold and saves changes to it. */
 export function useAgeThreshold(showError: ShowError): {

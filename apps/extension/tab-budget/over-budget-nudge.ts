@@ -7,8 +7,8 @@ const HOUR_MS = 60 * 60_000;
 const QUIET_AFTER_SHOWING_MS = 4 * HOUR_MS;
 const QUIET_AFTER_DISMISSING_MS = 24 * HOUR_MS;
 
-/** What to offer: how many tabs and topics are over budget, and the tabs that could be parked. */
-export type ParkOffer = { over: number; topicsOver: number; parkIds: number[] };
+/** What to offer: how many tabs and tasks are over budget, and the tabs that could be parked. */
+export type ParkOffer = { over: number; tasksOver: number; parkIds: number[] };
 
 /** The tabs to park after a click, and how many the nudge offered. There may be fewer now. */
 export type AcceptedOffer = { offered: number; parkIds: number[] };
@@ -39,11 +39,11 @@ export function createOverBudgetNudge({
   return {
     async offer(tabs, settings, now) {
       if (!settings.nudges || isQuiet(await quietUntil.get(), now)) return undefined;
-      const { tabs: use, topics, parkFirstIds } = checkOpenTabs(tabs, settings, now);
+      const { tabs: use, tasks, parkFirstIds } = checkOpenTabs(tabs, settings, now);
       if (parkFirstIds.length === 0) return undefined;
       await quietUntil.set(now + QUIET_AFTER_SHOWING_MS);
       await offeredCount.set(parkFirstIds.length);
-      return { over: use.over, topicsOver: topics.over, parkIds: parkFirstIds };
+      return { over: use.over, tasksOver: tasks.over, parkIds: parkFirstIds };
     },
 
     async accept(tabs, settings, now) {

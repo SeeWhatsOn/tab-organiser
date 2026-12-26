@@ -4,12 +4,11 @@ import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-sto
 import { isFocusing } from '../focus-mode/focus-tabs';
 import { errorMessage } from '../messages/error-message';
 import { countParkedTabs, parkOpenTabs } from '../park-list/park-open-tabs';
-import { TOPICS_KEY } from '../tab-groups/chrome-saved-topics';
-import { readTabsWithTopics } from '../tab-groups/sort-open-tabs';
+import { TASKS_KEY } from '../tab-groups/chrome-saved-tasks';
+import { readTabsWithTasks } from '../tab-groups/sort-open-tabs';
 import { countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
 import { createBrowserStart } from './browser-start';
-import { createBudgetSettings } from './budget-settings';
-import { BUDGET_SETTINGS_KEY, chromeBudgetSettingsStore } from './chrome-budget-settings-store';
+import { BUDGET_SETTINGS_KEY, budgetSettings } from './chrome-budget-settings';
 import { overBudgetNudge } from './chrome-over-budget-nudge';
 import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { drawBadge } from './draw-badge';
@@ -22,7 +21,6 @@ import { readOpenTabs } from '../open-tabs/read-open-tabs';
 const BADGE_PAUSE_MS = 100;
 const NUDGE_PAUSE_MS = 1000;
 
-const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 const browserStart = createBrowserStart(chromeSavedValue('session', 'browserStartedAt'));
 const duplicates = createDuplicateCatch({
   watched: chromeSavedValue('session', 'newTabs'),
@@ -42,7 +40,7 @@ export function watchTabBudget(): void {
   refreshBadge();
 
   browser.storage.local.onChanged.addListener((changes) => {
-    if ([BUDGET_SETTINGS_KEY, AUTOPILOT_KEY, TOPICS_KEY].some((key) => key in changes)) {
+    if ([BUDGET_SETTINGS_KEY, AUTOPILOT_KEY, TASKS_KEY].some((key) => key in changes)) {
       refreshBadge();
     }
   });
@@ -66,7 +64,7 @@ export function watchTabBudget(): void {
   });
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
     if (status !== 'complete') return;
-    // The new page can have another topic.
+    // The new page can have another task.
     refreshBadge();
     inTurn(() => offerOpenTab(tabId));
   });
@@ -97,14 +95,14 @@ async function updateBadge(): Promise<void> {
   // The count needs no protected sites, so it still shows when those are damaged.
   const { settings } = await budgetSettings.loadForEditing();
   const use = checkTabs({
-    tabs: await readTabsWithTopics(),
+    tabs: await readTabsWithTasks(),
     now: Date.now(),
     budget: settings,
   });
   const autopilot = await autopilotState.load();
   await drawBadge(use, autopilot, Date.now());
   const isOfferOver =
-    use.tabs.over + use.topics.over === 0 ||
+    use.tabs.over + use.tasks.over === 0 ||
     !settings.nudges ||
     isActive(autopilot, Date.now()) ||
     (await isFocusing());
@@ -118,7 +116,7 @@ async function offerToPark(): Promise<void> {
   // The oldest tabs may be the ones the user is focusing on.
   if (await isFocusing()) return;
   const offer = await overBudgetNudge.offer(
-    await readTabsWithTopics(),
+    await readTabsWithTasks(),
     await budgetSettings.load(),
     Date.now(),
   );
@@ -148,7 +146,7 @@ async function dismiss(id: string): Promise<void> {
 async function parkOffered(): Promise<void> {
   try {
     const settings = await budgetSettings.load();
-    const accepted = await overBudgetNudge.accept(await readTabsWithTopics(), settings, Date.now());
+    const accepted = await overBudgetNudge.accept(await readTabsWithTasks(), settings, Date.now());
     if (!accepted) return;
     const result = await parkOpenTabs(accepted.parkIds, { keepActive: true });
     const shortfall = describeShortfall(accepted.offered, result);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { SavedValue } from '../saved-values/saved-value';
 import type { ModelSettings } from '@tab-organiser/ai';
-import { createProviderChoice, type ProviderStore } from './provider-choice';
+import { createProviderChoice } from './provider-choice';
 
 const lmStudio: ModelSettings = {
   provider: 'local-server',
@@ -8,7 +9,7 @@ const lmStudio: ModelSettings = {
   model: 'd1-3b-mlx',
 };
 
-function fakeStore(initial?: unknown): ProviderStore {
+function fakeStore(initial?: unknown): SavedValue {
   let value = initial;
   return {
     get: async () => value,

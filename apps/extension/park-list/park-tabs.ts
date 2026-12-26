@@ -8,7 +8,7 @@ import {
   type TabCloser,
 } from '../tab-cleanup/last-close';
 import { isWebPage } from '../open-tabs/open-tab';
-import type { ParkedFocus, ParkedTab, ParkList } from './park-list';
+import type { ParkedTab, ParkList } from './park-list';
 
 /** An open tab, as it is right now. */
 export type LiveTabDetails = LiveTab & {
@@ -19,7 +19,7 @@ export type LiveTabDetails = LiveTab & {
   isInView: boolean;
   incognito: boolean;
   lastAccessed?: number;
-  topic?: string;
+  task?: string;
   /** Where the tab is, kept when it is saved in a session. */
   windowId?: number;
   index?: number;
@@ -58,8 +58,6 @@ export type ParkOptions = {
   unusedSince?: number;
   /** Snoozes the tabs: they open again by themselves at this time. */
   snoozedUntil?: number;
-  /** Sets the tabs aside for this focus. */
-  focus?: ParkedFocus;
 };
 
 /** A tab that may be saved and closed, as it was read. */
@@ -178,7 +176,7 @@ export function closeReadTabs(
 async function saveEntries(
   tabs: TabToClose[],
   list: ParkList,
-  { now, snoozedUntil, focus }: ParkOptions,
+  { now, snoozedUntil }: ParkOptions,
 ): Promise<{ entries: ParkedTab[]; replaced: ParkedTab[] }> {
   let entries: ParkedTab[] = [];
   let replaced: ParkedTab[] = [];
@@ -187,21 +185,21 @@ async function saveEntries(
     for (const {
       id,
       url,
-      tab: { title, topic },
+      tab: { title, task },
     } of tabs) {
       const earlier = byUrl.get(url) ?? current.find((entry) => entry.url === url);
-      const newTopic = topic ?? earlier?.topic;
+      const newTask = task ?? earlier?.task;
       const returnAt = snoozedUntil ?? earlier?.snoozedUntil;
       // Snoozing takes a page out of its focus. Ending the focus would bring it back too early.
-      const newFocus = focus ?? (snoozedUntil === undefined ? earlier?.focus : undefined);
+      const focus = snoozedUntil === undefined ? earlier?.focus : undefined;
       byUrl.set(url, {
         url,
         title,
         parkedAt: now,
-        ...(newTopic && { topic: newTopic }),
+        ...(newTask && { task: newTask }),
         ...(earlier?.starred && { starred: true }),
         ...(returnAt !== undefined && { snoozedUntil: returnAt }),
-        ...(newFocus && { focus: newFocus }),
+        ...(focus && { focus }),
         closingTabIds: [...(byUrl.get(url)?.closingTabIds ?? []), id],
       });
     }

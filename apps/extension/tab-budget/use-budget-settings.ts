@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import { createBudgetSettings, type BudgetSettings } from './budget-settings';
-import { chromeBudgetSettingsStore } from './chrome-budget-settings-store';
-
-const savedBudgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
+import type { BudgetSettings } from './budget-settings';
+import { budgetSettings as savedBudgetSettings } from './chrome-budget-settings';
 
 /** Loads the saved budget settings and saves changes to them. */
 export function useBudgetSettings(showError: ShowError): {

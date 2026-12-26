@@ -6,7 +6,7 @@ import { createOverBudgetNudge } from './over-budget-nudge';
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const SETTINGS = { maxTabs: 3, maxTopics: 2, protectedSites: ['mail.test'], nudges: true };
+const SETTINGS = { maxTabs: 3, maxTasks: 2, protectedSites: ['mail.test'], nudges: true };
 
 function tab(overrides: Partial<OpenTab> & { id: number }): OpenTab {
   return {
@@ -37,20 +37,20 @@ describe('over-budget nudge: when it shows', () => {
     const { nudge } = setUp();
     expect(await nudge.offer(openTabs(5), SETTINGS, NOW)).toEqual({
       over: 2,
-      topicsOver: 0,
+      tasksOver: 0,
       parkIds: [5, 4],
     });
   });
 
-  it('offers whole topics, the longest unseen first, when over the topic budget', async () => {
+  it('offers whole tasks, the longest unseen first, when over the task budget', async () => {
     const tabs = [
-      tab({ id: 1, topic: 'Work' }),
-      tab({ id: 2, topic: 'Trip' }),
-      tab({ id: 3, topic: 'Cats' }),
+      tab({ id: 1, task: 'Work' }),
+      tab({ id: 2, task: 'Trip' }),
+      tab({ id: 3, task: 'Cats' }),
     ];
     expect(await setUp().nudge.offer(tabs, SETTINGS, NOW)).toEqual({
       over: 0,
-      topicsOver: 1,
+      tasksOver: 1,
       parkIds: [3],
     });
   });
@@ -78,7 +78,7 @@ describe('over-budget nudge: when it shows', () => {
     ];
     expect(await setUp().nudge.offer(tabs, SETTINGS, NOW)).toEqual({
       over: 6,
-      topicsOver: 0,
+      tasksOver: 0,
       parkIds: [9],
     });
   });

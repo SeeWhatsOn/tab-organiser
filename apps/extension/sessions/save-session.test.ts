@@ -208,8 +208,8 @@ function fakeReopen(failing: string[] = []) {
       calls.push(`open ${url} in ${windowId}`);
       return nextId++;
     },
-    async group(tabIds, { title, color }) {
-      calls.push(`group ${tabIds.join(',')} as ${title} ${color}`);
+    async group(tabIds, windowId, { title, color }) {
+      calls.push(`group ${tabIds.join(',')} in ${windowId} as ${title} ${color}`);
     },
   };
   return { api, calls };
@@ -223,7 +223,7 @@ describe('reopenSession', () => {
       'window',
       'open https://example.com/a in 100',
       'open https://example.com/b in 100',
-      'group 101,102 as Japan blue',
+      'group 101,102 in 100 as Japan blue',
       'window',
       'open https://example.com/c in 103',
     ]);

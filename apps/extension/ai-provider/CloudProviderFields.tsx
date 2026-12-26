@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { cloudProviders, type CloudProvider, type CloudSettings } from '@tab-organiser/ai';
 import { errorMessage } from '../messages/error-message';
 import { requestServerAccess } from './server-access';
@@ -19,13 +19,20 @@ export function CloudProviderFields({
   const [model, setModel] = useState(saved?.model ?? '');
   const [accepted, setAccepted] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const keyField = useRef<HTMLInputElement>(null);
 
   const savedKey = saved?.apiKey ?? '';
   const apiKey = typedKey.trim() || savedKey;
   // A saved model may have left our list since, so keep showing it.
   const isUnlisted = model !== '' && !models.some(({ id }) => id === model);
 
+  const isComplete = Boolean(apiKey && model && accepted);
+
   function save() {
+    if (!isComplete) {
+      setProblem('Add a key, choose a model and accept the warning first. Nothing was saved.');
+      return;
+    }
     setProblem(undefined);
     // Chrome only shows its permission prompt if this runs straight from the click.
     requestServerAccess(baseUrl)
@@ -41,6 +48,12 @@ export function CloudProviderFields({
       .catch((e: unknown) => setProblem(`Could not ask Chrome for access: ${errorMessage(e)}`));
   }
 
+  function deleteKey(settings: CloudSettings) {
+    onSave({ ...settings, apiKey: '' });
+    // The clicked button is about to disappear, so give keyboard focus a place to go.
+    keyField.current?.focus();
+  }
+
   return (
     <form
       onSubmit={(event) => {
@@ -51,6 +64,7 @@ export function CloudProviderFields({
       <div className="provider-field">
         <label htmlFor="cloud-key">{name} API key</label>
         <input
+          ref={keyField}
           id="cloud-key"
           type="password"
           autoComplete="off"
@@ -61,7 +75,7 @@ export function CloudProviderFields({
           onChange={(event) => setTypedKey(event.target.value)}
         />
         {saved && savedKey && (
-          <button type="button" onClick={() => onSave({ ...saved, apiKey: '' })}>
+          <button type="button" onClick={() => deleteKey(saved)}>
             Delete key
           </button>
         )}
@@ -89,7 +103,7 @@ export function CloudProviderFields({
 
       <SharingWarning recipient={name} accepted={accepted} onChange={setAccepted} />
       {problem && <p role="alert">{problem}</p>}
-      <button type="submit" disabled={!apiKey || !model || !accepted}>
+      <button type="submit" aria-disabled={!isComplete}>
         Save
       </button>
     </form>

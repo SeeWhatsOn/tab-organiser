@@ -6,7 +6,8 @@ export type ReopenApi = {
   openWindow(): Promise<number>;
   /** Opens a page in the background and returns the tab's id. No window means the current one. */
   openTab(url: string, windowId: number | undefined): Promise<number>;
-  group(tabIds: number[], group: { title: string; color: string }): Promise<void>;
+  /** Groups tabs that are all in this window. */
+  group(tabIds: number[], windowId: number, group: { title: string; color: string }): Promise<void>;
 };
 
 /** How a reopen went. */
@@ -51,7 +52,7 @@ export async function reopenSession(
     }
     // A group that can't be made leaves its pages open, which is what matters.
     for (const { group, tabIds } of groups.values())
-      await api.group(tabIds, group).catch(() => undefined);
+      await api.group(tabIds, windowId, group).catch(() => undefined);
   }
   return counts;
 }

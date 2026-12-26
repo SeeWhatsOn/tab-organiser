@@ -7,46 +7,41 @@ import {
   type Decide,
 } from '@tab-organiser/ai';
 import {
-  applySavedTopics,
-  sortTopics,
-  type SavedTopics,
-  type TopicSort,
+  applySavedTasks,
+  sortTasks,
+  type SavedTasks,
+  type TaskSort,
 } from '@tab-organiser/suggestions';
-import { chromeProviderStore } from '../ai-provider/chrome-provider-store';
+import { providerChoice } from '../ai-provider/chrome-provider-choice';
 import { loadDecisionModel } from '../ai-provider/decision-choice';
-import { createProviderChoice } from '../ai-provider/provider-choice';
-import { createBudgetSettings } from '../tab-budget/budget-settings';
-import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
+import { budgetSettings } from '../tab-budget/chrome-budget-settings';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
-import { savedTopics } from './chrome-saved-topics';
+import { savedTasks } from './chrome-saved-tasks';
 import { unsentSites } from './unsent-sites';
 
 /** Chrome stops a service worker after 30 seconds without a call to an extension API. */
 const KEEP_ALIVE_MS = 20_000;
 
-const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
-const providerChoice = createProviderChoice(chromeProviderStore);
-
 /**
- * Sorts the open tabs into topics with the user's chosen model, and the decision model if one is on, and saves each part as it finishes. Works in the
- * popup and the service worker. Only pages without a saved topic are sent. If the model isn't ready,
- * only saved topics and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
+ * Sorts the open tabs into tasks with the user's chosen model, and the decision model if one is on, and saves each part as it finishes. Works in the
+ * popup and the service worker. Only pages without a saved task are sent. If the model isn't ready,
+ * only saved tasks and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
  * Fails, with nothing sent, if the protected sites can't be read.
  */
-export async function sortOpenTabs(): Promise<TopicSort> {
+export async function sortOpenTabs(): Promise<TaskSort> {
   // One at a time across the popup and the service worker, so no page is sent by both.
-  return await navigator.locks.request('sortTopics', async () => {
+  return await navigator.locks.request('sortTasks', async () => {
     const tabs = (await readTabsWithGroupNames()).filter(({ incognito }) => !incognito);
     const { protectedSites } = await budgetSettings.load();
     const settings = await providerChoice.load();
     const isReady = (await getModelStatus(settings)).state === 'ready';
     const decision = await loadDecisionModel();
     const openUrls = tabs.map(({ url }) => url);
-    const save = (found: SavedTopics) => savedTopics.save(found, openUrls, Date.now());
-    const result = await sortTopics({
+    const save = (found: SavedTasks) => savedTasks.save(found, openUrls, Date.now());
+    const result = await sortTasks({
       tabs,
-      saved: await savedTopics.load(Date.now()),
+      saved: await savedTasks.load(Date.now()),
       compareTexts,
       ai: isReady ? keepingAwake<Ai>(createAi(settings)) : undefined,
       // If it fails, nothing is sorted, and its message says what to fix.
@@ -60,13 +55,13 @@ export async function sortOpenTabs(): Promise<TopicSort> {
   });
 }
 
-/** Reads the open tabs with the topics that are already known. Never asks a model. */
-export async function readTabsWithTopics(): Promise<OpenTab[]> {
-  const [tabs, saved] = await Promise.all([readTabsWithGroupNames(), savedTopics.load(Date.now())]);
-  return applySavedTopics(tabs, saved);
+/** Reads the open tabs with the tasks that are already known. Never asks a model. */
+export async function readTabsWithTasks(): Promise<OpenTab[]> {
+  const [tabs, saved] = await Promise.all([readTabsWithGroupNames(), savedTasks.load(Date.now())]);
+  return applySavedTasks(tabs, saved);
 }
 
-/** The user named these groups, so the name is the topic of every tab in them. */
+/** The user named these groups, so the name is the task of every tab in them. */
 async function readTabsWithGroupNames(): Promise<OpenTab[]> {
   const [tabs, chromeTabs, groups] = await Promise.all([
     readOpenTabs(),
@@ -78,7 +73,7 @@ async function readTabsWithGroupNames(): Promise<OpenTab[]> {
   return tabs.map((tab) => {
     const groupId = groupIds.get(tab.id) ?? browser.tabGroups.TAB_GROUP_ID_NONE;
     const isGrouped = groupId !== browser.tabGroups.TAB_GROUP_ID_NONE;
-    return { ...tab, isGrouped, topic: names.get(groupId) };
+    return { ...tab, isGrouped, task: names.get(groupId) };
   });
 }
 

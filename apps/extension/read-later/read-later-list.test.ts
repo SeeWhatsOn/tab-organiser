@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createReadLaterList, type ReadLaterStore } from './read-later-list';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createReadLaterList } from './read-later-list';
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const LATER = NOW + 60_000;
@@ -10,7 +11,7 @@ const video = { url: 'https://example.com/video', title: 'Video' };
 function fakeStore(initial?: unknown) {
   let value = initial;
   let writes = 0;
-  const store: ReadLaterStore = {
+  const store: SavedValue = {
     get: async () => value,
     set: async (next) => {
       // Copy through JSON, as chrome.storage does.
@@ -91,13 +92,32 @@ describe('createReadLaterList', () => {
   });
 
   it.each([null, 'text', 42, { items: [] }])(
-    'treats stored %j as an empty list',
+    'fails on a damaged list, %j, and never saves over it',
     async (stored) => {
-      expect(await createReadLaterList(fakeStore(stored).store).list()).toEqual([]);
+      const { store, writeCount } = fakeStore(stored);
+      const list = createReadLaterList(store);
+      await expect(list.list()).rejects.toThrow('damaged');
+      await expect(list.add(article, NOW)).rejects.toThrow('damaged');
+      await expect(list.remove(article.url)).rejects.toThrow('damaged');
+      expect(writeCount()).toBe(0);
+      expect(await store.get()).toEqual(stored);
     },
   );
 
-  it('drops invalid and repeated stored items and keeps valid ones', async () => {
+  it('keeps items it cannot read when the list changes', async () => {
+    const damaged = { url: video.url, title: 'No date' };
+    const { store } = fakeStore([damaged, { ...article, savedAt: NOW }]);
+    const list = createReadLaterList(store);
+    expect(await list.add(video, LATER)).toEqual([
+      { ...video, savedAt: LATER },
+      { ...article, savedAt: NOW },
+    ]);
+    expect(await store.get()).toContainEqual(damaged);
+    expect(await list.remove(article.url)).toEqual([{ ...video, savedAt: LATER }]);
+    expect(await store.get()).toContainEqual(damaged);
+  });
+
+  it('lists only valid stored items, each once', async () => {
     const valid = { ...article, savedAt: NOW };
     const stored = [
       null,

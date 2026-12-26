@@ -1,15 +1,11 @@
+import type { SavedValue } from '../saved-values/saved-value';
+
 /** Used when nothing valid is saved: seven days, the same as `suggestTabs` uses by default. */
 export const DEFAULT_STALE_AFTER_HOURS = 7 * 24;
 
 const MIN_HOURS = 1;
 const MAX_HOURS = 365 * 24;
 const HOUR_MS = 60 * 60_000;
-
-/** Where the threshold is kept. Reads are `unknown` because stored data can be old or damaged. */
-export type AgeThresholdStore = {
-  get(): Promise<unknown>;
-  set(hours: number): Promise<void>;
-};
 
 /** The saved age, in whole hours, at which an unused tab counts as stale. */
 export type AgeThreshold = {
@@ -18,7 +14,7 @@ export type AgeThreshold = {
 };
 
 /** Creates the age threshold on top of a store. */
-export function createAgeThreshold(store: AgeThresholdStore): AgeThreshold {
+export function createAgeThreshold(store: SavedValue<number>): AgeThreshold {
   return {
     load: async () => parseHours(await store.get()),
     save: (hours) => store.set(hours),

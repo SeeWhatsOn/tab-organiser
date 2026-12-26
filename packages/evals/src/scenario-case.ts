@@ -9,9 +9,6 @@ type Waiting = {
   waitingFor: number;
 };
 
-/** Which area each tab belongs to. Leave out tabs that could be in either. */
-export type AreaCase = Waiting & { kind: 'areas'; expect: Record<'work' | 'home', number[]> };
-
 /** When to offer a way back. The tabs are in the order they were opened. */
 export type DriftCase = Waiting & { kind: 'rabbit holes'; expect: DriftExpectation };
 
@@ -28,7 +25,7 @@ export type PrivatePageCase = Waiting & {
  * A case the app can't attempt yet. It is checked and listed, but not scored. Once the feature is
  * built, move its kind to `EvalCase` and run it in `runCase`.
  */
-export type WaitingCase = AreaCase | DriftCase | PrivatePageCase;
+export type WaitingCase = DriftCase | PrivatePageCase;
 
 /** Catches mistakes in a case, by checking that the answer it asks for would get full marks. */
 export function checkWaitingCase(waiting: WaitingCase): void {
@@ -51,8 +48,6 @@ function scorePerfectAnswer(waiting: WaitingCase): { score: number; misses: stri
   switch (waiting.kind) {
     case 'rabbit holes':
       return scoreDrift([waiting.expect.startsAt], waiting.expect);
-    case 'areas':
-      return scoreLabels(asAnswer(waiting.expect), waiting.expect, waiting.tabs);
     case 'private pages':
       return scoreLabels(asAnswer(waiting.expect), waiting.expect, waiting.tabs, 'never');
   }

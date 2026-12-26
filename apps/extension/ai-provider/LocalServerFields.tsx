@@ -54,6 +54,7 @@ export function LocalServerFields({
   }
 
   function connect() {
+    if (isConnecting) return;
     const baseUrl = parseServerAddress(address);
     if (!baseUrl) {
       setProblem({ message: 'Enter an address like http://localhost:11434/v1.' });
@@ -100,7 +101,7 @@ export function LocalServerFields({
           id="server-address"
           list="server-addresses"
           value={address}
-          disabled={isConnecting}
+          readOnly={isConnecting}
           placeholder="http://localhost:11434/v1"
           spellCheck={false}
           onChange={(event) => editAddress(event.target.value)}
@@ -112,7 +113,7 @@ export function LocalServerFields({
             </option>
           ))}
         </datalist>
-        <button type="submit" disabled={isConnecting}>
+        <button type="submit" aria-disabled={isConnecting}>
           {isConnecting ? 'Connecting…' : 'Connect'}
         </button>
       </form>
