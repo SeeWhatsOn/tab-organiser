@@ -18,7 +18,7 @@ export function keepGroupable(
   openGroups: readonly { name: string; windowId: number }[] = [],
 ): GroupSuggestion[] {
   const canJoin = (name: string, windowId: number | undefined) =>
-    openGroups.some((open) => open.windowId === windowId && isSameName(open.name, name));
+    openGroups.some((open) => open.windowId === windowId && isSameTask(open.name, name));
   const available = new Map(tabs.filter(isGroupable).map((tab) => [tab.id, tab]));
   const kept: GroupSuggestion[] = [];
   for (const { tabIds, ...group } of groups) {
@@ -36,6 +36,8 @@ export function keepGroupable(
   return kept;
 }
 
-function isSameName(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Whether two names mean one task. Case doesn't matter, and no name matches nothing. */
+export function isSameTask(a = '', b = ''): boolean {
+  const name = a.trim().toLowerCase();
+  return name !== '' && name === b.trim().toLowerCase();
 }

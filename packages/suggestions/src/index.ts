@@ -6,7 +6,7 @@ export { recheckMerge } from './merge-suggestions';
 export type { MergeSuggestion, MergeTab } from './merge-suggestions';
 export type { ReadLaterHint } from './read-later-hints';
 export { replaceTabId } from './replace-tab-id';
-export { keepGroupable } from './groupable-tabs';
+export { isSameTask, keepGroupable } from './groupable-tabs';
 export type { TabSnapshot } from './tab-snapshot';
 export { formatTabAge } from './tab-age';
 export { checkTabs } from './check-tabs';

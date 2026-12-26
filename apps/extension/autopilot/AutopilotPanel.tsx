@@ -152,11 +152,13 @@ function usePauseShortcut(): string {
   return shortcut;
 }
 
-function describeUndo({ parking, ungrouped, reopened, failedToReopen }: UndoResult): string {
+function describeUndo(result: UndoResult): string {
+  const { parking, ungrouped, ungroupedBefore, reopened, failedToReopen } = result;
   const { opened, failed, stillListed, gone } = parking;
   return [
     ungrouped > 0 && `Took ${tabCount(ungrouped)} out of groups.`,
-    (opened + reopened > 0 || ungrouped === 0) &&
+    ungroupedBefore > 0 && `${tabCount(ungroupedBefore)} had already left the group.`,
+    (opened + reopened > 0 || ungrouped + ungroupedBefore === 0) &&
       `Opened ${tabCount(opened + reopened)} in the background.`,
     reopened > 0 && 'The sessions stay saved.',
     failedToReopen > 0 && `${tabCount(failedToReopen)} would not open, and stayed in the session.`,

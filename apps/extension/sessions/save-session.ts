@@ -1,8 +1,8 @@
 import { errorMessage } from '../messages/error-message';
 import {
   closeReadTabs,
+  protectTabsInUse,
   readTabsToClose,
-  type LiveTabDetails,
   type ParkingApi,
   type TabToClose,
 } from '../park-list/park-tabs';
@@ -50,18 +50,11 @@ export async function saveSession(
   now: number,
   options: SaveOptions = {},
 ): Promise<SaveResult> {
-  const { keepActive = false, unusedSince, focus, whole = false, task, needsTitle } = options;
+  const { focus, whole = false, task, needsTitle } = options;
   if (!name.trim()) throw new Error('Give the session a name.');
   const counts: SaveCounts = { closed: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
   const protectedSites = await loadProtectedSites(api);
-  // A tab in use is treated as protected, so it is left out and stays open.
-  async function readTab(id: number): Promise<LiveTabDetails> {
-    const tab = await api.readTab(id);
-    const isInUse =
-      (keepActive && tab.isInView) ||
-      (unusedSince !== undefined && (tab.lastAccessed ?? Infinity) > unusedSince);
-    return isInUse ? { ...tab, pinned: true } : tab;
-  }
+  const readTab = protectTabsInUse(api, options);
   const tabs = await readTabsToClose(tabIds, readTab, protectedSites, counts);
   const isIncomplete = whole && tabs.length < new Set(tabIds).size;
   if (tabs.length === 0 || isIncomplete) return { saved: [], counts };

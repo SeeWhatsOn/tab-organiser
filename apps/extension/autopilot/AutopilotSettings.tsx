@@ -132,8 +132,8 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
               <li>Sleeping tabs stay in the tab bar and load again when you click them.</li>
             )}
             <li>
-              It leaves alone the tab in view in each window, tabs used in the last 10 minutes, and
-              pinned, playing, incognito and protected tabs.
+              It leaves alone the tab in view in each window, and pinned, playing, incognito and
+              protected tabs. It never closes a tab used in the last 10 minutes.
             </li>
             <li>
               Text typed into a page but not sent can be lost when its tab closes or goes to sleep,

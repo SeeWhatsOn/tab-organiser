@@ -1,3 +1,4 @@
+import { isSameTask } from '@tab-organiser/suggestions';
 import type { ParkedTab } from '../park-list/park-list';
 import type { RestoreCounts } from '../park-list/restore-tabs';
 import type { LoggedPage, LoggedRun } from './activity-log';
@@ -48,20 +49,23 @@ export type UndoGroupsApi = {
   reopen(urls: string[], group: string, sessionId: string | undefined): Promise<string[]>;
 };
 
-/** Takes the tabs a run grouped out of that group, if they are still in it. Returns what is undone. */
+/**
+ * Takes the tabs a run grouped out of that group, if they are still in it. `gone` pages were closed,
+ * moved or changed by the user, so nothing is left to undo for them.
+ */
 export async function undoGroups(
   run: LoggedRun,
   { readTabs, ungroup }: Pick<UndoGroupsApi, 'readTabs' | 'ungroup'>,
-): Promise<LoggedPage[]> {
+): Promise<{ undone: LoggedPage[]; ungrouped: number; gone: number }> {
   const grouped = run.pages.filter((page) => page.action === 'group' && canUndo(page));
-  if (grouped.length === 0) return [];
-  const tabIds = (await readTabs())
-    .filter((tab) =>
-      grouped.some(({ url, group }) => url === tab.url && isSameName(group, tab.groupTitle)),
-    )
-    .map(({ id }) => id);
+  if (grouped.length === 0) return { undone: [], ungrouped: 0, gone: 0 };
+  const tabs = await readTabs();
+  const tabsOf = ({ url, group }: LoggedPage) =>
+    tabs.filter((tab) => url === tab.url && isSameTask(group, tab.groupTitle));
+  const tabIds = [...new Set(grouped.flatMap(tabsOf).map(({ id }) => id))];
   if (tabIds.length > 0) await ungroup(tabIds);
-  return grouped;
+  const gone = grouped.filter((page) => tabsOf(page).length === 0).length;
+  return { undone: grouped, ungrouped: tabIds.length, gone };
 }
 
 /**
@@ -95,8 +99,4 @@ export async function undoSaves(
 // Clicking a sleeping tab wakes it, so sleeping needs no undo.
 function canUndo({ action, isUndone }: LoggedPage): boolean {
   return (action === 'group' || action === 'save') && !isUndone;
-}
-
-function isSameName(a = '', b = ''): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
 }

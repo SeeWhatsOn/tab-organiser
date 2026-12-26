@@ -26,15 +26,17 @@ function fakeChrome(open: { id: number; url: string; groupTitle?: string }[]) {
 }
 
 describe('undoing a run that grouped tabs', () => {
-  it('ungroups only the tabs that are still in that group', async () => {
+  it('ungroups only the tabs still in that group, and says how many had gone', async () => {
     const { api, ungrouped } = fakeChrome([
       { id: 1, url: urlOf(1), groupTitle: 'Japan' },
       { id: 2, url: urlOf(2), groupTitle: 'Moved here' },
       { id: 3, url: urlOf(3), groupTitle: 'Japan' },
     ]);
-    const undone = await undoGroups(run([page('group', 1), page('group', 2)]), api);
+    const pages = [page('group', 1), page('group', 2), page('group', 9)];
+    const result = await undoGroups(run(pages), api);
     expect(ungrouped).toEqual([1]);
-    expect(undone).toHaveLength(2);
+    // All are undone, as there is nothing more that undo can do for the others.
+    expect(result).toEqual({ undone: pages, ungrouped: 1, gone: 2 });
   });
 });
 

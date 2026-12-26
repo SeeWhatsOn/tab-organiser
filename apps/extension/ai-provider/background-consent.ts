@@ -15,14 +15,14 @@ export type BackgroundConsent = {
 export function createBackgroundConsent(store: SavedValue): BackgroundConsent {
   return {
     isGiven: async (settings) =>
-      staysOnThisComputer(settings) || (await store.get()) === recipientOf(settings),
-    give: (settings) => store.set(recipientOf(settings)),
+      staysOnThisComputer(settings) || (await store.get()) === consentKeyOf(settings),
+    give: (settings) => store.set(consentKeyOf(settings)),
     withdraw: () => store.set(null),
   };
 }
 
 /** Who gets the tabs. A local server's model counts, as Ollama passes some on to its cloud. */
-function recipientOf(settings: ModelSettings): string {
+function consentKeyOf(settings: ModelSettings): string {
   const model = settings.provider === 'local-server' ? settings.model : '';
   return [settings.provider, modelServerAddress(settings), model].join(' ');
 }

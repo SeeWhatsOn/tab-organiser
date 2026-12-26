@@ -23,6 +23,7 @@ import {
   stepSettings,
 } from './chrome-autopilot-store';
 import { describeLater } from './describe-run';
+import { findGroupedAndSaved } from './find-grouped-and-saved';
 import { runFirstTime } from './first-run';
 import { collapseSleepingGroups, groupOpenTabs, pickOpenTabsToGroup } from './group-open-tabs';
 import { loadRules } from './load-rules';
@@ -36,7 +37,7 @@ import {
   type AutopilotAction,
   type AutopilotRun,
 } from './run-autopilot';
-import { findGroupedAndSaved, nameOfGroup, saveOpenGroup } from './save-open-groups';
+import { nameOfGroup, saveOpenGroup } from './save-open-groups';
 import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
 import { summarizeDueSessions } from './summarize-saved-groups';
 import { undoGroups, undoRun, undoSaves, type RunUndoCounts } from './undo-run';
@@ -51,8 +52,11 @@ const groupAction: AutopilotAction = {
 const chromeRun: AutopilotRun = {
   log: activityLog,
   isAllowed: async () => isActive(await autopilotState.load(), Date.now()) && !(await isFocusing()),
-  loadRules: () =>
-    loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load, stepSettings.load),
+  loadRules: async () => {
+    // Fails if it is damaged. Without it, this could be a first run, which must only group.
+    await autopilotIntro.load();
+    return loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load, stepSettings.load);
+  },
   readTabs: readTabsWithTasks,
   // Saving comes before grouping, so old tabs aren't grouped and closed before the user has seen the
   // group. Sleeping is last, as a tab about to close needs no sleep, and Chrome can change a tab's
@@ -86,14 +90,7 @@ export async function runOnOpenTabs(at: number): Promise<void> {
     });
     return;
   }
-  await runAutopilot(at, {
-    ...chromeRun,
-    loadRules: async () => {
-      // Fails if it is damaged, and then the run does nothing and says so.
-      await autopilotIntro.load();
-      return chromeRun.loadRules();
-    },
-  });
+  await runAutopilot(at, chromeRun);
   await tidyUpAfterRun();
 }
 
@@ -107,7 +104,9 @@ async function isFirstRun(): Promise<boolean> {
 
 /** Completes the log of runs that Chrome stopped half way. Not while a run is going. */
 export async function settleLog(): Promise<void> {
-  await settleCutOffRuns(activityLog, readParkedTabs, readSleepingUrls, findGroupedAndSaved);
+  await settleCutOffRuns(activityLog, readParkedTabs, readSleepingUrls, async (at, pages) =>
+    findGroupedAndSaved(at, pages, await readTabsWithTasks(), await sessionList.list()),
+  );
 }
 
 /**
@@ -144,6 +143,8 @@ export async function previewRun(at: number): Promise<RunPreview> {
 export type UndoResult = {
   parking: RunUndoCounts;
   ungrouped: number;
+  /** Grouped tabs that the user has since closed, moved or taken to another page. */
+  ungroupedBefore: number;
   reopened: number;
   failedToReopen: number;
 };
@@ -156,18 +157,19 @@ export async function undoLoggedRun(run: LoggedRun): Promise<UndoResult> {
   // First, so a run can't act on the tabs again right after they open.
   await autopilotState.postpone(Date.now());
   const readTabs = readTabsWithTasks;
-  const ungrouped = await undoGroups(run, {
+  const groups = await undoGroups(run, {
     readTabs,
     ungroup: async (tabIds) => {
       await browser.tabs.ungroup(tabIds as [number, ...number[]]);
     },
   });
-  await activityLog.markUndone(run.at, ungrouped);
+  await activityLog.markUndone(run.at, groups.undone);
   const saves = await undoSaves(run, { readTabs, reopen: reopenPagesTogether });
   await activityLog.markUndone(run.at, saves.undone);
   return {
     parking: await undoRun(run, readParkedTabs, restoreParkedTabs),
-    ungrouped: ungrouped.length,
+    ungrouped: groups.ungrouped,
+    ungroupedBefore: groups.gone,
     reopened: saves.opened,
     failedToReopen: saves.failed,
   };
@@ -177,6 +179,7 @@ export async function undoLoggedRun(run: LoggedRun): Promise<UndoResult> {
 async function tidyUpAfterRun(): Promise<void> {
   try {
     if (!(await chromeRun.isAllowed())) return;
+    // Fails if a setting is damaged, so nothing more happens then.
     if ((await chromeRun.loadRules()).sleepAfterMs !== undefined) await collapseSleepingGroups();
     // Without an AI the sessions wait for their summary, so no try is used up.
     if (!(await canSummarize())) return;

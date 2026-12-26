@@ -12,14 +12,18 @@ export type GroupedBefore = readonly [tabId: number, task: string];
 export function pickTabsToSave(tabs: OpenTab[], rules: AutopilotRules, now: number): OpenTab[] {
   const { saveAfterMs } = rules;
   if (saveAfterMs === undefined) return [];
-  const mustStay = findTabsToLeaveAlone(tabs, rules);
-  const isUnused = ({ id, lastAccessed, isLoading }: OpenTab) =>
-    !mustStay.has(id) &&
-    !isLoading &&
-    lastAccessed !== undefined &&
-    now - lastAccessed >= saveAfterMs;
+  const loading = tabs.filter(({ isLoading }) => isLoading).map(({ id }) => id);
+  const unused = new Set(
+    checkTabs({
+      tabs,
+      now,
+      staleAfterMs: saveAfterMs,
+      protectedSites: rules.protectedSites,
+      skipTabIds: [...findTabsToLeaveAlone(tabs, rules), ...loading],
+    }).staleIds,
+  );
   return splitByGroup(tabs)
-    .filter((groupTabs) => groupTabs.every(isUnused))
+    .filter((groupTabs) => groupTabs.every(({ id }) => unused.has(id)))
     .flat();
 }
 

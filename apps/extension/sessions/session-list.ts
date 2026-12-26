@@ -1,3 +1,4 @@
+import { isSameTask } from '@tab-organiser/suggestions';
 import type { SharedValue } from '../saved-values/saved-value';
 
 /**
@@ -156,7 +157,7 @@ function lastSaved({ savedAt, createdAt }: Session): number {
 
 // By the task it was saved for, never by name: a focus is named after the one group it left open.
 function isForTask({ task, focus }: Session, wanted: string): boolean {
-  return !focus && task?.trim().toLowerCase() === wanted.trim().toLowerCase();
+  return !focus && isSameTask(task, wanted);
 }
 
 /** One of each page, in the order first seen. */

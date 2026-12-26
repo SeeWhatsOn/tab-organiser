@@ -5,7 +5,10 @@ import { PROVIDER_KEY, providerChoice } from '../ai-provider/chrome-provider-cho
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
 
-/** Turns background sorting on or off. An AI that isn't on this computer needs its own yes. */
+/**
+ * Turns background sorting on or off. An AI that isn't on this computer needs its own yes. That shows
+ * with sorting off too, because it also covers the summaries of saved groups.
+ */
 export function BackgroundSortFields({
   isOn,
   onToggle,
@@ -54,11 +57,11 @@ export function BackgroundSortFields({
         />{' '}
         Sort new tabs in the background
         <small className="autopilot-note">
-          Asks the AI which task new tabs belong to while the Tab Overdrive page is closed. When
+          Asks the AI which task new tabs belong to without you opening the Tab Overdrive page. When
           off, tabs are only sorted when you open that page.
         </small>
       </label>
-      {isOn && settings && !staysOnThisComputer(settings) && (
+      {settings && !staysOnThisComputer(settings) && (
         <div className="autopilot-consent">
           <p>
             <strong>Your AI isn’t on this computer.</strong> Tab titles and URLs would be sent to{' '}

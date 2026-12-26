@@ -1,4 +1,9 @@
-import { keepGroupable, type GroupSuggestion, type TabSnapshot } from '@tab-organiser/suggestions';
+import {
+  isSameTask,
+  keepGroupable,
+  type GroupSuggestion,
+  type TabSnapshot,
+} from '@tab-organiser/suggestions';
 
 /** How many tabs were grouped, and how many of those joined a group that was already open. */
 export type GroupedCounts = { grouped: number; joined: number };
@@ -42,6 +47,5 @@ export async function createTabGroups(
 async function findGroup(name: string, windowId?: number): Promise<number | undefined> {
   if (windowId === undefined) return undefined;
   const groups = await browser.tabGroups.query({ windowId });
-  const wanted = name.trim().toLowerCase();
-  return groups.find(({ title }) => title?.trim().toLowerCase() === wanted)?.id;
+  return groups.find(({ title }) => isSameTask(title, name))?.id;
 }
