@@ -1,5 +1,6 @@
 import {
   applySavedTasks,
+  describeCards,
   pageKey,
   sortTasks,
   suggestTabs,
@@ -147,7 +148,7 @@ async function runArrivingCase(
     if (sorted.ai.state === 'failed') throw new Error(sorted.ai.message);
     saved = new Map([...saved, ...sorted.found]);
     groups = sorted.groups;
-    if (withCards) cards = makeCards(sorted.tabs, saved, cards);
+    if (withCards) cards = await makeCards(ai, sorted.tabs, saved, cards);
   }
   return scoreResult(groups, expect, tabs);
 }
@@ -170,7 +171,7 @@ async function runNewTabsCase(
     }
   }
   const open = tabs.filter(({ id, url }) => expected.has(id) || saved.has(pageKey(url) ?? ''));
-  const cards = withCards ? makeCards(applySavedTasks(open, saved), saved) : [];
+  const cards = withCards && ai ? await makeCards(ai, applySavedTasks(open, saved), saved) : [];
   const sort = { tabs: open, saved, cards, compareTexts, ai, decide };
   const { tabs: sorted, ai: outcome } = await sortTasks(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
@@ -189,9 +190,22 @@ async function runNewTabsCase(
 }
 
 /** Makes the cards as the app does, so they hold nothing the app wouldn't know. */
-function makeCards(tabs: TabSnapshot[], saved: SavedTasks, cards: TaskCard[] = []): TaskCard[] {
+async function makeCards(
+  ai: Ai,
+  tabs: TabSnapshot[],
+  saved: SavedTasks,
+  before: TaskCard[] = [],
+): Promise<TaskCard[]> {
   const modelNames = [...saved.values()].filter((task) => typeof task === 'string');
-  return updateCards({ cards, tabs, modelNames, now: NOW, newId: () => crypto.randomUUID() });
+  const cards = updateCards({
+    cards: before,
+    tabs,
+    modelNames,
+    now: NOW,
+    newId: () => crypto.randomUUID(),
+  });
+  const answers = new Map((await describeCards({ cards, ai })).map((each) => [each.id, each]));
+  return cards.map((card) => ({ ...card, ...answers.get(card.id) }));
 }
 
 function scoreResult(

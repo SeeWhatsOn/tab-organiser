@@ -17,6 +17,8 @@ export type { BudgetUse, TabBudget } from './tab-budget';
 export { parseSite } from './protected-sites';
 export { applySavedTasks, sortTasks } from './sort-tasks';
 export type { SavedTasks, SortTasksInput, TaskSort } from './sort-tasks';
+export { describeCards } from './describe-cards';
+export type { CardAnswer, DescribeCardsInput } from './describe-cards';
 export { updateCards } from './task-cards';
 export type { TaskCard, UpdateCardsInput } from './task-cards';
 export { pageKey } from './same-page';

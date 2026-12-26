@@ -20,6 +20,8 @@ export type TaskCard = {
   notThis: string;
   /** When one of its tabs was last seen open. Milliseconds since the epoch. */
   lastUsedAt: number;
+  /** How many times a model was asked what it covers. Missing if never. */
+  timesAsked?: number;
 };
 
 /** A task the decision model can pick, and how it is described to it. */
