@@ -6,9 +6,15 @@ export function AiSetupMessage({ setup }: { setup: ModelSetup }) {
   if (!setup.status || setup.status.state === 'ready') return null;
   return (
     <section className="ai-setup" aria-labelledby="ai-setup-heading">
-      <h2 id="ai-setup-heading">AI suggestions are off</h2>
+      <h2 id="ai-setup-heading">
+        {setup.isBackup ? 'Using Chrome’s built-in AI for now' : 'AI suggestions are off'}
+      </h2>
       <SetupStep setup={setup} />
-      <p className="ai-setup-note">Everything else still works.</p>
+      <p className="ai-setup-note">
+        {setup.isBackup
+          ? 'Your tabs stay on this computer. Your own AI is used again once it’s ready.'
+          : 'Everything else still works.'}
+      </p>
     </section>
   );
 }

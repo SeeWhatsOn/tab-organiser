@@ -123,7 +123,7 @@ Your API key:
 
 OpenAI is asked not to store your requests. Both providers may still keep data for a time under their own policies.
 
-If the chosen AI isn't ready, the full page says what to fix. It never switches to another provider by itself. Age and exact-duplicate checks work without it.
+If the chosen AI isn't ready, the full page says what to fix. While a **local server** isn't ready, Chrome's built-in AI stands in if it's ready, and the page says so. That keeps your tabs on this computer. Tab Overdrive never switches to a cloud provider by itself, and a cloud provider has no stand-in. Age and exact-duplicate checks work without it.
 
 ### Safety rules
 
@@ -366,8 +366,8 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Note when a tab leaves view, and count it as used until then | Tested in Chrome 159: `lastAccessed` is when a tab came into view. It doesn't change while you read, or when you leave. A tab read for hours looked old the moment you left it, and could be parked or put to sleep |
 | 2026-12-17 | Send a page that fits no topic up to five times in all, and only with a new page. This is an exception to sending each page once | Related pages mostly arrive one at a time, and alone none of them makes a topic. Nano's score for tabs opened one by one went from 0% to 53%. Two sends gave 32%, three 41%, and ten no more than five |
 | 2026-12-17 | Move most of the popup to a full page, and ask the AI only there | The popup had grown to 11 sections, and it closes when you click elsewhere, which lost suggestions still loading. Asking in both would send tabs twice. The cost is that topics are only updated when the page loads |
-| 2026-12-17 | Sort tabs into tasks with Clef Flash in Ollama, on this computer, through Ollama's decision endpoint (`/v1/systemone`). Gemini Nano stays a choice in Settings, but isn't the default. Replaces the Clef 2 row above. Built, but Gemini Nano is still the default (#31) | Clef picks from a list and says how sure it is. In a first test on made-up tabs it matched 6 of 6 to the right task, including "none of these", at about 0.3 seconds a question. It can't write text |
-| 2026-12-17 | Names and summaries come from a text model through the Vercel AI SDK: a local server, OpenAI or Anthropic, and maybe xAI later. Not built yet | Clef only answers typed questions. The SDK keeps every text model the same to call |
+| 2026-12-17 | Sort tabs into tasks with Clef Flash in Ollama, on this computer, through Ollama's decision endpoint (`/v1/systemone`). Gemini Nano stays a choice in Settings, but isn't the default. Replaces the Clef 2 row above. Built. Changed since: Gemini Nano stays the default text model (2026-12-26) | Clef picks from a list and says how sure it is. In a first test on made-up tabs it matched 6 of 6 to the right task, including "none of these", at about 0.3 seconds a question. It can't write text |
+| 2026-12-17 | Names and summaries come from a text model through the Vercel AI SDK: a local server, OpenAI or Anthropic, and maybe xAI later. Names and session summaries are built | Clef only answers typed questions. The SDK keeps every text model the same to call |
 | 2026-12-17 | Drop Work and Home areas (#42) | Tasks cover switching. A new tab that fits a task you left offers it back instead (#48) |
 | 2026-12-17 | Sessions never expire. Loose parked tabs still can | Sessions are a history to go back to. Losing one breaks "make letting go feel safe" |
 | 2026-12-17 | Offer to go back from a rabbit hole after 3 tabs in a row that don't follow on from the task or the last 3 tabs. Not built yet (#44) | Tested with Clef on two made-up trails. Judged against the task alone, a bug hunt that went deep got a false alarm. With the last 3 tabs, the drift got one offer at tab 7, and the bug hunt none |
@@ -388,6 +388,8 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-26 | One consent covers background sorting and summaries, for one AI. Changing the AI asks again | Both send titles and addresses when nobody is looking. A yes to one provider isn't a yes to another |
 | 2026-12-26 | Keep when each open page was last used on disk, and use it for tabs Chrome restores | Tested in Chrome 159: after a restart, restored tabs can look as if they were just used. Time away would never count |
 | 2026-12-26 | Show sessions in a plain list under **Saved** now, before their full screen (#40) | Autopilot closes groups into sessions, so you must be able to find them |
+| 2026-12-26 | Gemini Nano stays the default text model. Someone who sets up a local server uses that, with Nano as the stand-in while it isn't ready. Cloud is used only when picked. #55 will score Nano on task cards | Autopilot is on for new users, so it has to work without setup. The stand-in runs on this computer, so no tab goes anywhere new |
+| 2026-12-26 | While Nano stands in, Clef isn't asked either | Clef runs in Ollama too. If it can't answer, sorting stops, so the stand-in would be no use |
 
 ## Development
 

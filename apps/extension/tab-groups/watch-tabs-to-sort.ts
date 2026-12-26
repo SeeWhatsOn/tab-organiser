@@ -1,5 +1,7 @@
 import { PROVIDER_KEY, providerChoice } from '../ai-provider/chrome-provider-choice';
 import { backgroundConsent, CONSENT_KEY } from '../ai-provider/chrome-background-consent';
+import { getProviderStatus } from '../ai-provider/provider-status';
+import { findReadyAi } from '../ai-provider/ready-ai';
 import { isActive } from '../autopilot/autopilot-state';
 import {
   AUTOPILOT_KEY,
@@ -72,7 +74,10 @@ async function sort(): Promise<void> {
 async function trySort(): Promise<string | undefined> {
   try {
     const { ai } = await sortOpenTabs({ inBackground: true });
-    if (!(await backgroundConsent.isGiven(await providerChoice.load()))) {
+    const chosen = await providerChoice.load();
+    const { toUse = chosen } = await findReadyAi(chosen, getProviderStatus);
+    // First, because the decision model can work while the AI that names new tasks may not be used.
+    if (!(await backgroundConsent.isGiven(toUse))) {
       return 'Your AI isn’t on this computer. Allow sorting in the background in Settings.';
     }
     if (ai.state === 'failed') return ai.message;
