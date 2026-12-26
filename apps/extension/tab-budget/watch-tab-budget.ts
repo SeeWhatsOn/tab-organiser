@@ -1,6 +1,11 @@
 import { checkTabs } from '@tab-organiser/suggestions';
 import { isActive } from '../autopilot/autopilot-state';
-import { AUTOPILOT_KEY, autopilotState } from '../autopilot/chrome-autopilot-store';
+import {
+  AUTOPILOT_KEY,
+  autopilotState,
+  STEPS_KEY,
+  stepSettings,
+} from '../autopilot/chrome-autopilot-store';
 import { isFocusing } from '../focus-mode/focus-tabs';
 import { errorMessage } from '../messages/error-message';
 import { countParkedTabs, parkOpenTabs } from '../park-list/park-open-tabs';
@@ -40,7 +45,7 @@ export function watchTabBudget(): void {
   refreshBadge();
 
   browser.storage.local.onChanged.addListener((changes) => {
-    if ([BUDGET_SETTINGS_KEY, AUTOPILOT_KEY, TASKS_KEY].some((key) => key in changes)) {
+    if ([BUDGET_SETTINGS_KEY, AUTOPILOT_KEY, STEPS_KEY, TASKS_KEY].some((key) => key in changes)) {
       refreshBadge();
     }
   });
@@ -104,15 +109,14 @@ async function updateBadge(): Promise<void> {
   const isOfferOver =
     use.tabs.over + use.tasks.over === 0 ||
     !settings.nudges ||
-    isActive(autopilot, Date.now()) ||
+    (await isParkingForUser()) ||
     (await isFocusing());
   if (isOfferOver) await browser.notifications.clear(NUDGE.overBudget);
   if (!settings.nudges) await browser.notifications.clear(NUDGE.duplicate);
 }
 
 async function offerToPark(): Promise<void> {
-  // Autopilot parks them itself. While it's off or paused, the user is asked as usual.
-  if (isActive(await autopilotState.load(), Date.now())) return;
+  if (await isParkingForUser()) return;
   // The oldest tabs may be the ones the user is focusing on.
   if (await isFocusing()) return;
   const offer = await overBudgetNudge.offer(
@@ -121,6 +125,13 @@ async function offerToPark(): Promise<void> {
     Date.now(),
   );
   if (offer) await showOverBudget(offer);
+}
+
+/** Whether Autopilot parks tabs over budget itself. If not, the user is asked as usual. */
+async function isParkingForUser(): Promise<boolean> {
+  if (!isActive(await autopilotState.load(), Date.now())) return false;
+  // Damaged steps stop Autopilot, so it isn't parking then.
+  return (await stepSettings.loadForEditing()).park;
 }
 
 async function offerOpenTab(tabId: number): Promise<void> {

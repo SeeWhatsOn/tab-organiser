@@ -57,6 +57,31 @@ export async function reopenSession(
   return counts;
 }
 
+/**
+ * Opens pages in the background of one window as one tab group, and returns those that opened. No
+ * window means a new one.
+ */
+export async function reopenTogether(
+  pages: readonly Pick<SessionPage, 'url'>[],
+  group: { title: string; color: string },
+  windowId: number | undefined,
+  api: ReopenApi,
+): Promise<string[]> {
+  if (pages.length === 0) return [];
+  const target = windowId ?? (await api.openWindow());
+  const opened: { url: string; tabId: number }[] = [];
+  for (const { url } of pages) {
+    const tabId = await api.openTab(url, target).catch(() => undefined);
+    if (tabId !== undefined) opened.push({ url, tabId });
+  }
+  if (opened.length > 0) {
+    const tabIds = opened.map(({ tabId }) => tabId);
+    // The pages are open either way, which is what matters.
+    await api.group(tabIds, target, group).catch(() => undefined);
+  }
+  return opened.map(({ url }) => url);
+}
+
 /** The pages of each saved window in tab order. Pages without a place share the last window. */
 function byWindow(pages: readonly SessionPage[]): SessionPage[][] {
   const windows = new Map<number, SessionPage[]>();

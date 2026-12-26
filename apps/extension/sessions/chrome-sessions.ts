@@ -3,7 +3,7 @@ import { chromeParkingApi, countParkedTabs, countReopenedPages } from '../park-l
 import { parkList } from '../park-list/chrome-park-list';
 import { chromeSavedValue, chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { moveParkedTabs } from './move-parked-tabs';
-import { reopenSession, type ReopenApi, type ReopenCounts } from './reopen-session';
+import { reopenSession, reopenTogether, type ReopenApi, type ReopenCounts } from './reopen-session';
 import { saveSession, type SaveOptions, type SaveResult } from './save-session';
 import { createSessionList } from './session-list';
 
@@ -26,20 +26,16 @@ export async function moveParkedTabsOnce(): Promise<void> {
   );
 }
 
-/** Saves open tabs as a session and closes them, with the same checks as parking. */
+/**
+ * Saves open tabs as a session and closes them, with the same checks as parking. Pass `now` to find
+ * the session again by its `savedAt`.
+ */
 export async function saveOpenTabsAsSession(
   tabIds: readonly number[],
   name: string,
-  options?: SaveOptions,
+  { now = Date.now(), ...options }: SaveOptions & { now?: number } = {},
 ): Promise<SaveResult> {
-  const result = await saveSession(
-    tabIds,
-    name,
-    sessionList,
-    chromeParkingApi,
-    Date.now(),
-    options,
-  );
+  const result = await saveSession(tabIds, name, sessionList, chromeParkingApi, now, options);
   // Counted as parked in the weekly recap, like any other tabs set aside.
   await countParkedTabs();
   return result;
@@ -52,6 +48,27 @@ export async function reopenSavedSession(id: string, url?: string): Promise<Reop
   const counts = await reopenSession(session, url, chromeReopenApi);
   await countReopenedPages(counts.opened);
   return counts;
+}
+
+/**
+ * Opens pages of a session in the background, as one tab group in the window the user is in.
+ * Returns those that opened. The session stays saved, and it works if the session was deleted.
+ */
+export async function reopenPagesTogether(
+  urls: readonly string[],
+  title: string,
+  sessionId: string | undefined,
+): Promise<string[]> {
+  const session = (await sessionList.list()).find(({ id }) => id === sessionId);
+  const color = session?.pages.find(({ url }) => urls.includes(url))?.group?.color ?? 'grey';
+  const opened = await reopenTogether(
+    urls.map((url) => ({ url })),
+    { title, color },
+    await findNormalWindow(),
+    chromeReopenApi,
+  );
+  await countReopenedPages(opened.length);
+  return opened;
 }
 
 /** Calls back when sessions change, from any page or the service worker. Returns a way to stop. */

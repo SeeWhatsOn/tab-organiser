@@ -1,4 +1,4 @@
-import type { SharedValue } from '../saved-values/saved-value';
+import type { SharedValue } from '../../saved-values/saved-value';
 
 const MIN_MINUTES = 15;
 const MAX_MINUTES = 7 * 24 * 60;

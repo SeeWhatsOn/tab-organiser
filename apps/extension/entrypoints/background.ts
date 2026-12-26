@@ -3,6 +3,7 @@ import { watchSnoozedTabs } from '../park-list/watch-snoozed-tabs';
 import { watchTabBudget } from '../tab-budget/watch-tab-budget';
 import { watchTabsInView } from '../open-tabs/watch-tabs-in-view';
 import { moveParkedTabsOnce } from '../sessions/chrome-sessions';
+import { watchTabsToSort } from '../tab-groups/watch-tabs-to-sort';
 import { watchReplacedTabs } from '../tab-cleanup/watch-replaced-tabs';
 
 // Chrome stops the service worker when idle and restarts it for events. It only delivers them to
@@ -11,6 +12,7 @@ export default defineBackground(() => {
   watchTabsInView();
   watchTabBudget();
   watchAutopilot();
+  watchTabsToSort();
   watchReplacedTabs();
   watchSnoozedTabs();
   // The parked list shows damage to the user where it is read, so it isn't reported here too.

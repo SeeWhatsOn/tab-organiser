@@ -9,13 +9,22 @@ export type AutopilotRules = {
   maxTabs: number;
   protectedSites: string[];
   staleAfterMs: number;
+  /** Whether to park single tabs that are old or over budget. */
+  parksTabs: boolean;
+  groupsTabs: boolean;
+  /** How long a group goes unused before it is saved and closed. Left out if that is off. */
+  saveAfterMs?: number;
   /** Left out unless the user chose to let Autopilot put idle tabs to sleep. */
   sleepAfterMs?: number;
 };
 
-/** Picks the stale tabs, and enough of the longest unseen to get back within budget. */
+/**
+ * Picks the stale tabs, and enough of the longest unseen to get back within budget. Picks none if
+ * parking is off.
+ */
 export function pickTabsToPark(tabs: OpenTab[], rules: AutopilotRules, now: number): OpenTab[] {
   const { maxTabs, protectedSites, staleAfterMs } = rules;
+  if (!rules.parksTabs) return [];
   const inView = tabsInView(tabs);
   const { staleIds, parkFirstIds } = checkTabs({
     tabs,

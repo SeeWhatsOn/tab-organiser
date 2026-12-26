@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SharedValue } from '../saved-values/saved-value';
+import type { SharedValue } from '../../saved-values/saved-value';
 import { createActivityLog, type LoggedPage } from './activity-log';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
@@ -8,6 +8,8 @@ const DAY = 24 * 60 * 60_000;
 function page(name: string | number): LoggedPage {
   return { action: 'park', url: `https://example.com/${name}`, title: `Page ${name}` };
 }
+
+const grouped = (id: number): LoggedPage => ({ ...page(id), action: 'group', group: 'Japan' });
 
 const many = (count: number) => Array.from({ length: count }, (_, index) => page(index));
 
@@ -155,5 +157,35 @@ describe('createActivityLog', () => {
     ]);
     expect(await log.list()).toEqual([good]);
     expect(await setUp('broken').list()).toEqual([]);
+  });
+
+  it('keeps groups and saved sessions apart, with what undoing them needs', async () => {
+    const log = setUp();
+    const kyoto = { url: 'https://example.com/1', title: 'Page 1', group: 'Japan' };
+    const done = [
+      { ...kyoto, action: 'group' as const },
+      { ...kyoto, action: 'save' as const, sessionId: 'session-1' },
+      { ...kyoto, action: 'save' as const, sessionId: 'session-2' },
+    ];
+    await log.plan(NOW, [{ ...kyoto, action: 'save' }]);
+    await log.settle(NOW, done);
+    expect((await log.list())[0]?.pages).toEqual(done);
+  });
+
+  it('remembers which pages of a run were undone', async () => {
+    const log = setUp();
+    await log.settle(NOW, []);
+    await log.plan(NOW, [grouped(1), grouped(2)]);
+    await log.settle(NOW, [grouped(1), grouped(2)]);
+    await log.markUndone(NOW, [grouped(1)]);
+    expect((await log.list())[0]?.pages).toEqual([{ ...grouped(1), isUndone: true }, grouped(2)]);
+  });
+
+  it('keeps a note on a run that did nothing else', async () => {
+    const log = setUp();
+    await log.addNote(NOW, 'The first run only groups tabs.');
+    expect(await log.list()).toEqual([
+      { at: NOW, pages: [], note: 'The first run only groups tabs.' },
+    ]);
   });
 });

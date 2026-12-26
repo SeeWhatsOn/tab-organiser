@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { createParkList, type ParkedTab } from '../park-list/park-list';
 import type { OpenTab } from '../open-tabs/open-tab';
-import { createActivityLog } from './activity-log';
+import { createActivityLog } from './log/activity-log';
+import { splitByGroup } from './groups/pick-groups';
 import { pickTabsToPark } from './pick-tabs-to-park';
-import { pickTabsToSleepInRun } from './pick-tabs-to-sleep';
+import { pickTabsToSleepInRun } from './sleep/pick-tabs-to-sleep';
 import { runAutopilot, settleCutOffRuns, type AutopilotRun } from './run-autopilot';
-import { undoRun, whatIsLeft } from './undo-run';
+import { undoRun, whatIsLeft } from './log/undo-run';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const RULES = { maxTabs: 30, protectedSites: ['mail.test'], staleAfterMs: 7 * DAY };
+const RULES = {
+  maxTabs: 30,
+  protectedSites: ['mail.test'],
+  staleAfterMs: 7 * DAY,
+  parksTabs: true,
+  groupsTabs: false,
+};
 
 const urlOf = (id: number) => `https://example.com/${id}`;
 
@@ -183,6 +190,32 @@ describe('runAutopilot', () => {
     expect(await log.list()).toMatchObject([
       { pages: [{ url: urlOf(1) }], problem: 'Not copied to bookmarks' },
     ]);
+  });
+
+  it('never splits a group between batches', async () => {
+    const { run, batches } = setUp(
+      Array.from({ length: 25 }, (_, id) => tab(id, { groupId: id < 23 ? 1 : 2 })),
+    );
+    const [park] = run.actions;
+    await runAutopilot(NOW, { ...run, actions: [{ ...park!, split: splitByGroup }] });
+    expect(batches.map((batch) => batch.length)).toEqual([23, 2]);
+  });
+
+  it('logs the groups and sessions that a cut-off run did make', async () => {
+    const { log } = setUp([]);
+    const page = { url: urlOf(1), title: 'Page 1' };
+    await log.plan(NOW, [
+      { ...page, action: 'save' },
+      { ...page, action: 'group', group: 'Japan' },
+    ]);
+    const saved = { ...page, action: 'save' as const, group: 'Japan', sessionId: 'session-1' };
+    await settleCutOffRuns(
+      log,
+      async () => [],
+      async () => [],
+      async (at) => (at === NOW ? [saved] : []),
+    );
+    expect((await log.list())[0]?.pages).toEqual([saved]);
   });
 
   it('logs the tabs that a cut-off run did park', async () => {

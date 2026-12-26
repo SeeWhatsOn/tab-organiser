@@ -6,10 +6,17 @@ import { listFocusSets, type FocusSet } from '../focus-mode/focus-sets';
 import { onSessionsChange, sessionList } from '../sessions/chrome-sessions';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import type { LoggedRun } from './activity-log';
+import { readSortProblem } from '../tab-groups/watch-tabs-to-sort';
+import type { LoggedRun } from './log/activity-log';
 import type { AutopilotState } from './autopilot-state';
 import { previewRun } from './autopilot-tabs';
-import { activityLog, autopilotState, onAutopilotChange } from './chrome-autopilot-store';
+import {
+  activityLog,
+  autopilotIntro,
+  autopilotState,
+  onAutopilotChange,
+  stepSettings,
+} from './chrome-autopilot-store';
 import { describeRun } from './describe-run';
 
 /** What the popup and the settings page show about Autopilot. */
@@ -19,6 +26,8 @@ export type AutopilotView = {
   parkedTabs: ParkedTab[];
   /** The focuses that are on. Autopilot waits while there are any. */
   focusSets: FocusSet[];
+  /** Why new tabs aren't being sorted in the background, if they should be. */
+  sortProblem?: string;
   /** When this was read. */
   now: number;
 };
@@ -38,9 +47,22 @@ export function useAutopilot(showError: ShowError): {
   const [isBusy, setIsBusy] = useState(false);
 
   const reload = useCallback(() => {
-    Promise.all([autopilotState.load(), activityLog.list(), readParkedTabs(), sessionList.list()])
-      .then(([state, runs, parkedTabs, sessions]) =>
-        setView({ state, runs, parkedTabs, focusSets: listFocusSets(sessions), now: Date.now() }),
+    Promise.all([
+      autopilotState.load(),
+      activityLog.list(),
+      readParkedTabs(),
+      sessionList.list(),
+      readShownSortProblem(),
+    ])
+      .then(([state, runs, parkedTabs, sessions, sortProblem]) =>
+        setView({
+          state,
+          runs,
+          parkedTabs,
+          focusSets: listFocusSets(sessions),
+          ...(sortProblem !== undefined && { sortProblem }),
+          now: Date.now(),
+        }),
       )
       .catch((e: unknown) => showError(`Could not read Autopilot: ${errorMessage(e)}`));
     describeNextRun()
@@ -74,5 +96,12 @@ export function useAutopilot(showError: ShowError): {
 async function describeNextRun(): Promise<string> {
   const { nextRunAt } = await autopilotState.load();
   if (nextRunAt === undefined) return '';
+  const { firstRun } = await autopilotIntro.load();
+  if (firstRun === 'pending') return 'The first run only groups tabs, and says what comes next.';
   return `It would ${describeRun(await previewRun(nextRunAt))}, if you don't use them before then.`;
+}
+
+async function readShownSortProblem(): Promise<string | undefined> {
+  const { sortInBackground } = await stepSettings.loadForEditing();
+  return sortInBackground ? readSortProblem() : undefined;
 }

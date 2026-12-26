@@ -1,14 +1,24 @@
-import type { SharedValue } from '../saved-values/saved-value';
+import type { SharedValue } from '../../saved-values/saved-value';
 
 const MAX_RUNS = 50;
 const MAX_PAGES = 1000;
 const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
 
-/** What Autopilot can do to a tab. Add grouping (#30) here. */
-export type ActionKind = 'park' | 'sleep';
+/** What Autopilot can do to a tab. */
+export type ActionKind = 'save' | 'group' | 'park' | 'sleep';
 
 /** A page Autopilot acted on. */
-export type LoggedPage = { action: ActionKind; url: string; title: string };
+export type LoggedPage = {
+  action: ActionKind;
+  url: string;
+  title: string;
+  /** The name of the group it was put in, or saved with. */
+  group?: string;
+  /** The session it was saved in. */
+  sessionId?: string;
+  /** Set once the user has undone it. Parked pages have no mark, as the parked list knows. */
+  isUndone?: true;
+};
 
 /** One run. `at` identifies it, and is also the `parkedAt` time of the tabs it parked. */
 export type LoggedRun = {
@@ -16,6 +26,8 @@ export type LoggedRun = {
   pages: LoggedPage[];
   /** Why the run stopped early, or what went wrong on the way. */
   problem?: string;
+  /** Something to tell the user about the run that isn't a problem. */
+  note?: string;
 };
 
 /** A page is pending from just before Autopilot acts until it is known whether that worked. */
@@ -33,6 +45,9 @@ export type ActivityLog = {
   /** The runs that still have pending pages, with only those pages. */
   unfinished(): Promise<LoggedRun[]>;
   addProblem(at: number, problem: string): Promise<void>;
+  addNote(at: number, note: string): Promise<void>;
+  /** Marks pages of a run as undone, so undo isn't offered for them again. */
+  markUndone(at: number, undone: readonly LoggedPage[]): Promise<void>;
   clear(): Promise<void>;
 };
 
@@ -55,8 +70,8 @@ export function createActivityLog(store: SharedValue<LoggedRun[]>): ActivityLog 
       change((runs) => {
         const { run, others } = takeRun(runs, at);
         const byKey = new Map(run.pages.map((page) => [keyOf(page), page]));
-        for (const { action, url, title } of pages) {
-          const page: SavedPage = { action, url, title, isPending: true };
+        for (const each of pages) {
+          const page: SavedPage = { ...each, isPending: true };
           if (!byKey.has(keyOf(page))) byKey.set(keyOf(page), page);
         }
         return dropOld([{ ...run, pages: [...byKey.values()] }, ...others], at);
@@ -83,6 +98,20 @@ export function createActivityLog(store: SharedValue<LoggedRun[]>): ActivityLog 
         return dropOld([{ ...run, problem }, ...(isRepeat ? older : others)], at);
       }),
 
+    addNote: (at, note) =>
+      change((runs) => {
+        const { run, others } = takeRun(runs, at);
+        return dropOld([{ ...run, note }, ...others], at);
+      }),
+
+    markUndone: (at, undone) =>
+      change((runs) => {
+        const keys = new Set(undone.map(keyOf));
+        const mark = (page: SavedPage): SavedPage =>
+          keys.has(keyOf(page)) ? { ...page, isUndone: true } : page;
+        return runs.map((run) => (run.at === at ? { ...run, pages: run.pages.map(mark) } : run));
+      }),
+
     clear: () => change(() => []),
   };
 }
@@ -103,9 +132,9 @@ function settlePages(pages: SavedPage[], done: readonly LoggedPage[]): SavedPage
   return [...byKey.values()];
 }
 
-/** One run can park one tab on a page and put another to sleep. */
-function keyOf({ action, url }: LoggedPage): string {
-  return `${action} ${url}`;
+/** Identifies a page in a run. One run can do different things to two tabs on the same page. */
+export function keyOf({ action, url, group = '', sessionId = '' }: LoggedPage): string {
+  return JSON.stringify([action, url, group, sessionId]);
 }
 
 /** The latest run always stays whole, so it can be undone. */
@@ -117,8 +146,8 @@ function dropOld(runs: SavedRun[], now: number): SavedRun[] {
   });
 }
 
-function hasContent({ pages, problem }: LoggedRun): boolean {
-  return pages.length > 0 || problem !== undefined;
+function hasContent({ pages, problem, note }: LoggedRun): boolean {
+  return pages.length > 0 || problem !== undefined || note !== undefined;
 }
 
 function parseRuns(stored: unknown): SavedRun[] {
@@ -128,19 +157,34 @@ function parseRuns(stored: unknown): SavedRun[] {
 
 function parseRun(value: unknown): SavedRun | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { at, pages, problem }: Record<string, unknown> = { ...value };
+  const { at, pages, problem, note }: Record<string, unknown> = { ...value };
   if (typeof at !== 'number' || !Array.isArray(pages)) return undefined;
   return {
     at,
     pages: (pages as unknown[]).flatMap((page) => parsePage(page) ?? []),
     ...(typeof problem === 'string' && { problem }),
+    ...(typeof note === 'string' && { note }),
   };
 }
 
 function parsePage(value: unknown): SavedPage | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { action, url, title, isPending }: Record<string, unknown> = { ...value };
-  if (action !== 'park' && action !== 'sleep') return undefined;
+  const { action, url, title, group, sessionId, isUndone, isPending }: Record<string, unknown> = {
+    ...value,
+  };
+  if (!isActionKind(action)) return undefined;
   if (typeof url !== 'string' || typeof title !== 'string') return undefined;
-  return { action, url, title, ...(isPending === true && { isPending }) };
+  return {
+    action,
+    url,
+    title,
+    ...(typeof group === 'string' && { group }),
+    ...(typeof sessionId === 'string' && { sessionId }),
+    ...(isUndone === true && { isUndone }),
+    ...(isPending === true && { isPending }),
+  };
+}
+
+function isActionKind(value: unknown): value is ActionKind {
+  return value === 'save' || value === 'group' || value === 'park' || value === 'sleep';
 }

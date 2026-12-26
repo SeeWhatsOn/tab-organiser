@@ -1,3 +1,4 @@
+import { isSameTask } from '@tab-organiser/suggestions';
 import type { SharedValue } from '../saved-values/saved-value';
 
 /**
@@ -33,7 +34,24 @@ export type Session = {
   pages: SessionPage[];
   /** Set while the session is a focus that is on: its pages were set aside to focus on others. */
   focus?: { startedAt: number };
+  /**
+   * The task it was saved for, so saving that task again finds it, even after a rename. A stand-in
+   * until sessions have task cards (#54).
+   */
+  task?: string;
+  /** When its task was last saved, if that was after `createdAt` or by Autopilot. */
+  savedAt?: number;
+  /** How many more times to ask the AI for a summary. Missing if none is needed. */
+  summaryTriesLeft?: number;
+  /** Set if its tab group had no name, so the AI may name the session. */
+  needsTitle?: true;
 };
+
+/** How often the AI is asked for one summary before giving up. */
+const SUMMARY_TRIES = 3;
+
+/** One task to save: its pages, and the name for a new session. */
+export type TaskToSave = Pick<Session, 'name' | 'pages'> & { task: string; needsTitle?: boolean };
 
 /** What is needed to save a new session. */
 export type NewSession = Pick<Session, 'name' | 'pages'> &
@@ -41,9 +59,14 @@ export type NewSession = Pick<Session, 'name' | 'pages'> &
 
 /** The saved sessions. */
 export type SessionList = {
-  /** The newest first. Throws if what is saved is damaged. */
+  /** The latest saved first. Throws if what is saved is damaged. */
   list(): Promise<Session[]>;
   add(session: NewSession, now: number): Promise<Session>;
+  /**
+   * Adds the pages to the session of this task, or to a new one. `earlier` is that session as it
+   * was before.
+   */
+  saveTask(task: TaskToSave, now: number): Promise<{ session: Session; earlier?: Session }>;
   rename(id: string, name: string): Promise<void>;
   remove(id: string): Promise<void>;
   /** Replaces the sessions with what `edit` returns. Return the same array to save nothing. */
@@ -74,7 +97,7 @@ export function createSessionList(store: SharedValue, newId: () => string): Sess
     change,
 
     list: async () =>
-      (await readStored(store)).sessions.toSorted((a, b) => b.createdAt - a.createdAt),
+      (await readStored(store)).sessions.toSorted((a, b) => lastSaved(b) - lastSaved(a)),
 
     async add({ name, pages, summary = '', focus }, now) {
       const session: Session = {
@@ -89,16 +112,71 @@ export function createSessionList(store: SharedValue, newId: () => string): Sess
       return session;
     },
 
+    async saveTask({ task, name, pages, needsTitle }, now) {
+      const id = newId();
+      let result: { session: Session; earlier?: Session } | undefined;
+      await change((sessions) => {
+        const earlier = findForTask(sessions, { task, pages, needsTitle });
+        const session: Session = {
+          ...(earlier ?? { id, name: name.trim(), summary: '', createdAt: now, task }),
+          // All the pages are kept, because only some of the session may have been open.
+          pages: uniquePages([...pages, ...(earlier?.pages ?? [])]),
+          savedAt: now,
+          summaryTriesLeft: SUMMARY_TRIES,
+          ...(needsTitle && !earlier && { needsTitle }),
+        };
+        result = { session, ...(earlier && { earlier }) };
+        return earlier
+          ? sessions.map((each) => (each === earlier ? session : each))
+          : [...sessions, session];
+      });
+      if (!result) throw new Error('The session could not be saved.');
+      return result;
+    },
+
     async rename(id, name) {
       const newName = name.trim();
       if (!newName) throw new Error('Give the session a name.');
       await change((sessions) =>
-        sessions.map((session) => (session.id === id ? { ...session, name: newName } : session)),
+        sessions.map((session) => {
+          if (session.id !== id) return session;
+          // The user's name stays, so the AI must not replace it.
+          const { needsTitle: _, ...rest } = session;
+          return { ...rest, name: newName };
+        }),
       );
     },
 
     remove: (id) => change((sessions) => sessions.filter((session) => session.id !== id)),
   };
+}
+
+function lastSaved({ savedAt, createdAt }: Session): number {
+  return savedAt ?? createdAt;
+}
+
+/**
+ * The session to add to. The one that shares a page comes first, because groups without a name go by
+ * the title of a page, and unrelated ones can have the same. One saved without a name never joins a
+ * session on its title alone.
+ */
+function findForTask(
+  sessions: readonly Session[],
+  {
+    task,
+    pages,
+    needsTitle,
+  }: { task: string; pages: readonly SessionPage[]; needsTitle?: boolean },
+): Session | undefined {
+  const urls = new Set(pages.map(({ url }) => url));
+  const forTask = sessions.filter((session) => isForTask(session, task));
+  const sharing = forTask.find((session) => session.pages.some(({ url }) => urls.has(url)));
+  return sharing ?? (needsTitle ? undefined : forTask[0]);
+}
+
+// By the task it was saved for, never by name: a focus is named after the one group it left open.
+function isForTask({ task, focus }: Session, wanted: string): boolean {
+  return !focus && isSameTask(task, wanted);
 }
 
 /** One of each page, in the order first seen. */
@@ -140,6 +218,7 @@ async function readStored(store: SharedValue): Promise<StoredSessions> {
 function parseSession(value: unknown): Session | undefined {
   if (!isRecord(value)) return undefined;
   const { id, name, summary, createdAt, pages, focus } = value;
+  const { task, savedAt, summaryTriesLeft, needsTitle } = value;
   if (typeof id !== 'string' || typeof name !== 'string' || !Number.isFinite(createdAt)) {
     return undefined;
   }
@@ -152,6 +231,11 @@ function parseSession(value: unknown): Session | undefined {
     pages: uniquePages((pages as unknown[]).flatMap((page) => parsePage(page) ?? [])),
     ...(isRecord(focus) &&
       Number.isFinite(focus.startedAt) && { focus: { startedAt: Number(focus.startedAt) } }),
+    ...(typeof task === 'string' && task.trim() !== '' && { task }),
+    ...(Number.isFinite(savedAt) && { savedAt: Number(savedAt) }),
+    ...(Number.isInteger(summaryTriesLeft) &&
+      Number(summaryTriesLeft) > 0 && { summaryTriesLeft: Number(summaryTriesLeft) }),
+    ...(needsTitle === true && { needsTitle }),
   };
 }
 

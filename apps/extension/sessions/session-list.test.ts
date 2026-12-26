@@ -133,3 +133,25 @@ describe('createSessionList', () => {
     expect(await store.get()).toEqual(unreadable);
   });
 });
+
+describe('saving a group without a name', () => {
+  const repo: SessionPage = { url: 'https://git.test/one', title: 'GitHub' };
+  const other: SessionPage = { url: 'https://git.test/two', title: 'GitHub' };
+  const unnamed = { task: 'GitHub', name: 'GitHub', needsTitle: true };
+
+  it('makes a session of its own when only the title of its first page is the same', async () => {
+    const sessions = createSessionList(fakeStore(), counter());
+    await sessions.saveTask({ ...unnamed, pages: [repo] }, NOW);
+    await sessions.saveTask({ ...unnamed, pages: [other] }, NOW + 1);
+    expect((await sessions.list()).map(({ pages }) => pages)).toEqual([[other], [repo]]);
+  });
+
+  it('updates the session it shares a page with, once it has been opened again', async () => {
+    const sessions = createSessionList(fakeStore(), counter());
+    await sessions.saveTask({ ...unnamed, pages: [repo] }, NOW);
+    await sessions.saveTask({ ...unnamed, pages: [other] }, NOW + 1);
+    const again = { task: 'GitHub', name: 'GitHub', pages: [other, ramen] };
+    await sessions.saveTask(again, NOW + 2);
+    expect((await sessions.list()).map(({ pages }) => pages)).toEqual([[other, ramen], [repo]]);
+  });
+});

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { errorMessage } from '../messages/error-message';
-import type { ShowError } from '../messages/show-error';
-import { tabCount } from '../messages/tab-count';
-import { sleepSettings } from './chrome-autopilot-store';
+import { errorMessage } from '../../messages/error-message';
+import type { ShowError } from '../../messages/show-error';
+import { tabCount } from '../../messages/tab-count';
+import { sleepSettings } from '../chrome-autopilot-store';
 import { describeIdleTime } from './describe-idle-time';
 import { findIdleTabs, sleepOpenTabs } from './sleep-open-tabs';
 import type { SleepResult } from './sleep-tabs';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveTabDetails, ParkingApi } from '../park-list/park-tabs';
 import type { SharedValue } from '../saved-values/saved-value';
-import { reopenSession, type ReopenApi } from './reopen-session';
+import { reopenSession, reopenTogether, type ReopenApi } from './reopen-session';
 import { saveSession } from './save-session';
 import { createSessionList, type Session } from './session-list';
 
@@ -173,6 +173,105 @@ describe('saveSession', () => {
   });
 });
 
+const urls = (session: Session | undefined) => session?.pages.map(({ url }) => url);
+const page = (id: number) => `https://example.com/${id}`;
+
+describe('saveSession for a whole group', () => {
+  const GROUP = { title: 'Japan', color: 'blue' };
+  const inGroup = (id: number, change: Partial<LiveTabDetails> = {}) =>
+    tab(id, { group: GROUP, lastAccessed: NOW - 1000, ...change });
+  const WHOLE = { whole: true, task: 'Japan' } as const;
+
+  it('links the session to its task, and asks for a summary', async () => {
+    const { api, sessions } = setUp({ 1: inGroup(1), 2: inGroup(2) });
+    const { saved } = await saveSession([1, 2], 'Japan', sessions, api, NOW, WHOLE);
+    expect(saved.map(({ url }) => url)).toEqual([page(1), page(2)]);
+    expect((await sessions.list())[0]).toMatchObject({
+      name: 'Japan',
+      task: 'Japan',
+      savedAt: NOW,
+      summaryTriesLeft: 3,
+    });
+  });
+
+  it.each([
+    ['pinned', { pinned: true }],
+    ['playing', { audible: true }],
+    ['on a protected site', { url: 'https://mail.test/inbox' }],
+    ['a page that cannot open again', { url: 'chrome://settings/' }],
+    ['in view', { isInView: true }],
+    ['used since', { lastAccessed: NOW }],
+  ])('saves and closes nothing when one tab is %s', async (_name, change) => {
+    const { api, sessions, openIds } = setUp({ 1: inGroup(1), 2: inGroup(2, change) });
+    const { session } = await saveSession([1, 2], 'Japan', sessions, api, NOW, {
+      ...WHOLE,
+      keepActive: true,
+      unusedSince: NOW - 500,
+    });
+    expect(session).toBeUndefined();
+    expect(await sessions.list()).toEqual([]);
+    expect(openIds()).toEqual([1, 2]);
+  });
+
+  it('adds to the session of the same task, and keeps its new name and its other pages', async () => {
+    const { api, sessions, backedUp } = setUp({ 1: inGroup(1), 2: inGroup(2), 3: inGroup(3) });
+    await saveSession([1, 2], 'Japan', sessions, api, NOW, WHOLE);
+    await sessions.rename('session-1', 'Trip in May');
+    await saveSession([3], 'japan', sessions, api, NOW + 1000, { whole: true, task: 'japan' });
+    const all = await sessions.list();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ id: 'session-1', name: 'Trip in May', savedAt: NOW + 1000 });
+    expect(urls(all[0])?.toSorted()).toEqual([page(1), page(2), page(3)]);
+    expect(backedUp).toEqual([page(1), page(2), page(3)]);
+  });
+
+  it('never adds to a session that only shares the name, such as a focus', async () => {
+    const { api, sessions } = setUp({ 1: inGroup(1) });
+    await sessions.add({ name: 'Japan', pages: [{ url: page(9), title: 'Other work' }] }, NOW - 1);
+    await saveSession([1], 'Japan', sessions, api, NOW, WHOLE);
+    expect(await sessions.list()).toHaveLength(2);
+  });
+
+  it('puts the earlier session back if no tab closed', async () => {
+    const { api, sessions } = setUp({ 1: inGroup(1), 2: inGroup(2) });
+    await saveSession([1], 'Japan', sessions, api, NOW, WHOLE);
+    const before = await sessions.list();
+    api.removeTab = async () => {
+      throw new Error('Tab is being dragged');
+    };
+    const { session } = await saveSession([2], 'Japan', sessions, api, NOW + 1000, WHOLE);
+    expect(session).toBeUndefined();
+    expect(await sessions.list()).toEqual(before);
+  });
+
+  it('keeps a page the session already had when its tab stays open', async () => {
+    const { api, sessions, openIds } = setUp({ 1: inGroup(1) });
+    await saveSession([1], 'Japan', sessions, api, NOW, WHOLE);
+    const again = setUp({ 1: inGroup(1), 2: inGroup(2) });
+    const remove = again.api.removeTab;
+    again.api.removeTab = async (id) => {
+      if (id === 1) throw new Error('Tab is being dragged');
+      return remove(id);
+    };
+    const { saved } = await saveSession([1, 2], 'Japan', sessions, again.api, NOW + 1000, WHOLE);
+    expect(saved.map(({ url }) => url)).toEqual([page(2)]);
+    expect(urls((await sessions.list())[0])?.toSorted()).toEqual([page(1), page(2)]);
+    expect(openIds()).toEqual([]);
+  });
+
+  it('gives a group without a name the name it is saved under, so it is found again', async () => {
+    const { api, sessions } = setUp({ 1: inGroup(1, { group: { title: '', color: 'red' } }) });
+    await saveSession([1], 'Page 1', sessions, api, NOW, {
+      whole: true,
+      task: 'Page 1',
+      needsTitle: true,
+    });
+    const [session] = await sessions.list();
+    expect(session?.needsTitle).toBe(true);
+    expect(session?.pages[0]?.group).toEqual({ title: 'Page 1', color: 'red' });
+  });
+});
+
 const trip: Session = {
   id: 'trip',
   name: 'Japan trip',
@@ -239,5 +338,28 @@ describe('reopenSession', () => {
   it('counts pages that will not open and carries on', async () => {
     const { api } = fakeReopen(['https://example.com/a']);
     expect(await reopenSession(trip, undefined, api)).toEqual({ opened: 2, failed: 1 });
+  });
+});
+
+describe('reopenTogether', () => {
+  const pages = trip.pages.slice(0, 2);
+  const group = { title: 'Japan', color: 'blue' };
+
+  it('opens pages in one window as one group', async () => {
+    const { api, calls } = fakeReopen();
+    const opened = await reopenTogether(pages, group, 7, api);
+    expect(calls).toEqual([
+      'open https://example.com/b in 7',
+      'open https://example.com/c in 7',
+      'group 100,101 in 7 as Japan blue',
+    ]);
+    expect(opened).toEqual(['https://example.com/b', 'https://example.com/c']);
+  });
+
+  it('opens a window if there is none, and leaves out pages that will not open', async () => {
+    const { api, calls } = fakeReopen(['https://example.com/b']);
+    const opened = await reopenTogether(pages, group, undefined, api);
+    expect(calls[0]).toBe('window');
+    expect(opened).toEqual(['https://example.com/c']);
   });
 });

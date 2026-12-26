@@ -66,6 +66,20 @@ export type TabToClose = { id: number; url: string; tab: LiveTabDetails };
 /** How many tabs ended each way before any closed. */
 type ReadCounts = Pick<Record<ParkOutcome, number>, 'protected' | 'unsupported' | 'failed'>;
 
+/** Reads tabs so that one in use counts as protected, and stays open. */
+export function protectTabsInUse(
+  api: Pick<ParkingApi, 'readTab'>,
+  { keepActive = false, unusedSince }: Pick<ParkOptions, 'keepActive' | 'unusedSince'>,
+): ParkingApi['readTab'] {
+  return async (id) => {
+    const tab = await api.readTab(id);
+    const isInUse =
+      (keepActive && tab.isInView) ||
+      (unusedSince !== undefined && (tab.lastAccessed ?? Infinity) > unusedSince);
+    return isInUse ? { ...tab, pinned: true } : tab;
+  };
+}
+
 /**
  * Saves tabs to the park list, then closes them. Each tab is checked again right before it closes.
  * Tabs that stay open don't stay on the list. Throws, with nothing closed, if saving fails or the
@@ -77,17 +91,10 @@ export async function parkTabs(
   api: ParkingApi,
   options: ParkOptions,
 ): Promise<ParkResult> {
-  const { keepActive = false, unusedSince } = options;
   const counts = { parked: 0, protected: 0, waiting: 0, unsupported: 0, failed: 0 };
   const protectedSites = await loadProtectedSites(api);
 
-  async function readTab(id: number): Promise<LiveTabDetails> {
-    const tab = await api.readTab(id);
-    const isInUse =
-      (keepActive && tab.isInView) ||
-      (unusedSince !== undefined && (tab.lastAccessed ?? Infinity) > unusedSince);
-    return isInUse ? { ...tab, pinned: true } : tab;
-  }
+  const readTab = protectTabsInUse(api, options);
 
   const tabs = await readTabsToClose(tabIds, readTab, protectedSites, counts);
   if (tabs.length === 0) return { counts, parkedUrls: [] };

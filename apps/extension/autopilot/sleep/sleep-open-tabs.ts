@@ -1,8 +1,8 @@
-import { budgetSettings } from '../tab-budget/chrome-budget-settings';
-import type { OpenTab } from '../open-tabs/open-tab';
-import { readOpenTabs } from '../open-tabs/read-open-tabs';
-import { countSleptTabs } from '../weekly-recap/chrome-weekly-recap';
-import { sleepSettings } from './chrome-autopilot-store';
+import { budgetSettings } from '../../tab-budget/chrome-budget-settings';
+import type { OpenTab } from '../../open-tabs/open-tab';
+import { readOpenTabs } from '../../open-tabs/read-open-tabs';
+import { countSleptTabs } from '../../weekly-recap/chrome-weekly-recap';
+import { sleepSettings } from '../chrome-autopilot-store';
 import { pickTabsToSleep, type SleepRules } from './pick-tabs-to-sleep';
 import { minutesToMs } from './sleep-settings';
 import { sleepTabs, type SleepingApi, type SleepResult } from './sleep-tabs';
