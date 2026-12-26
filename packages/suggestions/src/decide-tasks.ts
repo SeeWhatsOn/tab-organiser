@@ -1,6 +1,7 @@
 import type { ChoiceQuestion, Decide } from '@tab-organiser/ai/decide';
 import { shortAddress } from './short-address';
 import type { TabSnapshot } from './tab-snapshot';
+import type { OfferedTask } from './task-cards';
 
 /** Clef takes 2 to 26 options, and one is always "none". Options are keyed t1, t2… for short. */
 const MAX_TASKS = 25;
@@ -20,13 +21,13 @@ const SURE_ENOUGH = 0.5;
 export async function decideTasks(
   decide: Decide,
   tabs: readonly TabSnapshot[],
-  tasks: readonly string[],
+  tasks: readonly OfferedTask[],
 ): Promise<Map<TabSnapshot, string>> {
   const matches = new Map<TabSnapshot, string>();
-  const offered = [...new Set(tasks)].slice(0, MAX_TASKS);
+  const offered = tasks.slice(0, MAX_TASKS);
   if (offered.length === 0) return matches;
   const criteria: ChoiceQuestion['criteria'] = {
-    ...Object.fromEntries(offered.map((name, index) => [`t${index + 1}`, name])),
+    ...Object.fromEntries(offered.map(({ description }, index) => [`t${index + 1}`, description])),
     [NONE]: 'None of these: a new task',
   };
   const question = {
@@ -37,7 +38,8 @@ export async function decideTasks(
   // One at a time, so a failure stops the rest from being sent.
   for (const tab of tabs) {
     const { task } = await decide(describeNewTab(tab), { task: question });
-    const name = task.choice === NONE ? undefined : criteria[task.choice];
+    // Back to the task itself, because its description is more than its name.
+    const name = offered.find((_, index) => task.choice === `t${index + 1}`)?.name;
     if (name !== undefined && task.confidence >= SURE_ENOUGH) matches.set(tab, name);
   }
   return matches;
