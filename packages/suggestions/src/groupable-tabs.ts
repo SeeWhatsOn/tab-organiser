@@ -8,7 +8,8 @@ export function isGroupable(tab: TabSnapshot): boolean {
 
 /**
  * Cuts groups down to what can be created without side effects, and drops any left with one tab,
- * unless it can join one of `openGroups` with the same name in its window. Chrome would pull tabs from other windows into the new group, so each window gets its own group.
+ * unless it can join one of `openGroups` with the same name in its window. Chrome would pull tabs
+ * from other windows into the new group, so each window gets its own group.
  * Each tab ends up in one group at most. Run it again on fresh tabs before creating a group.
  */
 export function keepGroupable(
