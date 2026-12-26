@@ -2,7 +2,14 @@ import { errorMessage } from '../messages/error-message';
 import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { runOnOpenTabs, settleLog } from './autopilot-tabs';
 import { nextAlarmAt } from './autopilot-state';
-import { AUTOPILOT_KEY, autopilotState } from './chrome-autopilot-store';
+import { watchAutopilotNotification } from './autopilot-notification';
+import {
+  AUTOPILOT_KEY,
+  autopilotIntro,
+  autopilotState,
+  autopilotStores,
+} from './chrome-autopilot-store';
+import { turnOnAutopilot } from './turn-on';
 
 const ALARM = 'autopilot';
 const RETRY_MINUTES = 30;
@@ -23,8 +30,17 @@ export function watchAutopilot(): void {
   });
   // Waking for these sets the alarm again, as Chrome can drop it on a restart or an update.
   browser.runtime.onStartup.addListener(update);
-  browser.runtime.onInstalled.addListener(update);
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    welcome(reason).catch(report).finally(update);
+  });
+  watchAutopilotNotification();
   update();
+}
+
+/** Autopilot is on for new users. People who had the extension before are asked once instead. */
+async function welcome(reason: string): Promise<void> {
+  if (reason === 'install') await turnOnAutopilot(autopilotStores, Date.now());
+  if (reason === 'update') await autopilotIntro.offerOnce();
 }
 
 async function handleShortcut(command: string, now: number): Promise<void> {

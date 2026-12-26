@@ -1,5 +1,6 @@
 import { checkTabs } from '@tab-organiser/suggestions';
 import { isWebPage, tabsInView, type OpenTab } from '../open-tabs/open-tab';
+import { pickTabsToSave } from './pick-groups';
 import { pickTabsToPark, type AutopilotRules } from './pick-tabs-to-park';
 
 /** The user's settings that decide which tabs may be put to sleep. */
@@ -31,8 +32,9 @@ export function pickTabsToSleep(
 }
 
 /**
- * Picks the tabs an Autopilot run puts to sleep, after parking. Leaves out any that parking would
- * pick: one that is still open may be asking "Leave site?", and sleeping would lose its text.
+ * Picks the tabs an Autopilot run puts to sleep, after saving and parking. Leaves out any that
+ * those would pick: one that is still open may be asking "Leave site?", and sleeping would lose its
+ * text.
  */
 export function pickTabsToSleepInRun(
   tabs: OpenTab[],
@@ -41,9 +43,11 @@ export function pickTabsToSleepInRun(
 ): OpenTab[] {
   const { protectedSites, sleepAfterMs } = rules;
   if (sleepAfterMs === undefined) return [];
-  const toPark = new Set(pickTabsToPark(tabs, rules, now).map(({ id }) => id));
+  const toClose = new Set(
+    [...pickTabsToSave(tabs, rules, now), ...pickTabsToPark(tabs, rules, now)].map(({ id }) => id),
+  );
   return pickTabsToSleep(tabs, { protectedSites, sleepAfterMs }, now).filter(
-    ({ id }) => !toPark.has(id),
+    ({ id }) => !toClose.has(id),
   );
 }
 

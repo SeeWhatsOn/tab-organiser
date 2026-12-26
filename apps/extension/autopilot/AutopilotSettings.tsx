@@ -2,10 +2,11 @@ import { useRef, useState } from 'react';
 import type { ShowError } from '../messages/show-error';
 import { previewRun, type RunPreview } from './autopilot-tabs';
 import { firstRunAt, isPaused } from './autopilot-state';
-import { autopilotState } from './chrome-autopilot-store';
+import { AutopilotStepsFields } from './AutopilotStepsFields';
+import { autopilotState, autopilotStores } from './chrome-autopilot-store';
 import { describeRun } from './describe-run';
 import { formatWhen } from '../messages/format-when';
-import { SleepSettingsFields } from './SleepSettingsFields';
+import { chooseDefaultSteps, turnOnAutopilot } from './turn-on';
 import { useAutopilot } from './use-autopilot';
 import './autopilot.css';
 
@@ -22,14 +23,15 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
   const [focus] = view.focusSets;
 
   const explain = () =>
-    run(
-      async () => setToConfirm(await previewRun(firstRunAt(state.everyMinutes, Date.now()))),
-      'Autopilot can’t be turned on yet',
-    );
+    run(async () => {
+      // Autopilot is off, so this changes nothing yet. It lets the user see the steps first.
+      await chooseDefaultSteps(autopilotStores);
+      setToConfirm(await previewRun(firstRunAt(state.everyMinutes, Date.now())));
+    }, 'Autopilot can’t be turned on yet');
 
   function turn(isOn: boolean) {
     run(async () => {
-      await (isOn ? autopilotState.turnOn(Date.now()) : autopilotState.turnOff());
+      await (isOn ? turnOnAutopilot(autopilotStores, Date.now()) : autopilotState.turnOff());
       setToConfirm(undefined);
     }, 'Could not change Autopilot');
     // The clicked button is about to disappear, so give keyboard focus a place to go.
@@ -80,7 +82,7 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
           ))}
         </select>
       </label>
-      <SleepSettingsFields showError={showError} onChange={() => setToConfirm(undefined)} />
+      <AutopilotStepsFields showError={showError} onChange={() => setToConfirm(undefined)} />
       {state.isOn && (
         <button aria-disabled={isBusy} onClick={() => turn(false)}>
           Turn off Autopilot
@@ -95,41 +97,49 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
         <div role="alert">
           <p ref={focusOnce} tabIndex={-1}>
             <strong>
-              The first run, in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}, would{' '}
-              {describeRun(toConfirm)}, if you don’t use them before then.
+              With the tabs you have now, a full run would {describeRun(toConfirm)}, if you don’t
+              use them before then.
             </strong>
           </p>
-          <TabTitles summary="Show which tabs it would park" titles={toConfirm.toPark} />
+          <TabTitles
+            summary="Show which groups it would save and close"
+            titles={(toConfirm.toSave ?? []).map(({ name }) => name)}
+          />
+          <TabTitles summary="Show which tabs it would park" titles={toConfirm.toPark ?? []} />
           <TabTitles
             summary="Show which tabs it would put to sleep"
             titles={toConfirm.toSleep ?? []}
           />
           <ul>
             <li>
-              Every {describeMinutes(state.everyMinutes)}, it parks tabs you haven’t used for a
-              while, and the longest unused ones when you are over your tab budget.
+              The first time you turn it on, the first run only groups tabs, and tells you what
+              comes next. It starts in {describeMinutes(firstRunAt(state.everyMinutes, 0) / 60_000)}
+              , then runs every {describeMinutes(state.everyMinutes)}. Choose its steps above.
             </li>
-            <li>
-              Parking saves a tab to your parked list, then closes it. Parked tabs are deleted after
-              the time set below, unless you star them.
-            </li>
-            <li>
-              {toConfirm.toSleep
-                ? 'It puts other idle tabs to sleep. They stay in the tab bar and load again when you click them.'
-                : 'It doesn’t put tabs to sleep. To add that, tick “Let Autopilot put idle tabs to sleep” above.'}
-            </li>
+            {toConfirm.toSave && (
+              <li>
+                A group is saved as a session before it closes, and sessions are never deleted by
+                themselves.
+              </li>
+            )}
+            {toConfirm.toPark && (
+              <li>
+                Parking saves a tab to your parked list, then closes it. Parked tabs are deleted
+                after the time set below, unless you star them.
+              </li>
+            )}
+            {toConfirm.toSleep && (
+              <li>Sleeping tabs stay in the tab bar and load again when you click them.</li>
+            )}
             <li>
               It leaves alone the tab in view in each window, tabs used in the last 10 minutes, and
               pinned, playing, incognito and protected tabs.
             </li>
             <li>
-              Text typed into a page but not sent can be lost when its tab closes
-              {toConfirm.toSleep && ' or goes to sleep'}, so protect sites where you write.
+              Text typed into a page but not sent can be lost when its tab closes or goes to sleep,
+              so protect sites where you write.
             </li>
-            <li>
-              You can pause it in the popup, and undo the parking of each run on the Tab Overdrive
-              page.
-            </li>
+            <li>You can pause it in the popup, and undo each run on the Tab Overdrive page.</li>
           </ul>
           <button aria-disabled={isBusy} onClick={() => turn(true)}>
             Turn on
@@ -165,5 +175,5 @@ function TabTitles({ summary, titles }: { summary: string; titles: string[] }) {
 function describeMinutes(minutes: number): string {
   if (minutes % 60 !== 0) return `${minutes} minutes`;
   const hours = minutes / 60;
-  return hours === 1 ? 'hour' : `${hours} hours`;
+  return hours === 1 ? '1 hour' : `${hours} hours`;
 }

@@ -6,6 +6,13 @@ export function readReplyList(text: string, key: string): unknown[] {
   return list;
 }
 
+/** Reads the JSON object in a model's reply. Throws a message the model can act on. */
+export function readReplyObject(text: string): Record<string, unknown> {
+  const value = extractJson(text);
+  if (!isRecord(value)) throw new Error('Model reply did not contain a JSON object.');
+  return value;
+}
+
 /** Reads a tab id, which models sometimes send as text. */
 export function asId(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isInteger(value)) return value;

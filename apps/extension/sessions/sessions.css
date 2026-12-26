@@ -1,0 +1,30 @@
+.session-list {
+  list-style: none;
+  padding: 0;
+}
+
+.session-list > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+  overflow-wrap: anywhere;
+}
+
+.session-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.session-row h3,
+.session-list p {
+  margin: 0.25rem 0;
+}
+
+.session-list li li {
+  margin: 0.25rem 0;
+}
+
+.session-list .session-page {
+  padding: 0.2em 0.6em;
+}

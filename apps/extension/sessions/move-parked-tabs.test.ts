@@ -65,6 +65,7 @@ describe('moveParkedTabs', () => {
       {
         id: 'moved-topic:Japan',
         name: 'Japan',
+        task: 'Japan',
         summary: '',
         createdAt: MONDAY,
         pages: [
@@ -112,6 +113,7 @@ describe('moveParkedTabs', () => {
       {
         id: 'moved-topic:Japan',
         name: 'Japan',
+        task: 'Japan',
         summary: '',
         createdAt: MONDAY,
         pages: [{ url: kyoto.url, title: 'Kyoto', starred: true }],

@@ -12,6 +12,10 @@ export type OpenTab = TabSnapshot & {
   autoDiscardable?: boolean;
   /** Shared by two tabs shown side by side. Only one of them is `active`. */
   splitViewId?: number;
+  /** The Chrome tab group it is in. Only set by `readTabsWithTasks`, as is `groupTitle`. */
+  groupId?: number;
+  /** The name of that group. Left out if it has none. */
+  groupTitle?: string;
 };
 
 /** The ids of the tabs the user can see: one in each window, or both halves of a split view. */

@@ -14,7 +14,11 @@ export async function createTabGroups(
   openTabs: TabSnapshot[],
 ): Promise<GroupedCounts> {
   const counts = { grouped: 0, joined: 0 };
-  for (const { name, tabIds, windowId } of keepGroupable([suggestion], openTabs)) {
+  const openGroups = (await browser.tabGroups.query({})).map(({ title = '', windowId }) => ({
+    name: title,
+    windowId,
+  }));
+  for (const { name, tabIds, windowId } of keepGroupable([suggestion], openTabs, openGroups)) {
     const [first, ...rest] = tabIds;
     if (first === undefined) continue;
     const openGroupId = await findGroup(name, windowId);

@@ -49,7 +49,7 @@ function planMove(parked: readonly ParkedTab[]): { made: Session[]; movedTabs: P
           focus: { startedAt: tab.focus.startedAt },
         }
       : // The id keeps its old name, so a run that was cut off still finds its sessions.
-        tab.task && { id: `moved-topic:${tab.task}`, name: tab.task };
+        tab.task && { id: `moved-topic:${tab.task}`, name: tab.task, task: tab.task };
     if (!from) continue;
     const earlier = made.get(from.id);
     made.set(from.id, {

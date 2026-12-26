@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ShowError } from '../messages/show-error';
 import { tabCount } from '../messages/tab-count';
 import { ActivityLogList } from './ActivityLogList';
-import { undoLoggedRun } from './autopilot-tabs';
+import { undoLoggedRun, type UndoResult } from './autopilot-tabs';
 import { isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';
 import { formatWhen } from '../messages/format-when';
 import type { PauseChoice } from './pause-end';
-import type { RunUndoCounts } from './undo-run';
 import { useAutopilot } from './use-autopilot';
 import './autopilot.css';
 
@@ -65,7 +64,9 @@ export function AutopilotPanel({
       </h2>
       {!state.isOn && (
         <>
-          <p>Off. It can park old tabs for you on a timer, and put idle ones to sleep.</p>
+          <p>
+            Off. It can group your tabs, put idle ones to sleep, and save groups you stop using.
+          </p>
           <button onClick={onOpenSettings}>Set up Autopilot</button>
         </>
       )}
@@ -94,6 +95,7 @@ export function AutopilotPanel({
               {preview}
             </p>
           )}
+          {view.sortProblem && <p>New tabs aren’t being sorted. {view.sortProblem}</p>}
           <div className="autopilot-actions" role="group" aria-label="Pause Autopilot">
             <span>Pause:</span>
             {PAUSE_CHOICES.map(({ choice, label }) => (
@@ -126,7 +128,7 @@ export function AutopilotPanel({
           onClear={(clear) =>
             act(async () => {
               await clear();
-              return 'Cleared the log. Parked tabs are still under Parked tabs.';
+              return 'Cleared the log. Sessions and parked tabs are still under Saved.';
             }, 'Could not clear the log')
           }
         />
@@ -150,9 +152,14 @@ function usePauseShortcut(): string {
   return shortcut;
 }
 
-function describeUndo({ opened, failed, stillListed, gone }: RunUndoCounts): string {
+function describeUndo({ parking, ungrouped, reopened, failedToReopen }: UndoResult): string {
+  const { opened, failed, stillListed, gone } = parking;
   return [
-    `Opened ${tabCount(opened)} in the background.`,
+    ungrouped > 0 && `Took ${tabCount(ungrouped)} out of groups.`,
+    (opened + reopened > 0 || ungrouped === 0) &&
+      `Opened ${tabCount(opened + reopened)} in the background.`,
+    reopened > 0 && 'The sessions stay saved.',
+    failedToReopen > 0 && `${tabCount(failedToReopen)} would not open, and stayed in the session.`,
     gone > 0 && `${tabCount(gone)} had already been restored, removed or deleted.`,
     failed > 0 && `${tabCount(failed)} would not open, and stayed parked.`,
     stillListed > 0 && `${tabCount(stillListed)} could not be taken off the parked list.`,

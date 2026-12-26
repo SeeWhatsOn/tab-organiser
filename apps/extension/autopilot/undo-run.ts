@@ -33,3 +33,70 @@ export async function undoRun(
 function isParked({ action }: LoggedPage): boolean {
   return action === 'park';
 }
+
+/** What an undo of the whole run would act on: parked tabs, groups and saved groups still left. */
+export function leftToUndo(run: LoggedRun, parkedTabs: readonly ParkedTab[]): LoggedPage[] {
+  const parked = new Set(whatIsLeft(run, parkedTabs));
+  return run.pages.filter((page) => (isParked(page) ? parked.has(page.url) : canUndo(page)));
+}
+
+/** The Chrome calls that undoing groups and saved groups needs, so tests can pass a fake. */
+export type UndoGroupsApi = {
+  readTabs(): Promise<{ id: number; url: string; groupTitle?: string }[]>;
+  ungroup(tabIds: number[]): Promise<void>;
+  /** Opens pages as one tab group, and returns those that opened. */
+  reopen(urls: string[], group: string, sessionId: string | undefined): Promise<string[]>;
+};
+
+/** Takes the tabs a run grouped out of that group, if they are still in it. Returns what is undone. */
+export async function undoGroups(
+  run: LoggedRun,
+  { readTabs, ungroup }: Pick<UndoGroupsApi, 'readTabs' | 'ungroup'>,
+): Promise<LoggedPage[]> {
+  const grouped = run.pages.filter((page) => page.action === 'group' && canUndo(page));
+  if (grouped.length === 0) return [];
+  const tabIds = (await readTabs())
+    .filter((tab) =>
+      grouped.some(({ url, group }) => url === tab.url && isSameName(group, tab.groupTitle)),
+    )
+    .map(({ id }) => id);
+  if (tabIds.length > 0) await ungroup(tabIds);
+  return grouped;
+}
+
+/**
+ * Opens the groups a run saved again. Pages that are open already are skipped, and the sessions
+ * stay saved. Returns what is undone, without the pages that would not open.
+ */
+export async function undoSaves(
+  run: LoggedRun,
+  { readTabs, reopen }: Pick<UndoGroupsApi, 'readTabs' | 'reopen'>,
+): Promise<{ undone: LoggedPage[]; opened: number; failed: number }> {
+  const saved = run.pages.filter((page) => page.action === 'save' && canUndo(page));
+  const result = { undone: [] as LoggedPage[], opened: 0, failed: 0 };
+  if (saved.length === 0) return result;
+  const openUrls = new Set((await readTabs()).map(({ url }) => url));
+  const groups = new Map<string, LoggedPage[]>();
+  for (const page of saved) {
+    const key = JSON.stringify([page.sessionId, page.group]);
+    groups.set(key, [...(groups.get(key) ?? []), page]);
+  }
+  for (const pages of groups.values()) {
+    const [{ group = '', sessionId } = {}] = pages;
+    const closed = pages.filter(({ url }) => !openUrls.has(url)).map(({ url }) => url);
+    const opened = closed.length > 0 ? await reopen(closed, group, sessionId) : [];
+    result.opened += opened.length;
+    result.failed += closed.length - opened.length;
+    result.undone.push(...pages.filter(({ url }) => openUrls.has(url) || opened.includes(url)));
+  }
+  return result;
+}
+
+// Clicking a sleeping tab wakes it, so sleeping needs no undo.
+function canUndo({ action, isUndone }: LoggedPage): boolean {
+  return (action === 'group' || action === 'save') && !isUndone;
+}
+
+function isSameName(a = '', b = ''): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}

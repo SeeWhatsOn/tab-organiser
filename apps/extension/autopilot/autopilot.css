@@ -25,3 +25,30 @@
   padding-left: 1rem;
   overflow-wrap: anywhere;
 }
+
+.autopilot-steps {
+  margin: 1rem 0;
+}
+
+.autopilot-steps small {
+  display: block;
+}
+
+.autopilot-time label {
+  display: inline-block;
+}
+
+.autopilot-consent,
+.autopilot-notice {
+  padding: 0.75rem;
+  border: 1px solid #d97706;
+  border-radius: 8px;
+}
+
+.autopilot-consent {
+  margin-bottom: 0.5rem;
+}
+
+.autopilot-notice {
+  margin-bottom: 1rem;
+}

@@ -18,3 +18,5 @@ export { parseSite } from './protected-sites';
 export { applySavedTasks, sortTasks } from './sort-tasks';
 export type { SavedTasks, SortTasksInput, TaskSort } from './sort-tasks';
 export { pageKey } from './same-page';
+export { summarizeTabs } from './summarize-tabs';
+export type { SummarizeTabsInput, TabsSummary } from './summarize-tabs';

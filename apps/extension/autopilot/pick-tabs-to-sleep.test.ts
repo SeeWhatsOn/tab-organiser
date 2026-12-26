@@ -62,7 +62,13 @@ describe('pickTabsToSleep', () => {
 });
 
 describe('pickTabsToSleepInRun', () => {
-  const run: AutopilotRules = { ...RULES, maxTabs: 30, staleAfterMs: 7 * DAY };
+  const run: AutopilotRules = {
+    ...RULES,
+    maxTabs: 30,
+    staleAfterMs: 7 * DAY,
+    parksTabs: true,
+    groupsTabs: false,
+  };
   const old = tab(1, { lastAccessed: NOW - 8 * DAY });
 
   it('picks nothing unless the user chose sleeping', () => {
@@ -73,5 +79,10 @@ describe('pickTabsToSleepInRun', () => {
   // It may still be open because its page is asking "Leave site?", so it must not lose its text.
   it('leaves out tabs that the same run parks', () => {
     expect(pickTabsToSleepInRun([old, tab(2)], run, NOW).map(({ id }) => id)).toEqual([2]);
+  });
+
+  it('sleeps old tabs too when parking is off', () => {
+    const picked = pickTabsToSleepInRun([old, tab(2)], { ...run, parksTabs: false }, NOW);
+    expect(picked.map(({ id }) => id)).toEqual([1, 2]);
   });
 });

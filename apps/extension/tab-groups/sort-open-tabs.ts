@@ -12,6 +12,7 @@ import {
   type SavedTasks,
   type TaskSort,
 } from '@tab-organiser/suggestions';
+import { backgroundConsent } from '../ai-provider/chrome-background-consent';
 import { providerChoice } from '../ai-provider/chrome-provider-choice';
 import { loadDecisionModel } from '../ai-provider/decision-choice';
 import { budgetSettings } from '../tab-budget/chrome-budget-settings';
@@ -24,18 +25,22 @@ import { unsentSites } from './unsent-sites';
 const KEEP_ALIVE_MS = 20_000;
 
 /**
- * Sorts the open tabs into tasks with the user's chosen model, and the decision model if one is on, and saves each part as it finishes. Works in the
- * popup and the service worker. Only pages without a saved task are sent. If the model isn't ready,
- * only saved tasks and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved.
- * Fails, with nothing sent, if the protected sites can't be read.
+ * Sorts the open tabs into tasks with the user's chosen model, and the decision model if one is on,
+ * and saves each part as it finishes. Works in the popup and the service worker. Only pages without
+ * a saved task are sent. If the model isn't ready, only saved tasks and clear matches are used, and
+ * `ai` is "off". Incognito tabs are neither sent nor saved. Fails, with nothing sent, if the
+ * protected sites can't be read. Set `inBackground` when nobody opened a page for it: then a model
+ * that isn't on this computer is only used if the user agreed to that.
  */
-export async function sortOpenTabs(): Promise<TaskSort> {
+export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskSort> {
   // One at a time across the popup and the service worker, so no page is sent by both.
   return await navigator.locks.request('sortTasks', async () => {
     const tabs = (await readTabsWithGroupNames()).filter(({ incognito }) => !incognito);
     const { protectedSites } = await budgetSettings.load();
     const settings = await providerChoice.load();
-    const isReady = (await getModelStatus(settings)).state === 'ready';
+    // Checked on the same settings the request uses, so a new provider can't slip in between.
+    const mayAsk = !inBackground || (await backgroundConsent.isGiven(settings));
+    const isReady = mayAsk && (await getModelStatus(settings)).state === 'ready';
     const decision = await loadDecisionModel();
     const openUrls = tabs.map(({ url }) => url);
     const save = (found: SavedTasks) => savedTasks.save(found, openUrls, Date.now());
@@ -73,12 +78,19 @@ async function readTabsWithGroupNames(): Promise<OpenTab[]> {
   return tabs.map((tab) => {
     const groupId = groupIds.get(tab.id) ?? browser.tabGroups.TAB_GROUP_ID_NONE;
     const isGrouped = groupId !== browser.tabGroups.TAB_GROUP_ID_NONE;
-    return { ...tab, isGrouped, task: names.get(groupId) };
+    const groupTitle = names.get(groupId);
+    return {
+      ...tab,
+      isGrouped,
+      task: groupTitle,
+      ...(isGrouped && { groupId }),
+      ...(groupTitle && { groupTitle }),
+    };
   });
 }
 
 /** Keeps the service worker running until each reply or answer is there. */
-function keepingAwake<F extends (...args: never[]) => Promise<unknown>>(ask: F): F {
+export function keepingAwake<F extends (...args: never[]) => Promise<unknown>>(ask: F): F {
   return (async (...args: Parameters<F>) => {
     const keepAlive = setInterval(() => void browser.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
     try {

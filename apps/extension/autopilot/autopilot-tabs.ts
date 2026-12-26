@@ -1,33 +1,70 @@
+import { createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
+import { summarizeTabs, type TabsSummary } from '@tab-organiser/suggestions';
+import { backgroundConsent } from '../ai-provider/chrome-background-consent';
+import { providerChoice } from '../ai-provider/chrome-provider-choice';
 import { isFocusing } from '../focus-mode/focus-tabs';
+import type { OpenTab } from '../open-tabs/open-tab';
 import { parkList } from '../park-list/chrome-park-list';
 import { parkOpenTabs, readParkedTabs, restoreParkedTabs } from '../park-list/park-open-tabs';
-import { budgetSettingsStore } from '../tab-budget/chrome-budget-settings';
-import type { OpenTab } from '../open-tabs/open-tab';
-import { readOpenTabs } from '../open-tabs/read-open-tabs';
+import { reopenPagesTogether, sessionList } from '../sessions/chrome-sessions';
+import type { Session } from '../sessions/session-list';
+import { budgetSettings, budgetSettingsStore } from '../tab-budget/chrome-budget-settings';
 import { ageThresholdStore } from '../tab-cleanup/chrome-age-threshold';
+import { keepingAwake, readTabsWithTasks } from '../tab-groups/sort-open-tabs';
+import { unsentSites } from '../tab-groups/unsent-sites';
 import type { LoggedRun } from './activity-log';
+import { showAutopilotStarted } from './autopilot-notification';
 import { isActive } from './autopilot-state';
-import { activityLog, autopilotState, sleepSettings } from './chrome-autopilot-store';
+import {
+  activityLog,
+  autopilotIntro,
+  autopilotState,
+  sleepSettings,
+  stepSettings,
+} from './chrome-autopilot-store';
+import { describeLater } from './describe-run';
+import { runFirstTime } from './first-run';
+import { collapseSleepingGroups, groupOpenTabs, pickOpenTabsToGroup } from './group-open-tabs';
 import { loadRules } from './load-rules';
+import { pickTabsToSave, splitByGroup, splitByTask } from './pick-groups';
 import { JUST_USED_MS, pickTabsToPark } from './pick-tabs-to-park';
 import { pickTabsToSleepInRun, type SleepRules } from './pick-tabs-to-sleep';
 import {
   runAutopilot,
   settleCutOffRuns,
   type ActionResult,
+  type AutopilotAction,
   type AutopilotRun,
 } from './run-autopilot';
+import { findGroupedAndSaved, nameOfGroup, saveOpenGroup } from './save-open-groups';
 import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
-import { undoRun, type RunUndoCounts } from './undo-run';
+import { summarizeDueSessions } from './summarize-saved-groups';
+import { undoGroups, undoRun, undoSaves, type RunUndoCounts } from './undo-run';
+
+const groupAction: AutopilotAction = {
+  kind: 'group',
+  pick: pickOpenTabsToGroup,
+  split: splitByTask,
+  perform: async (tabIds) => groupOpenTabs(tabIds, await chromeRun.loadRules()),
+};
 
 const chromeRun: AutopilotRun = {
   log: activityLog,
   isAllowed: async () => isActive(await autopilotState.load(), Date.now()) && !(await isFocusing()),
-  loadRules: () => loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load),
-  readTabs: readOpenTabs,
-  // Grouping (#30) goes here, before parking. Sleeping is last, as a tab about to be parked needs no
-  // sleep, and Chrome can change a tab's id when it goes to sleep.
+  loadRules: () =>
+    loadRules(budgetSettingsStore, ageThresholdStore, sleepSettings.load, stepSettings.load),
+  readTabs: readTabsWithTasks,
+  // Saving comes before grouping, so old tabs aren't grouped and closed before the user has seen the
+  // group. Sleeping is last, as a tab about to close needs no sleep, and Chrome can change a tab's
+  // id when it goes to sleep.
   actions: [
+    {
+      kind: 'save',
+      pick: pickTabsToSave,
+      split: splitByGroup,
+      perform: async (tabIds, at) => saveOpenGroup(tabIds, await chromeRun.loadRules(), at),
+    },
+    groupAction,
     { kind: 'park', pick: pickTabsToPark, perform: park },
     { kind: 'sleep', pick: pickTabsToSleepInRun, perform: sleep },
   ],
@@ -38,34 +75,136 @@ const chromeRun: AutopilotRun = {
  * for that. Asked inside the run, so the log says why if the check fails.
  */
 export async function runOnOpenTabs(at: number): Promise<void> {
-  await runAutopilot(at, chromeRun);
+  if (await isFirstRun()) {
+    await runFirstTime(at, {
+      log: activityLog,
+      isAllowed: chromeRun.isAllowed,
+      group: () => runAutopilot(at, { ...chromeRun, actions: [groupAction] }),
+      describeLater: async () => describeLater(await previewRun(at)),
+      tell: showAutopilotStarted,
+      finish: autopilotIntro.finishFirstRun,
+    });
+    return;
+  }
+  await runAutopilot(at, {
+    ...chromeRun,
+    loadRules: async () => {
+      // Fails if it is damaged, and then the run does nothing and says so.
+      await autopilotIntro.load();
+      return chromeRun.loadRules();
+    },
+  });
+  await tidyUpAfterRun();
+}
+
+/** False if it can't be read. The run itself fails then. */
+async function isFirstRun(): Promise<boolean> {
+  return autopilotIntro.load().then(
+    ({ firstRun }) => firstRun === 'pending',
+    () => false,
+  );
 }
 
 /** Completes the log of runs that Chrome stopped half way. Not while a run is going. */
 export async function settleLog(): Promise<void> {
-  await settleCutOffRuns(activityLog, readParkedTabs, readSleepingUrls);
+  await settleCutOffRuns(activityLog, readParkedTabs, readSleepingUrls, findGroupedAndSaved);
 }
 
-/** The titles of the tabs a run would act on. `toSleep` is missing if it only parks. */
-export type RunPreview = { toPark: string[]; toSleep?: string[] };
+/**
+ * What a run would act on: the titles of tabs, and the names of groups. A step that is off is
+ * missing. Grouping isn't in it, because tabs can still be sorted before then.
+ */
+export type RunPreview = {
+  groups: boolean;
+  toSave?: { name: string; titles: string[] }[];
+  toPark?: string[];
+  toSleep?: string[];
+};
 
 /** What a run at time `at` would do, if no tabs are used before then. Fails if a run would now. */
 export async function previewRun(at: number): Promise<RunPreview> {
   const rules = await chromeRun.loadRules();
-  const tabs = await readOpenTabs();
+  const tabs = await readTabsWithTasks();
   return {
-    toPark: titlesOf(pickTabsToPark(tabs, rules, at)),
+    groups: rules.groupsTabs,
+    ...(rules.saveAfterMs !== undefined && {
+      toSave: splitByGroup(pickTabsToSave(tabs, rules, at)).map((groupTabs) => ({
+        name: groupTabs[0] ? nameOfGroup(groupTabs[0]) : '',
+        titles: titlesOf(groupTabs),
+      })),
+    }),
+    ...(rules.parksTabs && { toPark: titlesOf(pickTabsToPark(tabs, rules, at)) }),
     ...(rules.sleepAfterMs !== undefined && {
       toSleep: titlesOf(pickTabsToSleepInRun(tabs, rules, at)),
     }),
   };
 }
 
-/** Restores the tabs of one run that are still parked, and puts the next run off. */
-export async function undoLoggedRun(run: LoggedRun): Promise<RunUndoCounts> {
-  // First, so a run can't park the tabs again right after they open.
+/** How undoing a whole run went. `parking` is about parked tabs, the rest about groups. */
+export type UndoResult = {
+  parking: RunUndoCounts;
+  ungrouped: number;
+  reopened: number;
+  failedToReopen: number;
+};
+
+/**
+ * Undoes one run, and puts the next run off: restores its tabs that are still parked, takes tabs out
+ * of the groups it made, and opens the groups it saved. Their sessions stay saved.
+ */
+export async function undoLoggedRun(run: LoggedRun): Promise<UndoResult> {
+  // First, so a run can't act on the tabs again right after they open.
   await autopilotState.postpone(Date.now());
-  return undoRun(run, readParkedTabs, restoreParkedTabs);
+  const readTabs = readTabsWithTasks;
+  const ungrouped = await undoGroups(run, {
+    readTabs,
+    ungroup: async (tabIds) => {
+      await browser.tabs.ungroup(tabIds as [number, ...number[]]);
+    },
+  });
+  await activityLog.markUndone(run.at, ungrouped);
+  const saves = await undoSaves(run, { readTabs, reopen: reopenPagesTogether });
+  await activityLog.markUndone(run.at, saves.undone);
+  return {
+    parking: await undoRun(run, readParkedTabs, restoreParkedTabs),
+    ungrouped: ungrouped.length,
+    reopened: saves.opened,
+    failedToReopen: saves.failed,
+  };
+}
+
+/** Only for looks and extras, so a failure isn't worth a problem in the log. */
+async function tidyUpAfterRun(): Promise<void> {
+  try {
+    if (!(await chromeRun.isAllowed())) return;
+    if ((await chromeRun.loadRules()).sleepAfterMs !== undefined) await collapseSleepingGroups();
+    // Without an AI the sessions wait for their summary, so no try is used up.
+    if (!(await canSummarize())) return;
+    await summarizeDueSessions(sessionList, summarizeSession, chromeRun.isAllowed);
+  } catch (e: unknown) {
+    console.error('Tidying up after a run failed:', e);
+  }
+}
+
+/** Writes a summary with the user's AI. Fails if they haven't agreed to use it in the background. */
+async function summarizeSession({ pages }: Session): Promise<TabsSummary | undefined> {
+  const { protectedSites } = await budgetSettings.load();
+  const settings = await providerChoice.load();
+  if (!(await backgroundConsent.isGiven(settings))) throw new Error('No consent.');
+  return summarizeTabs({
+    tabs: pages.map(({ url, title }, id) => ({ id, url, title, pinned: false, audible: false })),
+    ai: keepingAwake<Ai>(createAi(settings)),
+    unsentSites: unsentSites(settings, protectedSites),
+  });
+}
+
+/** Whether the AI is ready, and may be used while the user isn't looking. */
+async function canSummarize(): Promise<boolean> {
+  const settings = await providerChoice.load();
+  return (
+    (await backgroundConsent.isGiven(settings)) &&
+    (await getModelStatus(settings)).state === 'ready'
+  );
 }
 
 function titlesOf(tabs: OpenTab[]): string[] {
@@ -84,7 +223,10 @@ async function park(tabIds: number[], at: number): Promise<ActionResult> {
   const entries = saved.filter(({ parkedAt }) => parkedAt === at);
   const missing = parkedUrls.filter((each) => !entries.some(({ url }) => url === each));
   return {
-    done: [...entries, ...missing.map((url) => ({ url, title: url }))],
+    done: [
+      ...entries.map(({ url, title }) => ({ url, title })),
+      ...missing.map((url) => ({ url, title: url })),
+    ],
     ...(backUpError !== undefined && { problem: `Not copied to bookmarks: ${backUpError}` }),
   };
 }

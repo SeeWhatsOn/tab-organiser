@@ -1,15 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { loadRules } from './load-rules';
 import type { SleepSettings } from './sleep-settings';
+import type { StepSettings } from './step-settings';
 
 const HOUR = 60 * 60_000;
 const SAVED = { maxTabs: 100, protectedSites: ['mail.test'], nudges: true };
 
 const fakeStore = (value: unknown) => ({ get: async () => value, set: async () => undefined });
-const load = (budget: unknown, staleAfterHours: unknown, sleep?: SleepSettings) =>
-  loadRules(fakeStore(budget), fakeStore(staleAfterHours), async () => ({
-    ...(sleep ?? { idleMinutes: 120, inAutopilot: false }),
-  }));
+const STEPS: StepSettings = {
+  group: false,
+  save: false,
+  park: true,
+  sortInBackground: false,
+  saveAfterMinutes: 2880,
+};
+const noSteps = async () => STEPS;
+const load = (
+  budget: unknown,
+  staleAfterHours: unknown,
+  sleep: SleepSettings = { idleMinutes: 120, inAutopilot: false },
+  steps: Partial<StepSettings> = {},
+) =>
+  loadRules(
+    fakeStore(budget),
+    fakeStore(staleAfterHours),
+    async () => sleep,
+    async () => ({ ...STEPS, ...steps }),
+  );
 
 const noSleeping = async () => ({ idleMinutes: 120, inAutopilot: false });
 
@@ -19,6 +36,8 @@ describe('loadRules', () => {
       maxTabs: 100,
       protectedSites: ['mail.test'],
       staleAfterMs: 72 * HOUR,
+      parksTabs: true,
+      groupsTabs: false,
     });
   });
 
@@ -29,11 +48,21 @@ describe('loadRules', () => {
     expect(parksOnly).not.toHaveProperty('sleepAfterMs');
   });
 
+  it('includes each step only if it is on', async () => {
+    const all = await load(SAVED, 72, undefined, { group: true, save: true, saveAfterMinutes: 40 });
+    expect(all).toMatchObject({ groupsTabs: true, saveAfterMs: (40 / 60) * HOUR });
+    const none = await load(SAVED, 72, undefined, { park: false });
+    expect(none).toMatchObject({ parksTabs: false, groupsTabs: false });
+    expect(none).not.toHaveProperty('saveAfterMs');
+  });
+
   it('uses the defaults when nothing has been saved', async () => {
     expect(await load(undefined, undefined)).toEqual({
       maxTabs: 30,
       protectedSites: [],
       staleAfterMs: 168 * HOUR,
+      parksTabs: true,
+      groupsTabs: false,
     });
   });
 
@@ -56,12 +85,17 @@ describe('loadRules', () => {
       },
       set: async () => undefined,
     };
-    await expect(loadRules(broken, fakeStore(72), noSleeping)).rejects.toThrow('storage is broken');
-    await expect(loadRules(fakeStore(SAVED), broken, noSleeping)).rejects.toThrow(
+    await expect(loadRules(broken, fakeStore(72), noSleeping, noSteps)).rejects.toThrow(
       'storage is broken',
     );
-    await expect(loadRules(fakeStore(SAVED), fakeStore(72), broken.get)).rejects.toThrow(
+    await expect(loadRules(fakeStore(SAVED), broken, noSleeping, noSteps)).rejects.toThrow(
       'storage is broken',
     );
+    await expect(loadRules(fakeStore(SAVED), fakeStore(72), broken.get, noSteps)).rejects.toThrow(
+      'storage is broken',
+    );
+    await expect(
+      loadRules(fakeStore(SAVED), fakeStore(72), noSleeping, broken.get),
+    ).rejects.toThrow('storage is broken');
   });
 });
