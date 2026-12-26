@@ -51,13 +51,13 @@ export function OverviewPage() {
 
   const snapshots = tabs.flatMap(toSnapshot);
   const protectedSites = budgetSettings?.protectedSites;
-  const isModelReady = modelSetup.status?.state === 'ready';
+
   // Chrome can reopen this page in the background, and then no tabs should be sent yet.
-  const canAsk = isModelReady && !document.hidden;
+  const aiToUse = document.hidden ? undefined : modelSetup.toUse;
   const { ai, retry } = useAiSuggestions(
     snapshots,
     now,
-    canAsk && settings && protectedSites ? { settings, protectedSites } : undefined,
+    aiToUse && protectedSites ? { settings: aiToUse, protectedSites } : undefined,
   );
   const suggestions = useCloseSuggestions({ tabs, now }, staleAfterHours, protectedSites, setError);
   const cleanup = useTabCleanup(loadTabs, setError);

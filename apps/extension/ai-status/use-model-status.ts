@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { downloadModel, type ModelSettings, type ModelStatus } from '@tab-organiser/ai';
 import { getProviderStatus } from '../ai-provider/provider-status';
+import { findReadyAi, type ReadyAi } from '../ai-provider/ready-ai';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
 
@@ -10,13 +11,16 @@ const DOWNLOAD_CHECK_MS = 3_000;
 export type ModelSetup = {
   /** Undefined until the first check finishes. */
   status: ModelStatus | undefined;
+  /** The AI to use now: the chosen one, or its backup. Undefined if none is ready. */
+  toUse: ModelSettings | undefined;
+  isBackup: boolean;
   /** Undefined when a download is running but Chrome hasn't told this popup how far it is. */
   percent: number | undefined;
   download(): void;
 };
 
 /** A status and the settings it belongs to, so a late answer can't describe another model. */
-type Checked = { settings: ModelSettings; status: ModelStatus; percent?: number };
+type Checked = ReadyAi & { settings: ModelSettings; percent?: number };
 
 /** Checks the chosen model when it is loaded or changed, and follows a download until it ends. */
 export function useModelStatus(
@@ -24,15 +28,20 @@ export function useModelStatus(
   showError: ShowError,
 ): ModelSetup {
   const [checked, setChecked] = useState<Checked>();
-  const { status, percent } = checked && checked.settings === settings ? checked : {};
+  const {
+    status,
+    percent,
+    toUse,
+    isBackup = false,
+  }: Partial<Checked> = checked && checked.settings === settings ? checked : {};
 
   useEffect(() => {
     if (!settings) return undefined;
     const current = settings;
     let isCurrent = true;
     function check() {
-      getProviderStatus(current).then((next) => {
-        if (isCurrent) setChecked({ settings: current, status: next });
+      findReadyAi(current, getProviderStatus).then((next) => {
+        if (isCurrent) setChecked({ settings: current, ...next });
       });
     }
     if (!status) check();
@@ -62,9 +71,9 @@ export function useModelStatus(
     downloadModel(settings, (next) => update({ status: { state: 'downloading' }, percent: next }))
       .catch((e: unknown) => showError(`The AI download failed: ${errorMessage(e)}`))
       // After a failure, the fresh status brings the download button back.
-      .then(() => getProviderStatus(settings))
-      .then((next) => update({ status: next }));
+      .then(() => findReadyAi(settings, getProviderStatus))
+      .then(update);
   }
 
-  return { status, percent, download };
+  return { status, percent, toUse, isBackup, download };
 }

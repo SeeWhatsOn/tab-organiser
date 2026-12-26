@@ -1,7 +1,9 @@
-import { createAi, getModelStatus, type Ai } from '@tab-organiser/ai';
+import { createAi, type Ai, type ModelSettings } from '@tab-organiser/ai';
 import { summarizeTabs, type TabsSummary } from '@tab-organiser/suggestions';
 import { backgroundConsent } from '../ai-provider/chrome-background-consent';
 import { providerChoice } from '../ai-provider/chrome-provider-choice';
+import { getProviderStatus } from '../ai-provider/provider-status';
+import { findReadyAi } from '../ai-provider/ready-ai';
 import { isFocusing } from '../focus-mode/focus-tabs';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { parkList } from '../park-list/chrome-park-list';
@@ -190,18 +192,18 @@ async function tidyUpAfterRun(): Promise<void> {
     // Fails if a setting is damaged, so nothing more happens then.
     if ((await chromeRun.loadRules()).sleepAfterMs !== undefined) await collapseSleepingGroups();
     // Without an AI the sessions wait for their summary, so no try is used up.
-    if (!(await canSummarize())) return;
+    if (!(await findBackgroundAi())) return;
     await summarizeDueSessions(sessionList, summarizeSession, chromeRun.isAllowed);
   } catch (e: unknown) {
     console.error('Tidying up after a run failed:', e);
   }
 }
 
-/** Writes a summary with the user's AI. Fails if they haven't agreed to use it in the background. */
+/** Writes a summary. Fails if no AI is ready that may be used in the background. */
 async function summarizeSession({ pages }: Session): Promise<TabsSummary | undefined> {
   const { protectedSites } = await budgetSettings.load();
-  const settings = await providerChoice.load();
-  if (!(await backgroundConsent.isGiven(settings))) throw new Error('No consent.');
+  const settings = await findBackgroundAi();
+  if (!settings) throw new Error('No AI is ready.');
   return summarizeTabs({
     tabs: pages.map(({ url, title }, id) => ({ id, url, title, pinned: false, audible: false })),
     ai: keepingAwake<Ai>(createAi(settings)),
@@ -209,13 +211,10 @@ async function summarizeSession({ pages }: Session): Promise<TabsSummary | undef
   });
 }
 
-/** Whether the AI is ready, and may be used while the user isn't looking. */
-async function canSummarize(): Promise<boolean> {
-  const settings = await providerChoice.load();
-  return (
-    (await backgroundConsent.isGiven(settings)) &&
-    (await getModelStatus(settings)).state === 'ready'
-  );
+/** The AI that is ready and may be used while the user isn't looking, if there is one. */
+async function findBackgroundAi(): Promise<ModelSettings | undefined> {
+  const { toUse } = await findReadyAi(await providerChoice.load(), getProviderStatus);
+  return toUse && (await backgroundConsent.isGiven(toUse)) ? toUse : undefined;
 }
 
 function titlesOf(tabs: OpenTab[]): string[] {

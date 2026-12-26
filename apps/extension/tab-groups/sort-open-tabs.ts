@@ -1,11 +1,4 @@
-import {
-  compareTexts,
-  createAi,
-  createDecide,
-  getModelStatus,
-  type Ai,
-  type Decide,
-} from '@tab-organiser/ai';
+import { compareTexts, createAi, createDecide, type Ai, type Decide } from '@tab-organiser/ai';
 import {
   applySavedTasks,
   sortTasks,
@@ -15,6 +8,8 @@ import {
 import { backgroundConsent } from '../ai-provider/chrome-background-consent';
 import { providerChoice } from '../ai-provider/chrome-provider-choice';
 import { loadDecisionModel } from '../ai-provider/decision-choice';
+import { getProviderStatus } from '../ai-provider/provider-status';
+import { findReadyAi } from '../ai-provider/ready-ai';
 import { budgetSettings } from '../tab-budget/chrome-budget-settings';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
@@ -27,8 +22,8 @@ const KEEP_ALIVE_MS = 20_000;
 /**
  * Sorts the open tabs into tasks with the user's chosen model, and the decision model if one is on,
  * and saves each part as it finishes. Works in the popup and the service worker. Only pages without
- * a saved task are sent. If the model isn't ready, only saved tasks and clear matches are used, and
- * `ai` is "off". Incognito tabs are neither sent nor saved. Fails, with nothing sent, if the
+ * a saved task are sent. If a local model isn't ready, Chrome's own AI sorts instead. If that isn't
+ * ready either, only saved tasks and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved. Fails, with nothing sent, if the
  * protected sites can't be read. Set `inBackground` when nobody opened a page for it: then a model
  * that isn't on this computer is only used if the user agreed to that.
  */
@@ -37,18 +32,20 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
   return await navigator.locks.request('sortTasks', async () => {
     const tabs = (await readTabsWithGroupNames()).filter(({ incognito }) => !incognito);
     const { protectedSites } = await budgetSettings.load();
-    const settings = await providerChoice.load();
+    const chosen = await providerChoice.load();
+    const { toUse, isBackup } = await findReadyAi(chosen, getProviderStatus);
+    const settings = toUse ?? chosen;
     // Checked on the same settings the request uses, so a new provider can't slip in between.
     const mayAsk = !inBackground || (await backgroundConsent.isGiven(settings));
-    const isReady = mayAsk && (await getModelStatus(settings)).state === 'ready';
-    const decision = await loadDecisionModel();
+    // The decision model runs in Ollama too. If that has stopped, asking it would stop the sort.
+    const decision = isBackup ? undefined : await loadDecisionModel();
     const openUrls = tabs.map(({ url }) => url);
     const save = (found: SavedTasks) => savedTasks.save(found, openUrls, Date.now());
     const result = await sortTasks({
       tabs,
       saved: await savedTasks.load(Date.now()),
       compareTexts,
-      ai: isReady ? keepingAwake<Ai>(createAi(settings)) : undefined,
+      ai: toUse && mayAsk ? keepingAwake<Ai>(createAi(settings)) : undefined,
       // If it fails, nothing is sorted, and its message says what to fix.
       decide: decision && keepingAwake<Decide>(createDecide(decision, location.origin)),
       unsentSites: unsentSites(settings, protectedSites),
