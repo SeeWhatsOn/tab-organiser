@@ -23,7 +23,8 @@ export type StepSettings = {
 
 const TWO_DAYS = 2 * 24 * 60;
 
-const NEW_USER: StepSettings = {
+/** The steps a new user starts with. */
+export const NEW_USER: StepSettings = {
   group: true,
   save: true,
   park: false,

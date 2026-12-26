@@ -17,7 +17,7 @@ export type Intro = {
   /** Makes the offer, unless the user has had it or started with Autopilot on. */
   offerOnce(): Promise<void>;
   answerOffer(): Promise<void>;
-  /** Call before turning Autopilot on. Sets up the first run and the notice, once. */
+  /** Call before turning Autopilot or a new step on. Sets up the first run and the notice, once. */
   start(): Promise<void>;
   finishFirstRun(): Promise<void>;
   dismissNotice(): Promise<void>;
@@ -50,7 +50,8 @@ export function createIntro(store: SharedValue<IntroState>): Intro {
       store.inTurn(async () => {
         const state = parseIntro(await store.get());
         if (state?.firstRun === 'done') return;
-        await store.set({ offer: 'answered', firstRun: 'pending', notice: 'pending' });
+        const notice = state?.notice ?? 'pending';
+        await store.set({ offer: 'answered', firstRun: 'pending', notice });
       }),
     finishFirstRun: () => change({ firstRun: 'done' }),
     dismissNotice: () => change({ notice: 'seen' }),

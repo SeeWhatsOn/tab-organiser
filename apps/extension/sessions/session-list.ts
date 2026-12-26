@@ -116,7 +116,7 @@ export function createSessionList(store: SharedValue, newId: () => string): Sess
       const id = newId();
       let result: { session: Session; earlier?: Session } | undefined;
       await change((sessions) => {
-        const earlier = sessions.find((session) => isForTask(session, task));
+        const earlier = findForTask(sessions, { task, pages, needsTitle });
         const session: Session = {
           ...(earlier ?? { id, name: name.trim(), summary: '', createdAt: now, task }),
           // All the pages are kept, because only some of the session may have been open.
@@ -153,6 +153,25 @@ export function createSessionList(store: SharedValue, newId: () => string): Sess
 
 function lastSaved({ savedAt, createdAt }: Session): number {
   return savedAt ?? createdAt;
+}
+
+/**
+ * The session to add to. The one that shares a page comes first, because groups without a name go by
+ * the title of a page, and unrelated ones can have the same. One saved without a name never joins a
+ * session on its title alone.
+ */
+function findForTask(
+  sessions: readonly Session[],
+  {
+    task,
+    pages,
+    needsTitle,
+  }: { task: string; pages: readonly SessionPage[]; needsTitle?: boolean },
+): Session | undefined {
+  const urls = new Set(pages.map(({ url }) => url));
+  const forTask = sessions.filter((session) => isForTask(session, task));
+  const sharing = forTask.find((session) => session.pages.some(({ url }) => urls.has(url)));
+  return sharing ?? (needsTitle ? undefined : forTask[0]);
 }
 
 // By the task it was saved for, never by name: a focus is named after the one group it left open.

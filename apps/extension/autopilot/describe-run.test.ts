@@ -28,7 +28,14 @@ describe('describeLater', () => {
   it('says what the first run left for later, with the names of the groups', () => {
     const preview = { groups: true, toSave: [group('Japan'), group('Tax')], toSleep: ['A'] };
     expect(describeLater(preview)).toBe(
-      'Later runs would put 1 tab to sleep, and save and close these groups: Japan, Tax.',
+      'Later runs would put 1 tab to sleep (A), and save and close these groups: Japan, Tax.',
+    );
+  });
+
+  it('names five tabs at most', () => {
+    const toSleep = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    expect(describeLater({ groups: true, toSleep })).toBe(
+      'Later runs would put 7 tabs to sleep (A, B, C, D, E and 2 more).',
     );
   });
 

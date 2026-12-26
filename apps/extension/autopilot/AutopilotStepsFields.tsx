@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
 import { BackgroundSortFields } from './BackgroundSortFields';
-import { onAutopilotChange, sleepSettings, stepSettings } from './chrome-autopilot-store';
+import { autopilotStores, onAutopilotChange } from './chrome-autopilot-store';
 import { describeIdleTime } from './describe-idle-time';
 import { SaveTimeField } from './SaveTimeField';
 import type { SleepSettings } from './sleep-settings';
 import type { StepSettings } from './step-settings';
+import { changeSteps, readStepsToShow } from './turn-on';
 
 const IDLE_CHOICES = [30, 60, 120, 240, 480, 1440];
 
@@ -24,10 +25,10 @@ export function AutopilotStepsFields({
 
   useEffect(() => {
     function reload() {
-      Promise.all([stepSettings.loadForEditing(), sleepSettings.loadForEditing()])
-        .then(([savedSteps, savedSleep]) => {
-          setSteps(savedSteps);
-          setSleep(savedSleep);
+      readStepsToShow(autopilotStores)
+        .then((saved) => {
+          setSteps(saved.steps);
+          setSleep(saved.sleep);
         })
         .catch((e: unknown) => showError(`Could not read Autopilot’s steps: ${errorMessage(e)}`));
     }
@@ -40,8 +41,10 @@ export function AutopilotStepsFields({
     showError();
     saving.catch((e: unknown) => showError(`Could not save Autopilot’s steps: ${errorMessage(e)}`));
   }
-  const saveSteps = (change: Partial<StepSettings>) => save(stepSettings.save(change));
-  const saveSleep = (change: Partial<SleepSettings>) => save(sleepSettings.save(change));
+  const saveSteps = (change: Partial<StepSettings>) =>
+    save(changeSteps(autopilotStores, { steps: change }));
+  const saveSleep = (change: Partial<SleepSettings>) =>
+    save(changeSteps(autopilotStores, { sleep: change }));
 
   if (!steps || !sleep) return null;
   // A valid saved value may not be one of the choices, so add it rather than show the wrong one.

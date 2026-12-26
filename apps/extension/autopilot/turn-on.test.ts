@@ -4,7 +4,7 @@ import { createAutopilotState } from './autopilot-state';
 import { createIntro } from './intro';
 import { createSleepSettings } from './sleep-settings';
 import { createStepSettings } from './step-settings';
-import { acceptOffer, turnOnAutopilot } from './turn-on';
+import { acceptOffer, changeSteps, readStepsToShow, turnOnAutopilot } from './turn-on';
 
 const NOW = Date.UTC(2026, 11, 26, 12);
 const inMemory = (stored?: unknown) => ({
@@ -65,5 +65,53 @@ describe('acceptOffer', () => {
     await acceptOffer(stores, NOW);
     expect((await stores.state.load()).isOn).toBe(true);
     expect(await stores.steps.load()).toMatchObject({ group: true, save: true, park: false });
+  });
+});
+
+describe('changing steps in Settings', () => {
+  it('never turns parking on for someone who had Autopilot off', async () => {
+    const stores = setUp();
+    expect((await readStepsToShow(stores)).steps).toMatchObject({ group: true, park: false });
+    await changeSteps(stores, { steps: { group: false } });
+    await turnOnAutopilot(stores, NOW);
+    expect(await stores.steps.load()).toMatchObject({ group: false, save: true, park: false });
+  });
+
+  it('keeps sleeping off when it was turned off before turning Autopilot on', async () => {
+    const stores = setUp();
+    expect((await readStepsToShow(stores)).sleep.inAutopilot).toBe(true);
+    await changeSteps(stores, { sleep: { inAutopilot: false } });
+    await turnOnAutopilot(stores, NOW);
+    expect((await stores.sleep.load()).inAutopilot).toBe(false);
+  });
+
+  it.each([
+    { steps: { group: true } },
+    { steps: { save: true } },
+    { sleep: { inAutopilot: true } },
+  ])(
+    'starts with a run that only groups, for someone already using Autopilot: %j',
+    async (change) => {
+      const stores = setUp({ isOn: true });
+      expect((await readStepsToShow(stores)).steps).toMatchObject({ group: false, park: true });
+      await changeSteps(stores, change);
+      expect(await stores.intro.load()).toMatchObject({ firstRun: 'pending', notice: 'pending' });
+      expect((await stores.steps.load()).park).toBe(true);
+    },
+  );
+
+  it('leaves the first run alone when a step is turned off or only a time changes', async () => {
+    const stores = setUp({ isOn: true });
+    await changeSteps(stores, { steps: { park: false, saveAfterMinutes: 40 } });
+    await changeSteps(stores, { sleep: { idleMinutes: 30 } });
+    expect((await stores.intro.load()).firstRun).toBeUndefined();
+  });
+
+  it('does not show a notice again that the user has dismissed', async () => {
+    const stores = setUp({ isOn: true });
+    await changeSteps(stores, { steps: { group: true } });
+    await stores.intro.dismissNotice();
+    await changeSteps(stores, { steps: { save: true } });
+    expect((await stores.intro.load()).notice).toBe('seen');
   });
 });

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
-import { autopilotIntro, autopilotStores, onAutopilotChange } from './chrome-autopilot-store';
+import {
+  autopilotIntro,
+  autopilotState,
+  autopilotStores,
+  onAutopilotChange,
+} from './chrome-autopilot-store';
 import type { IntroState } from './intro';
 import { acceptOffer } from './turn-on';
 
@@ -17,12 +22,15 @@ export function AutopilotNotice({
   showError: ShowError;
 }) {
   const [intro, setIntro] = useState<IntroState>({});
+  const [isOn, setIsOn] = useState(false);
 
   useEffect(() => {
     const reload = () =>
-      void autopilotIntro
-        .load()
-        .then(setIntro)
+      void Promise.all([autopilotIntro.load(), autopilotState.load()])
+        .then(([savedIntro, state]) => {
+          setIntro(savedIntro);
+          setIsOn(state.isOn);
+        })
         .catch((e: unknown) => showError(errorMessage(e)));
     reload();
     return onAutopilotChange(reload);
@@ -53,7 +61,7 @@ export function AutopilotNotice({
       </section>
     );
   }
-  if (intro.notice === 'pending') {
+  if (intro.notice === 'pending' && isOn) {
     return (
       <section className="autopilot autopilot-notice" aria-labelledby="autopilot-notice-heading">
         <h2 id="autopilot-notice-heading">Autopilot is on</h2>

@@ -229,7 +229,7 @@ Turn each step on or off, and change its time, on the settings page. **Save grou
 | **The first run** | Only groups. A notification and the log say what it would sleep or save later |
 | **What it leaves alone** | Protected tabs, the tab in view in each window (both halves of a split view), incognito tabs and pages that aren't on the web. It never closes a tab used in the last 10 minutes, counted from when you leave the tab |
 | **Groups you made** | It never moves tabs out of them, but it does save and close them once unused. A group with a protected tab, or the tab in view, stays open |
-| **Saving a group** | The whole group is saved before any tab closes. If saving fails, nothing closes. A tab you go back to while the others close stays open, and out of the session. Saving the same task again adds to its session, so there is no second copy |
+| **Saving a group** | The whole group is saved before any tab closes. If saving fails, nothing closes. A tab you go back to while the others close stays open, and out of the session. Saving the same task again adds to its session, so there is no second copy. A group without a name only joins a session it shares a page with |
 | **Names and summaries** | Your AI writes 1 or 2 sentences from the page titles and addresses, and names a group that has no name. If it isn't ready, the session is saved without them and it tries again after later runs |
 | **When it runs** | Every hour, or a time you pick from 15 minutes to 24 hours |
 | **When it waits** | After you turn it on, resume it, start Chrome or wake the computer, the next run is at least 30 minutes away (15 if it runs every 15 minutes). Missed runs are skipped, not caught up. It also waits while you focus |

@@ -1,7 +1,7 @@
 import type { SavedAutopilotState } from './autopilot-state';
 import type { Intro } from './intro';
-import type { SavedSleepSettings } from './sleep-settings';
-import type { SavedStepSettings } from './step-settings';
+import type { SavedSleepSettings, SleepSettings } from './sleep-settings';
+import { NEW_USER, type SavedStepSettings, type StepSettings } from './step-settings';
 
 /** The saved values that turning Autopilot on changes. */
 export type AutopilotStores = {
@@ -41,4 +41,34 @@ export async function acceptOffer(stores: AutopilotStores, now: number): Promise
   await stores.sleep.save({ inAutopilot: true });
   await stores.steps.save({ group: true, save: true, sortInBackground: true });
   if (!isOn) await stores.state.turnOn(now);
+}
+
+/** The steps as Settings shows them. With Autopilot off and none chosen, those it would start with. */
+export async function readStepsToShow(
+  stores: AutopilotStores,
+): Promise<{ steps: StepSettings; sleep: SleepSettings }> {
+  const [steps, sleep] = await Promise.all([
+    stores.steps.loadForEditing(),
+    stores.sleep.loadForEditing(),
+  ]);
+  if (!(await isYetToStart(stores))) return { steps, sleep };
+  return { steps: NEW_USER, sleep: { ...sleep, inAutopilot: true } };
+}
+
+/** Saves steps chosen in Settings. If one that is new to the user is turned on, the next run only groups. */
+export async function changeSteps(
+  stores: AutopilotStores,
+  { steps, sleep }: { steps?: Partial<StepSettings>; sleep?: Partial<SleepSettings> },
+): Promise<void> {
+  // So the steps that weren't changed are saved as they were shown, with parking off.
+  if (await isYetToStart(stores)) await chooseDefaultSteps(stores);
+  const turnsOn = steps?.group || steps?.save || sleep?.inAutopilot;
+  if (turnsOn && (await stores.state.load()).isOn) await stores.intro.start();
+  if (steps) await stores.steps.save(steps);
+  if (sleep) await stores.sleep.save(sleep);
+}
+
+/** Someone with Autopilot off has not agreed to parking, unlike those who used it before steps. */
+async function isYetToStart({ state, steps }: AutopilotStores): Promise<boolean> {
+  return !(await state.load()).isOn && !(await steps.isChosen());
 }
