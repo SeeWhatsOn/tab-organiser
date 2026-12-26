@@ -58,3 +58,8 @@ export function isOnThisComputer(address: string): boolean {
 function isOllamaCloudModel(model: string): boolean {
   return /[:-]cloud$/.test(model);
 }
+
+/** Whether an address is Ollama's, going by the port it uses unless the user changed it. */
+export function isOllama(address: string): boolean {
+  return URL.canParse(address) && new URL(address).port === '11434';
+}
