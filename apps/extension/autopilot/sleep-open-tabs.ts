@@ -1,5 +1,4 @@
-import { createBudgetSettings } from '../tab-budget/budget-settings';
-import { chromeBudgetSettingsStore } from '../tab-budget/chrome-budget-settings-store';
+import { budgetSettings } from '../tab-budget/chrome-budget-settings';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { countSleptTabs } from '../weekly-recap/chrome-weekly-recap';
@@ -7,8 +6,6 @@ import { sleepSettings } from './chrome-autopilot-store';
 import { pickTabsToSleep, type SleepRules } from './pick-tabs-to-sleep';
 import { minutesToMs } from './sleep-settings';
 import { sleepTabs, type SleepingApi, type SleepResult } from './sleep-tabs';
-
-const budgetSettings = createBudgetSettings(chromeBudgetSettingsStore);
 
 /** The tabs that can be put to sleep now. Fails if a setting that decides this can't be read. */
 export async function findIdleTabs(now: number): Promise<OpenTab[]> {

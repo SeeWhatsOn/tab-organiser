@@ -1,9 +1,6 @@
-import { createBudgetSettings, type BudgetSettingsStore } from '../tab-budget/budget-settings';
-import {
-  createAgeThreshold,
-  hoursToMs,
-  type AgeThresholdStore,
-} from '../tab-cleanup/age-threshold';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createBudgetSettings, type BudgetSettings } from '../tab-budget/budget-settings';
+import { createAgeThreshold, hoursToMs } from '../tab-cleanup/age-threshold';
 import type { AutopilotRules } from './pick-tabs-to-park';
 import { minutesToMs, type SleepSettings } from './sleep-settings';
 
@@ -12,8 +9,8 @@ import { minutesToMs, type SleepSettings } from './sleep-settings';
  * damaged number becomes the default, but here that could park tabs the user chose to keep.
  */
 export async function loadRules(
-  budgetStore: BudgetSettingsStore,
-  ageStore: AgeThresholdStore,
+  budgetStore: SavedValue<BudgetSettings>,
+  ageStore: SavedValue<number>,
   loadSleepSettings: () => Promise<SleepSettings>,
 ): Promise<AutopilotRules> {
   const { maxTabs, protectedSites } = await createBudgetSettings(budgetStore).load();

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createParkList, type ParkListStore } from './park-list';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createParkList } from './park-list';
 import { groupParkedTabs } from './group-parked-tabs';
 
 // Local time, because days are shown in the user's time zone.
@@ -14,7 +15,7 @@ const video = { url: 'https://example.com/video', title: 'Video', parkedAt: NOW 
 function fakeStore(initial?: unknown) {
   let value = initial;
   let last: Promise<unknown> = Promise.resolve();
-  const store: ParkListStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));
@@ -56,14 +57,19 @@ describe('createParkList', () => {
       null,
       { url: 'not a url', title: 'Bad', parkedAt: NOW },
       { url: video.url, title: 'No date' },
-      { ...article, topic: 'Work', starred: true, extra: 1 },
+      { ...article, task: 'Work', starred: true, extra: 1 },
       { ...article, title: 'Repeat' },
-      { ...video, topic: 7, starred: 'yes', closingTabIds: 'x' },
+      { ...video, task: 7, starred: 'yes', closingTabIds: 'x' },
     ];
     expect(await createParkList(fakeStore(stored)).list([])).toEqual([
-      { ...article, topic: 'Work', starred: true },
+      { ...article, task: 'Work', starred: true },
       video,
     ]);
+  });
+
+  it('still reads tabs parked when tasks were called topics', async () => {
+    const list = createParkList(fakeStore([{ ...article, topic: 'Work' }]));
+    expect(await list.list([])).toEqual([{ ...article, task: 'Work' }]);
   });
 
   it('removes one tab and leaves the rest', async () => {
@@ -150,16 +156,16 @@ describe('expiry', () => {
 
 describe('groupParkedTabs', () => {
   const tabs = [
-    { ...article, topic: 'Work', parkedAt: NOW - DAY },
+    { ...article, task: 'Work', parkedAt: NOW - DAY },
     { ...video, parkedAt: NOW - HOUR },
-    { url: 'https://docs.test/plan', title: 'Plan', topic: 'Work', parkedAt: NOW },
-    { url: 'https://docs.test/old', title: 'Old', topic: 'Work', parkedAt: NOW - DAY - HOUR },
+    { url: 'https://docs.test/plan', title: 'Plan', task: 'Work', parkedAt: NOW },
+    { url: 'https://docs.test/old', title: 'Old', task: 'Work', parkedAt: NOW - DAY - HOUR },
   ];
 
   async function grouped(search: string) {
     const parked = await createParkList(fakeStore(tabs)).list([]);
-    return groupParkedTabs(parked, search).map(({ topic, days }) => ({
-      topic,
+    return groupParkedTabs(parked, search).map(({ task, days }) => ({
+      task,
       days: days.map((day) => [
         new Date(day.startsAt).getDate(),
         day.tabs.map(({ title }) => title),
@@ -167,23 +173,23 @@ describe('groupParkedTabs', () => {
     }));
   }
 
-  it('groups by topic, then by day, newest first, with no topic last', async () => {
+  it('groups by task, then by day, newest first, with no task last', async () => {
     expect(await grouped('')).toEqual([
       {
-        topic: 'Work',
+        task: 'Work',
         days: [
           [6, ['Plan']],
           [5, ['Article', 'Old']],
         ],
       },
-      { topic: undefined, days: [[6, ['Video']]] },
+      { task: undefined, days: [[6, ['Video']]] },
     ]);
   });
 
   it.each([
     ['a title in any case', 'VIDEO', ['Video']],
     ['part of an address', 'docs.test', ['Plan', 'Old']],
-    ['a topic', 'work', ['Plan', 'Article', 'Old']],
+    ['a task', 'work', ['Plan', 'Article', 'Old']],
     ['words in any order, across fields', 'plan  work', ['Plan']],
     ['nothing', 'missing', []],
   ])('finds tabs by %s', async (_name, search, titles) => {
@@ -230,12 +236,12 @@ describe('snoozed tabs and tabs set aside for a focus', () => {
     const later = { name: 'Work', startedAt: NOW + HOUR };
     const tabs = [
       snoozed,
-      { ...setAside, topic: 'Trip' },
+      { ...setAside, task: 'Trip' },
       { ...article, url: 'https://example.com/2', focus: later, parkedAt: NOW + HOUR },
-      { ...article, url: 'https://example.com/3', topic: 'Trip' },
+      { ...article, url: 'https://example.com/3', task: 'Trip' },
     ];
-    const shown = groupParkedTabs(tabs, '').map(({ focus, isSnoozed, topic, days }) => ({
-      name: focus ?? (isSnoozed ? 'snoozed' : topic),
+    const shown = groupParkedTabs(tabs, '').map(({ focus, isSnoozed, task, days }) => ({
+      name: focus ?? (isSnoozed ? 'snoozed' : task),
       count: days.flatMap((day) => day.tabs).length,
     }));
     expect(shown).toEqual([

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createParkList, type ParkedTab, type ParkListStore } from './park-list';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createParkList, type ParkedTab } from './park-list';
 import { nextReopenAt, reopenSnoozedTabs, type ReopenApi } from './reopen-snoozed-tabs';
 import { restoreTabs } from './restore-tabs';
 
@@ -22,7 +23,7 @@ function setUp(stored: ParkedTab[]) {
   let value: unknown = stored;
   const openUrls: string[] = [];
   let last: Promise<unknown> = Promise.resolve();
-  const store: ParkListStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));

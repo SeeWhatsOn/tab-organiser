@@ -1,7 +1,7 @@
 import { pageKey } from '@tab-organiser/suggestions';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
-import { savedTopics } from '../tab-groups/chrome-saved-topics';
+import { savedTasks } from '../tab-groups/chrome-saved-tasks';
 import { tabsInView } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
@@ -131,9 +131,9 @@ function idsOf(tabs: Browser.tabs.Tab[]): number[] {
 async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
-  const savedTopic = (await savedTopics.load(Date.now())).get(pageKey(url) ?? '');
+  const savedTask = (await savedTasks.load(Date.now())).get(pageKey(url) ?? '');
   const group = await readGroup(tab.groupId);
-  const topic = group?.title || (typeof savedTopic === 'string' ? savedTopic : undefined);
+  const task = group?.title || (typeof savedTask === 'string' ? savedTask : undefined);
   // Only one half of a split view is active, so the other tabs are needed to know.
   const openTabs = await readOpenTabs();
   const isInView = tab.id !== undefined && tabsInView(openTabs).has(tab.id);
@@ -148,21 +148,21 @@ async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
     isInView,
     incognito,
     lastAccessed,
-    topic,
+    task,
     windowId: tab.windowId,
     index: tab.index,
     ...(group && { group }),
   };
 }
 
-// The user's own name for the tab's group comes before a topic the AI found.
+// The user's own name for the tab's group comes before a task the AI found.
 async function readGroup(groupId: number): Promise<{ title: string; color: string } | undefined> {
   if (groupId === browser.tabGroups.TAB_GROUP_ID_NONE) return undefined;
   try {
     const { title, color } = await browser.tabGroups.get(groupId);
     return { title: title?.trim() ?? '', color };
   } catch {
-    // The group has just gone. The tab can still be parked without a topic.
+    // The group has just gone. The tab can still be parked without a task.
     return undefined;
   }
 }

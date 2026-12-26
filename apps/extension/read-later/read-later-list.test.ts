@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createReadLaterList, type ReadLaterStore } from './read-later-list';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createReadLaterList } from './read-later-list';
 
 const NOW = Date.UTC(2026, 9, 6, 12, 0, 0);
 const LATER = NOW + 60_000;
@@ -10,7 +11,7 @@ const video = { url: 'https://example.com/video', title: 'Video' };
 function fakeStore(initial?: unknown) {
   let value = initial;
   let writes = 0;
-  const store: ReadLaterStore = {
+  const store: SavedValue = {
     get: async () => value,
     set: async (next) => {
       // Copy through JSON, as chrome.storage does.

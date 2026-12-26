@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createBookmarkCopy, type BookmarkCopyStore } from './bookmark-copy';
+import type { SavedValue } from '../saved-values/saved-value';
+import { createBookmarkCopy } from './bookmark-copy';
 
 const page = { url: 'https://example.com/a', title: 'A' };
 
 function setUp(initial?: unknown) {
   let value = initial;
-  const store: BookmarkCopyStore = {
+  const store: SavedValue = {
     get: async () => value,
     set: async (isOn) => {
       value = isOn;

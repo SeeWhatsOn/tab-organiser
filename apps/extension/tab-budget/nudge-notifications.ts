@@ -6,13 +6,13 @@ export const NUDGE = { overBudget: 'over-budget', duplicate: 'duplicate-tab' } a
 // Notifications can show on a lock screen, so they never name a page.
 
 /** Says the user is over budget, and offers to park the oldest tabs. */
-export async function showOverBudget({ over, topicsOver, parkIds }: ParkOffer): Promise<void> {
+export async function showOverBudget({ over, tasksOver, parkIds }: ParkOffer): Promise<void> {
   const count = parkIds.length;
   await show(NUDGE.overBudget, {
-    title: `${describeOver(over, topicsOver)} over your budget`,
+    title: `${describeOver(over, tasksOver)} over your budget`,
     message:
-      topicsOver > 0
-        ? `Park ${count === 1 ? '1 tab' : `${count} tabs`}, starting with the topics you used longest ago?`
+      tasksOver > 0
+        ? `Park ${count === 1 ? '1 tab' : `${count} tabs`}, starting with the tasks you used longest ago?`
         : `Park the ${count === 1 ? 'oldest tab' : `${count} oldest`}?`,
     buttons: [{ title: `Park ${count}` }, { title: 'Not now' }],
     // Shown a few times a day at most, so it can wait for an answer.
@@ -20,10 +20,10 @@ export async function showOverBudget({ over, topicsOver, parkIds }: ParkOffer): 
   });
 }
 
-function describeOver(tabs: number, topics: number): string {
+function describeOver(tabs: number, tasks: number): string {
   const parts = [
     ...(tabs > 0 ? [`${tabs} ${tabs === 1 ? 'tab' : 'tabs'}`] : []),
-    ...(topics > 0 ? [`${topics} ${topics === 1 ? 'topic' : 'topics'}`] : []),
+    ...(tasks > 0 ? [`${tasks} ${tasks === 1 ? 'task' : 'tasks'}`] : []),
   ];
   return parts.join(' and ');
 }

@@ -14,10 +14,10 @@ const tabs = [
   tab(10, 'Cloudy Focus Mix', 'https://radio.example/mixes/cloudy-focus', { audible: true }),
 ];
 
-/** The two tasks should be separate topics. */
-export const workAndHomeTopics: GroupCase = {
+/** The two should be separate tasks. */
+export const workAndHomeTasks: GroupCase = {
   kind: 'groups',
-  name: 'Work and home mixed, as topics',
+  name: 'Work and home mixed, as tasks',
   tabs,
   expect: {
     together: [

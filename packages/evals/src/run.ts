@@ -25,16 +25,16 @@ const { settings, choice, decideChoice } = await readCommand().catch((error: unk
   console.error(errorMessage(error));
   process.exit(1);
 });
-const TOPIC_KINDS = new Set<EvalCase['kind']>([
-  'topics',
-  'topics, one tab at a time',
+const TASK_KINDS = new Set<EvalCase['kind']>([
+  'tasks',
+  'tasks, one tab at a time',
   'new tabs, tier 2 and AI',
 ]);
 const otherCases =
   choice === 'all'
     ? cases
-    : choice === 'topics'
-      ? cases.filter(({ kind }) => TOPIC_KINDS.has(kind))
+    : choice === 'tasks'
+      ? cases.filter(({ kind }) => TASK_KINDS.has(kind))
       : [];
 const decideLabel = decideChoice
   ? ` + ${decideChoice.model}${decideChoice.cutOff === undefined ? '' : ` at ${decideChoice.cutOff}`}`
@@ -112,7 +112,7 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   const score = result?.score ?? 0;
 
   console.log(`${label} | ${percent(score)} | ${seconds.toFixed(1)}s`);
-  if (evalCase.kind === 'topics, one tab at a time') console.log(`Requests: ${replies.length}`);
+  if (evalCase.kind === 'tasks, one tab at a time') console.log(`Requests: ${replies.length}`);
   else if (replies.length > 1) {
     console.log('The first reply could not be read, so it was asked again.');
   }

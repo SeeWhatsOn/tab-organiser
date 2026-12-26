@@ -1,6 +1,6 @@
 import { tab, type GroupCase } from '../src/eval-case';
 
-/** A full window: four topics, sites used for more than one topic, vague titles and lone tabs. */
+/** A full window: four tasks, sites used for more than one task, vague titles and lone tabs. */
 export const messyWindow: GroupCase = {
   kind: 'groups',
   name: 'Messy window of 25 tabs',
@@ -108,7 +108,7 @@ export const messyWindow: GroupCase = {
       'https://www.goodhousekeeping.com/uk/house-and-home/household-advice/wine-stains-wool/',
     ),
   ],
-  // Not scored: calendar, sign in and localhost, which could belong with several topics.
+  // Not scored: calendar, sign in and localhost, which could belong with several tasks.
   expect: {
     together: [
       [2, 9, 13, 18],

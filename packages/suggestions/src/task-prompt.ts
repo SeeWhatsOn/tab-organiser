@@ -4,24 +4,24 @@ import { numberTabs } from './numbered-tabs';
 import { shortAddress } from './short-address';
 import type { TabSnapshot } from './tab-snapshot';
 
-const MAX_TOPICS = 10;
+const MAX_TASKS = 10;
 const MAX_NAME_LENGTH = 40;
 
-/** One request to sort tabs into topics, and how to read its reply. */
-export type TopicQuestion = {
+/** One request to sort tabs into tasks, and how to read its reply. */
+export type TaskQuestion = {
   prompt: string;
   replySchema: ReplySchema;
-  /** Reads each tab's topic. Tabs the model left out aren't in it. Throws if it can't be read. */
+  /** Reads each tab's task. Tabs the model left out aren't in it. Throws if it can't be read. */
   read(reply: string): Map<TabSnapshot, string>;
 };
 
 /**
- * Builds the request. `openTopics` are the topics other open tabs already have. Tested on Gemini
+ * Builds the request. `openTasks` are the tasks other open tabs already have. Tested on Gemini
  * Nano: one line per tab worked better than a table, above all for pages that share a site.
  */
-export function askForTopics(tabs: TabSnapshot[], openTopics: string[]): TopicQuestion {
+export function askForTasks(tabs: TabSnapshot[], openTasks: string[]): TaskQuestion {
   const numbered = numberTabs(tabs);
-  const names = openTopics.map((name) => JSON.stringify(name)).join(', ');
+  const names = openTasks.map((name) => JSON.stringify(name)).join(', ');
   return {
     prompt: [
       'Group related browser tabs. Judge by the subject of the page, not the site it is on. Give each group a short name and the numbers of its tabs. Leave out tabs that do not belong with another tab.',
@@ -34,30 +34,30 @@ export function askForTopics(tabs: TabSnapshot[], openTopics: string[]): TopicQu
       '',
       ...tabs.map(({ title, url }, index) => `${index + 1}: ${title} (${shortAddress(url)})`),
     ].join('\n'),
-    replySchema: topicSchema(tabs.length),
+    replySchema: taskSchema(tabs.length),
     read(reply) {
-      const topics = new Map<TabSnapshot, string>();
+      const tasks = new Map<TabSnapshot, string>();
       for (const group of readReplyList(reply, 'groups')) {
         if (!isRecord(group) || !isFilledText(group.name) || !Array.isArray(group.tabs)) continue;
         const name = numbered.withoutNumbers(group.name).trim().slice(0, MAX_NAME_LENGTH);
         for (const value of group.tabs) {
           const tab = numbered.find(value);
-          if (tab && !topics.has(tab)) topics.set(tab, name);
+          if (tab && !tasks.has(tab)) tasks.set(tab, name);
         }
       }
-      return topics;
+      return tasks;
     },
   };
 }
 
 // Every list and text has a limit, so a small model can't go on and on.
-function topicSchema(tabCount: number): ReplySchema {
+function taskSchema(tabCount: number): ReplySchema {
   return {
     type: 'object',
     properties: {
       groups: {
         type: 'array',
-        maxItems: MAX_TOPICS,
+        maxItems: MAX_TASKS,
         items: {
           type: 'object',
           properties: {

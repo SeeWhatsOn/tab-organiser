@@ -6,7 +6,10 @@ import { createTabGroups, type GroupedCounts } from './create-tab-groups';
 import type { AiSuggestions } from './use-ai-suggestions';
 import './tab-groups.css';
 
-/** The AI's suggested tab groups, each with accept and reject. Hidden until the AI has started. */
+/**
+ * The AI's suggested tasks, with accept and reject. Accepting one makes a tab group. Hidden until
+ * the AI has started.
+ */
 export function TabGroupsPanel({
   ai,
   retry,
@@ -63,15 +66,15 @@ export function TabGroupsPanel({
   return (
     <section aria-labelledby="tab-groups-heading">
       <h2 id="tab-groups-heading" ref={heading} tabIndex={-1}>
-        Suggested groups ({groups.length})
+        Suggested tasks ({groups.length})
       </h2>
       <p role="status">
         {result ?? (ai.state === 'working' ? 'Looking for related tabs…' : undefined)}
-        {ai.state === 'done' && !result && groups.length === 0 && 'No groups to suggest.'}
+        {ai.state === 'done' && !result && groups.length === 0 && 'No tasks to suggest.'}
       </p>
       {ai.state === 'failed' && (
         <div role="alert">
-          <p>The AI could not suggest groups: {ai.message}</p>
+          <p>The AI could not suggest tasks: {ai.message}</p>
           <button onClick={retry}>Try again</button>
         </div>
       )}
@@ -86,14 +89,14 @@ export function TabGroupsPanel({
               ))}
             </ul>
             <button
-              aria-label={`Accept group: ${group.name}`}
+              aria-label={`Accept task: ${group.name}`}
               aria-disabled={isCreating}
               onClick={() => !isCreating && accept(group, tabIds.length)}
             >
               Accept
             </button>{' '}
             <button
-              aria-label={`Reject group: ${group.name}`}
+              aria-label={`Reject task: ${group.name}`}
               aria-disabled={isCreating}
               onClick={() => !isCreating && reject(group)}
             >

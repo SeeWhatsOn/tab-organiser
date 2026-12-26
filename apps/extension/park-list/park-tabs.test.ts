@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createParkList, type ParkListStore } from './park-list';
+import type { SharedValue } from '../saved-values/saved-value';
+import { createParkList } from './park-list';
 import { parkTabs, type LiveTabDetails, type ParkingApi } from './park-tabs';
 import { restoreTabs } from './restore-tabs';
 
@@ -27,7 +28,7 @@ function setUp(tabs: Record<number, LiveTabDetails>, stored?: unknown) {
   const open = new Map(Object.entries(tabs).map(([id, each]) => [Number(id), each]));
   const backedUp: string[] = [];
   let value = stored;
-  const store: ParkListStore = {
+  const store: SharedValue = {
     get: async () => value,
     set: async (next) => {
       value = JSON.parse(JSON.stringify(next));
@@ -188,7 +189,7 @@ describe('parkTabs', () => {
   );
 
   it('puts back the earlier entry when parking the same page again fails', async () => {
-    const earlier = { ...parked(1), topic: 'Work', starred: true };
+    const earlier = { ...parked(1), task: 'Work', starred: true };
     const { api, list } = setUp({ 1: tab(1) }, [earlier]);
     const removeTab = failsWith('Tabs cannot be edited right now');
     const { counts } = await parkTabs([1], list, { ...api, removeTab }, { now: LATER });
@@ -207,11 +208,11 @@ describe('parkTabs', () => {
   it('starts the 30 days again when a page is parked again, and keeps its star', async () => {
     const { api, list } = setUp({ 1: tab(1) }, [
       parked(2),
-      { ...parked(1), topic: 'Work', starred: true },
+      { ...parked(1), task: 'Work', starred: true },
     ]);
     await parkTabs([1], list, api, { now: LATER });
     expect(await list.list([])).toEqual([
-      { ...parked(1, LATER), topic: 'Work', starred: true },
+      { ...parked(1, LATER), task: 'Work', starred: true },
       parked(2),
     ]);
   });
@@ -224,10 +225,10 @@ describe('parkTabs', () => {
     expect(openIds()).toEqual([]);
   });
 
-  it('remembers the topic a tab was in', async () => {
-    const { api, list } = setUp({ 1: tab(1, { topic: 'Holiday' }) });
+  it('remembers the task a tab was in', async () => {
+    const { api, list } = setUp({ 1: tab(1, { task: 'Holiday' }) });
     await parkTabs([1], list, api, { now: NOW });
-    expect(await list.list([])).toEqual([{ ...parked(1), topic: 'Holiday' }]);
+    expect(await list.list([])).toEqual([{ ...parked(1), task: 'Holiday' }]);
   });
 
   it('saves the page a tab is still loading', async () => {

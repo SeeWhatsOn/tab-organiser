@@ -1,3 +1,4 @@
+import type { SharedValue } from '../saved-values/saved-value';
 import { checkTabs } from '@tab-organiser/suggestions';
 import { errorMessage } from '../messages/error-message';
 
@@ -9,14 +10,6 @@ export type ClosedTab = {
   windowId: number;
   index: number;
   incognito: boolean;
-};
-
-/** Where the last close is kept. Reads are `unknown` because stored data can be damaged. */
-export type LastCloseStore = {
-  get(): Promise<unknown>;
-  set(tabs: ClosedTab[]): Promise<void>;
-  /** Runs actions one at a time, including those from other pages and the service worker. */
-  inTurn<T>(action: () => Promise<T>): Promise<T>;
 };
 
 /** What happened to one tab. A `waiting` tab is asking the user if they want to leave the page. */
@@ -60,7 +53,7 @@ export type LastClose = {
 };
 
 /** Creates the undo record on top of a store. */
-export function createLastClose(store: LastCloseStore): LastClose {
+export function createLastClose(store: SharedValue<ClosedTab[]>): LastClose {
   async function list(openIds: ReadonlySet<number>): Promise<ClosedTab[]> {
     return parseTabs(await store.get()).filter((tab) => !openIds.has(tab.id));
   }
