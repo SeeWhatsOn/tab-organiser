@@ -2,14 +2,14 @@ import { errorMessage } from '../messages/error-message';
 import { chromeSavedValue } from '../saved-values/chrome-saved-value';
 import { runOnOpenTabs, settleLog } from './autopilot-tabs';
 import { nextAlarmAt } from './autopilot-state';
-import { watchAutopilotNotification } from './autopilot-notification';
+import { watchAutopilotNotification } from './start/autopilot-notification';
 import {
   AUTOPILOT_KEY,
   autopilotIntro,
   autopilotState,
   autopilotStores,
 } from './chrome-autopilot-store';
-import { turnOnAutopilot } from './turn-on';
+import { turnOnAutopilot } from './start/turn-on';
 
 const ALARM = 'autopilot';
 const RETRY_MINUTES = 30;

@@ -1,10 +1,10 @@
 import { chromeSharedValue } from '../saved-values/chrome-saved-value';
-import { createActivityLog } from './activity-log';
+import { createActivityLog } from './log/activity-log';
 import { createAutopilotState } from './autopilot-state';
-import { createIntro } from './intro';
-import { createSleepSettings } from './sleep-settings';
-import { createStepSettings } from './step-settings';
-import type { AutopilotStores } from './turn-on';
+import { createIntro } from './start/intro';
+import { createSleepSettings } from './sleep/sleep-settings';
+import { createStepSettings } from './settings/step-settings';
+import type { AutopilotStores } from './start/turn-on';
 
 /** The key in `chrome.storage.local` for the on, off and pause state, for noticing changes. */
 export const AUTOPILOT_KEY = 'autopilot';

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ShowError } from '../messages/show-error';
 import { tabCount } from '../messages/tab-count';
-import { ActivityLogList } from './ActivityLogList';
+import { ActivityLogList } from './log/ActivityLogList';
 import { undoLoggedRun, type UndoResult } from './autopilot-tabs';
 import { isPaused } from './autopilot-state';
 import { autopilotState } from './chrome-autopilot-store';

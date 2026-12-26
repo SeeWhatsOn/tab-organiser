@@ -1,7 +1,7 @@
 import type { ParkedTab } from '../park-list/park-list';
 import { errorMessage } from '../messages/error-message';
 import type { OpenTab } from '../open-tabs/open-tab';
-import type { ActionKind, ActivityLog, LoggedPage } from './activity-log';
+import type { ActionKind, ActivityLog, LoggedPage } from './log/activity-log';
 import type { AutopilotRules } from './pick-tabs-to-park';
 
 /** Small enough that a pause stops a big run almost at once. */

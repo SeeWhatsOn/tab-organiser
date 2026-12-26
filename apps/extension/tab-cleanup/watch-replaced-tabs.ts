@@ -1,4 +1,4 @@
-import { groupedTabs } from '../autopilot/group-open-tabs';
+import { groupedTabs } from '../autopilot/groups/group-open-tabs';
 import { parkList } from '../park-list/chrome-park-list';
 import { errorMessage } from '../messages/error-message';
 import { followTabInView } from '../open-tabs/read-open-tabs';

@@ -7,7 +7,7 @@ import { onSessionsChange, sessionList } from '../sessions/chrome-sessions';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
 import { readSortProblem } from '../tab-groups/watch-tabs-to-sort';
-import type { LoggedRun } from './activity-log';
+import type { LoggedRun } from './log/activity-log';
 import type { AutopilotState } from './autopilot-state';
 import { previewRun } from './autopilot-tabs';
 import {

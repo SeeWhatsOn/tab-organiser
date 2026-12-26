@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createParkList, type ParkedTab } from '../park-list/park-list';
 import type { OpenTab } from '../open-tabs/open-tab';
-import { createActivityLog } from './activity-log';
-import { splitByGroup } from './pick-groups';
+import { createActivityLog } from './log/activity-log';
+import { splitByGroup } from './groups/pick-groups';
 import { pickTabsToPark } from './pick-tabs-to-park';
-import { pickTabsToSleepInRun } from './pick-tabs-to-sleep';
+import { pickTabsToSleepInRun } from './sleep/pick-tabs-to-sleep';
 import { runAutopilot, settleCutOffRuns, type AutopilotRun } from './run-autopilot';
-import { undoRun, whatIsLeft } from './undo-run';
+import { undoRun, whatIsLeft } from './log/undo-run';
 
 const NOW = Date.UTC(2026, 9, 6, 12);
 const MINUTE = 60_000;

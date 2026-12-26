@@ -12,8 +12,8 @@ import { budgetSettings, budgetSettingsStore } from '../tab-budget/chrome-budget
 import { ageThresholdStore } from '../tab-cleanup/chrome-age-threshold';
 import { keepingAwake, readTabsWithTasks } from '../tab-groups/sort-open-tabs';
 import { unsentSites } from '../tab-groups/unsent-sites';
-import type { LoggedRun } from './activity-log';
-import { showAutopilotStarted } from './autopilot-notification';
+import type { LoggedRun } from './log/activity-log';
+import { showAutopilotStarted } from './start/autopilot-notification';
 import { isActive } from './autopilot-state';
 import {
   activityLog,
@@ -23,13 +23,17 @@ import {
   stepSettings,
 } from './chrome-autopilot-store';
 import { describeLater } from './describe-run';
-import { findGroupedAndSaved } from './find-grouped-and-saved';
-import { runFirstTime } from './first-run';
-import { collapseSleepingGroups, groupOpenTabs, pickOpenTabsToGroup } from './group-open-tabs';
-import { loadRules } from './load-rules';
-import { pickTabsToSave, splitByGroup, splitByTask } from './pick-groups';
+import { findGroupedAndSaved } from './groups/find-grouped-and-saved';
+import { runFirstTime } from './start/first-run';
+import {
+  collapseSleepingGroups,
+  groupOpenTabs,
+  pickOpenTabsToGroup,
+} from './groups/group-open-tabs';
+import { loadRules } from './settings/load-rules';
+import { pickTabsToSave, splitByGroup, splitByTask } from './groups/pick-groups';
 import { JUST_USED_MS, pickTabsToPark } from './pick-tabs-to-park';
-import { pickTabsToSleepInRun, type SleepRules } from './pick-tabs-to-sleep';
+import { pickTabsToSleepInRun, type SleepRules } from './sleep/pick-tabs-to-sleep';
 import {
   runAutopilot,
   settleCutOffRuns,
@@ -37,10 +41,10 @@ import {
   type AutopilotAction,
   type AutopilotRun,
 } from './run-autopilot';
-import { nameOfGroup, saveOpenGroup } from './save-open-groups';
-import { readSleepingUrls, sleepOpenTabs } from './sleep-open-tabs';
-import { summarizeDueSessions } from './summarize-saved-groups';
-import { undoGroups, undoRun, undoSaves, type RunUndoCounts } from './undo-run';
+import { nameOfGroup, saveOpenGroup } from './groups/save-open-groups';
+import { readSleepingUrls, sleepOpenTabs } from './sleep/sleep-open-tabs';
+import { summarizeDueSessions } from './groups/summarize-saved-groups';
+import { undoGroups, undoRun, undoSaves, type RunUndoCounts } from './log/undo-run';
 
 /** The user's settings. Leaves out the check of `autopilotIntro`, which only turning on repairs. */
 const readRules = () =>

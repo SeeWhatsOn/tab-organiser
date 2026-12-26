@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { checkTabs } from '@tab-organiser/suggestions';
-import { AutopilotNotice } from '../../autopilot/AutopilotNotice';
+import { AutopilotNotice } from '../../autopilot/start/AutopilotNotice';
 import { AutopilotPanel } from '../../autopilot/AutopilotPanel';
 import { FocusPanel } from '../../focus-mode/FocusPanel';
 import { canPark } from '../../park-list/ParkControls';
