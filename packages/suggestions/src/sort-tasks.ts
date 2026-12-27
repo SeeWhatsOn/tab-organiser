@@ -95,7 +95,7 @@ export async function sortTasks({
     [...matches].filter(([, name]) => named.includes(name)),
   );
   const known = new Map<string, string | NoTask>([...saved, ...matches]);
-  // Only names a model gave, and only those of pages that may be sent. A user's group names stay here.
+  // The text model gets only names a model gave, of pages that may be sent. Never the user's own.
   const isKept = keptFromTextModel(cards, unsentSites);
   const openTasks = modelTasks(sendable, saved);
   const offered = openTasks.filter((name) => !isKept(name));
