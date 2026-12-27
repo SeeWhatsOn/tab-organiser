@@ -411,6 +411,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-26 | While Nano stands in, Clef isn't asked either | Clef runs in Ollama too. If it can't answer, sorting stops, so the stand-in would be no use |
 | 2026-12-27 | Clef may read names the user typed. No other model may. Before, no model could | Clef only runs on this computer. Without this, renaming a card would hide it from Clef |
 | 2026-12-27 | What a card covers is asked for in its own request, only when Clef is on | It can't make grouping worse, and it also works for tasks that have no card yet. Without Clef, nothing reads it |
+| 2026-12-27 | Give Clef the whole card, with examples and sites. The 0.5 cut-off stays for now (#58) | Scored with `qwen3.5:9b` and Clef Flash on made-up tabs. New tabs in a sorted window: 100% with names alone and with cards. One tab at a time: 67% with both. Clef was less sure with cards: 19 picks above the cut-off, not 24, of about 60. Without examples and sites it was 24 again, but some cards have nothing else on them. Scores move by 10 to 20 points between runs, so this shows no harm, not a gain |
 | 2026-12-27 | One damaged card stops sorting, until the user deletes the saved tasks | Cards say which names are private. Going on without one could send its name to a cloud model |
 | 2026-12-27 | Turn thinking off for local models in Ollama (`reasoning_effort: none`), but not on other servers | `qwen3.5:9b` took 9.8 s instead of 0.3 s for a tiny question, and never finished sorting 5 tabs. Other servers may refuse the setting |
 
