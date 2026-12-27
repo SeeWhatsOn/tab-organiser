@@ -11,6 +11,7 @@ import { loadDecisionModel } from '../ai-provider/decision-choice';
 import { getProviderStatus } from '../ai-provider/provider-status';
 import { findReadyAi } from '../ai-provider/ready-ai';
 import { budgetSettings } from '../tab-budget/chrome-budget-settings';
+import { describeTaskCards, noteSortedTabs, taskCards } from '../task-cards/chrome-task-cards';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { savedTasks } from './chrome-saved-tasks';
@@ -24,7 +25,7 @@ const KEEP_ALIVE_MS = 20_000;
  * and saves each part as it finishes. Works in the popup and the service worker. Only pages without
  * a saved task are sent. If a local model isn't ready, Chrome's own AI sorts instead. If that isn't
  * ready either, only saved tasks and clear matches are used, and `ai` is "off". Incognito tabs are neither sent nor saved. Fails, with nothing sent, if the
- * protected sites can't be read. Set `inBackground` when nobody opened a page for it: then a model
+ * protected sites or the task cards can't be read. Set `inBackground` when nobody opened a page for it: then a model
  * that isn't on this computer is only used if the user agreed to that.
  */
 export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskSort> {
@@ -39,20 +40,38 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
     const mayAsk = !inBackground || (await backgroundConsent.isGiven(settings));
     // The decision model runs in Ollama too. If that has stopped, asking it would stop the sort.
     const decision = isBackup ? undefined : await loadDecisionModel();
+    // They say which names are private, so nothing is sent if they can't be read.
+    const cards = await taskCards.list();
     const openUrls = tabs.map(({ url }) => url);
     const save = (found: SavedTasks) => savedTasks.save(found, openUrls, Date.now());
+    const saved = await savedTasks.load(Date.now());
+    const ai = toUse && mayAsk ? keepingAwake<Ai>(createAi(settings)) : undefined;
+    const unsent = unsentSites(settings, protectedSites);
     const result = await sortTasks({
       tabs,
-      saved: await savedTasks.load(Date.now()),
+      saved,
+      cards,
       compareTexts,
-      ai: toUse && mayAsk ? keepingAwake<Ai>(createAi(settings)) : undefined,
+      ai,
       // If it fails, nothing is sorted, and its message says what to fix.
       decide: decision && keepingAwake<Decide>(createDecide(decision, location.origin)),
-      unsentSites: unsentSites(settings, protectedSites),
+      unsentSites: unsent,
       // Straight away, because closing the popup stops the sort half way.
       onFound: save,
     });
     await save(result.found);
+    const names = [...saved.values(), ...result.found.values()];
+    await noteSortedTabs(
+      result.tabs,
+      names.filter((name) => typeof name === 'string'),
+      Date.now(),
+    );
+    // Only the decision model reads this. Not awaited, so the groups show without waiting for it.
+    if (ai && decision) {
+      describeTaskCards(ai, unsent).catch((e: unknown) =>
+        console.error('Describing the task cards failed:', e),
+      );
+    }
     return result;
   });
 }

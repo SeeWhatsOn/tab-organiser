@@ -251,7 +251,18 @@ describe('sortTasks with task cards', () => {
     expect(JSON.stringify([asked, prompts])).not.toMatch(/noodles/i);
   });
 
-  it('never sends a name the user gave, even once a page is saved under it', async () => {
+  it('offers the decision model a name the user gave, because it runs on this computer', async () => {
+    const { decide } = fakeClef(() => 'My trip');
+    const { found } = await sortTasks({
+      tabs: [KYOTO],
+      saved: new Map(),
+      cards: [card('My trip', { namedBy: 'user' })],
+      decide,
+    });
+    expect(found.get(key(KYOTO))).toBe('My trip');
+  });
+
+  it('never sends the text model a name the user gave, even once a page is saved under it', async () => {
     const prompts: string[] = [];
     await sortTasks({
       tabs: [RAMEN, UDON, KYOTO, BIKE],

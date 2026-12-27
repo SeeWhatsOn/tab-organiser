@@ -34,11 +34,10 @@ export type Session = {
   pages: SessionPage[];
   /** Set while the session is a focus that is on: its pages were set aside to focus on others. */
   focus?: { startedAt: number };
-  /**
-   * The task it was saved for, so saving that task again finds it, even after a rename. A stand-in
-   * until sessions have task cards (#54).
-   */
+  /** The task it was saved for, so saving that task again finds it. */
   task?: string;
+  /** The card of that task. Stays when the card is deleted, so none is made for it again. */
+  cardId?: string;
   /** When its task was last saved, if that was after `createdAt` or by Autopilot. */
   savedAt?: number;
   /** How many more times to ask the AI for a summary. Missing if none is needed. */
@@ -218,7 +217,7 @@ async function readStored(store: SharedValue): Promise<StoredSessions> {
 function parseSession(value: unknown): Session | undefined {
   if (!isRecord(value)) return undefined;
   const { id, name, summary, createdAt, pages, focus } = value;
-  const { task, savedAt, summaryTriesLeft, needsTitle } = value;
+  const { task, cardId, savedAt, summaryTriesLeft, needsTitle } = value;
   if (typeof id !== 'string' || typeof name !== 'string' || !Number.isFinite(createdAt)) {
     return undefined;
   }
@@ -232,6 +231,7 @@ function parseSession(value: unknown): Session | undefined {
     ...(isRecord(focus) &&
       Number.isFinite(focus.startedAt) && { focus: { startedAt: Number(focus.startedAt) } }),
     ...(typeof task === 'string' && task.trim() !== '' && { task }),
+    ...(typeof cardId === 'string' && { cardId }),
     ...(Number.isFinite(savedAt) && { savedAt: Number(savedAt) }),
     ...(Number.isInteger(summaryTriesLeft) &&
       Number(summaryTriesLeft) > 0 && { summaryTriesLeft: Number(summaryTriesLeft) }),

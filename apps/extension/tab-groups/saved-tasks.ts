@@ -1,4 +1,4 @@
-import { pageKey, type SavedTasks } from '@tab-organiser/suggestions';
+import { isSameTask, pageKey, type SavedTasks } from '@tab-organiser/suggestions';
 import type { SharedValue } from '../saved-values/saved-value';
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -13,6 +13,8 @@ export type TaskMemory = {
   load(now: number): Promise<SavedTasks>;
   /** Adds new results, and notes that the pages at `openUrls` are still in use. */
   save(found: SavedTasks, openUrls: string[], now: number): Promise<void>;
+  /** Gives every page of a task its new name. Without one, the pages are sorted again. */
+  renameTask(name: string, newName: string | undefined, now: number): Promise<void>;
   clear(): Promise<void>;
 };
 
@@ -42,6 +44,17 @@ export function createSavedTasks(store: SharedValue): TaskMemory {
         }
         const newestFirst = [...entries.values()].toSorted((a, b) => b.lastSeenAt - a.lastSeenAt);
         await store.set(newestFirst.slice(0, MAX_PAGES));
+      });
+    },
+    async renameTask(name, newName, now) {
+      await store.inTurn(async () => {
+        const entries = await loadEntries(now);
+        await store.set(
+          entries.flatMap((entry) => {
+            if (!isSameTask(entry.task ?? '', name)) return entry;
+            return newName === undefined ? [] : { ...entry, task: newName };
+          }),
+        );
       });
     },
     async clear() {

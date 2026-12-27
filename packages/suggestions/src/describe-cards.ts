@@ -1,7 +1,7 @@
 import type { Ai, ReplySchema } from '@tab-organiser/ai/ai-function';
 import { askTwice } from './ask-twice';
 import { asId, isFilledText, isRecord, readReplyList } from './model-reply';
-import { keptFromModels, type TaskCard } from './task-cards';
+import { keptFromTextModel, type TaskCard } from './task-cards';
 
 /** Keeps the request within what a small model can handle. The rest wait for the next sort. */
 const MAX_CARDS = 10;
@@ -29,7 +29,7 @@ export async function describeCards({
   ai,
   unsentSites = [],
 }: DescribeCardsInput): Promise<CardAnswer[]> {
-  const isKept = keptFromModels(cards, unsentSites);
+  const isKept = keptFromTextModel(cards, unsentSites);
   const asked = cards
     .filter(
       ({ name, covers, examples, timesAsked = 0 }) =>

@@ -22,6 +22,8 @@ export type TaskCard = {
   lastUsedAt: number;
   /** How many times a model was asked what it covers. Missing if never. */
   timesAsked?: number;
+  /** Set once the user changed it, so it is kept until they delete it. */
+  isEdited?: true;
 };
 
 /** A task the decision model can pick, and how it is described to it. */
@@ -75,35 +77,43 @@ export function updateCards({ cards, tabs, modelNames, now, newId }: UpdateCards
 
 /**
  * The tasks to offer the decision model: the open ones, then the most recently used. Those with a
- * name the user gave, or a site in `unsentSites`, are left out.
+ * site in `unsentSites` are left out. Names the user gave are in, as this model runs on this
+ * computer.
  */
 export function tasksToOffer(
   openTasks: readonly string[],
   cards: readonly TaskCard[],
   unsentSites: string[],
 ): OfferedTask[] {
-  const isKept = keptFromModels(cards, unsentSites);
-  const open = openTasks.filter((name) => !isKept(name));
+  const isUnsent = hasUnsentSite(unsentSites);
+  const cardOf = (name: string) => cards.find((card) => isSameTask(card.name, name));
+  const open = openTasks.filter((name) => {
+    const card = cardOf(name);
+    return !card || !isUnsent(card);
+  });
   const others = cards
-    .filter(({ name }) => !isKept(name) && !open.some((each) => isSameTask(each, name)))
+    .filter((card) => !isUnsent(card) && !open.some((each) => isSameTask(each, card.name)))
     .toSorted((a, b) => b.lastUsedAt - a.lastUsedAt)
     .map(({ name }) => name);
   return [...open, ...others].map((name) => {
-    const card = cards.find((each) => isSameTask(each.name, name));
+    const card = cardOf(name);
     return { name, description: card ? describeCard(card) : name };
   });
 }
 
-/** Makes a check for task names that no model may see. */
-export function keptFromModels(
+/** Makes a check for task names that the text model may not see: the user's own, and private ones. */
+export function keptFromTextModel(
   cards: readonly TaskCard[],
   unsentSites: string[],
 ): (name: string) => boolean {
-  const isUnsent = createSiteMatcher(unsentSites);
-  const kept = cards.filter(
-    ({ namedBy, sites }) => namedBy === 'user' || sites.some((site) => isUnsent(`https://${site}`)),
-  );
+  const isUnsent = hasUnsentSite(unsentSites);
+  const kept = cards.filter((card) => card.namedBy === 'user' || isUnsent(card));
   return (name) => kept.some((card) => isSameTask(card.name, name));
+}
+
+function hasUnsentSite(unsentSites: string[]): (card: TaskCard) => boolean {
+  const isUnsent = createSiteMatcher(unsentSites);
+  return ({ sites }) => sites.some((site) => isUnsent(`https://${site}`));
 }
 
 function describeCard({ name, covers, notThis, examples, sites }: TaskCard): string {

@@ -10,7 +10,7 @@ import { pageKey } from './same-page';
 import type { AiOutcome } from './suggest-tabs';
 import { groupByTask } from './tab-budget';
 import type { TabSnapshot } from './tab-snapshot';
-import { keptFromModels, tasksToOffer, type TaskCard } from './task-cards';
+import { keptFromTextModel, tasksToOffer, type TaskCard } from './task-cards';
 import { askForTasks } from './task-prompt';
 
 /** Keeps each request within what a small model can handle. */
@@ -96,12 +96,13 @@ export async function sortTasks({
   );
   const known = new Map<string, string | NoTask>([...saved, ...matches]);
   // Only names a model gave, and only those of pages that may be sent. A user's group names stay here.
-  const isKept = keptFromModels(cards, unsentSites);
-  const offered = modelTasks(sendable, saved).filter((name) => !isKept(name));
+  const isKept = keptFromTextModel(cards, unsentSites);
+  const openTasks = modelTasks(sendable, saved);
+  const offered = openTasks.filter((name) => !isKept(name));
   let outcome: AiOutcome = { state: 'off' };
   if (decide) {
     try {
-      const choices = tasksToOffer(offered, cards, unsentSites);
+      const choices = tasksToOffer(openTasks, cards, unsentSites);
       const decided = await decideTasks(decide, neverSent(sendable, known), choices);
       const part = new Map([...decided].map(([tab, name]) => [pageKey(tab.url) ?? '', name]));
       for (const [key, name] of part) {
