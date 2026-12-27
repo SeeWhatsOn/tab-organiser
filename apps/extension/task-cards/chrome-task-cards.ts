@@ -8,8 +8,8 @@ import {
 import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { sessionList } from '../sessions/chrome-sessions';
 import { savedTasks } from '../tab-groups/chrome-saved-tasks';
-import { createCardList, withoutOldCards } from './card-list';
-import { deleteCard, editCard, type CardEdit, type CardStores } from './edit-card';
+import { createCardList } from './card-list';
+import { deleteCard, deleteOldCards, editCard, type CardEdit, type CardStores } from './edit-card';
 import { linkSessions } from './link-sessions';
 
 /** The key in `chrome.storage.local`, for noticing changes. */
@@ -44,11 +44,13 @@ export async function noteSortedTabs(
   await taskCards.change((before) => {
     const noted = updateCards({ cards: before, tabs, modelNames, now, newId });
     if (!sessions) return noted;
-    const linked = linkSessions(sessions, noted, newId);
+    const linked = linkSessions(sessions, noted, modelNames, newId);
     cardIds = linked.cardIds;
-    const inUse = sessions.flatMap(({ id, cardId }) => cardIds.get(id) ?? cardId ?? []);
-    return withoutOldCards(linked.cards, new Set(inUse), now);
+    return linked.cards;
   });
+  if (!sessions) return;
+  const inUse = sessions.flatMap(({ id, cardId }) => cardIds.get(id) ?? cardId ?? []);
+  await deleteOldCards(stores, new Set(inUse), now);
   if (cardIds.size === 0) return;
   await sessionList.change((all) =>
     all.map((session) => {

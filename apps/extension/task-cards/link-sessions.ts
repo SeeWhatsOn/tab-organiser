@@ -12,6 +12,8 @@ export type SessionLinks = { cards: TaskCard[]; cardIds: Map<string, string> };
 export function linkSessions(
   sessions: readonly Session[],
   before: readonly TaskCard[],
+  /** The task names that came from a model. */
+  modelNames: readonly string[],
   newId: () => string,
 ): SessionLinks {
   let cards = [...before];
@@ -30,7 +32,7 @@ export function linkSessions(
         audible: false,
       }));
       const now = times.savedAt ?? times.createdAt;
-      cards = updateCards({ cards, tabs, modelNames: [], now, newId });
+      cards = updateCards({ cards, tabs, modelNames, now, newId });
     }
     const card = findCard();
     if (card) cardIds.set(id, card.id);

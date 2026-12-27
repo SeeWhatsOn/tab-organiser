@@ -40,10 +40,13 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
     const mayAsk = !inBackground || (await backgroundConsent.isGiven(settings));
     // The decision model runs in Ollama too. If that has stopped, asking it would stop the sort.
     const decision = isBackup ? undefined : await loadDecisionModel();
-    // They say which names are private, so nothing is sent if they can't be read.
-    const cards = await taskCards.list();
     const openUrls = tabs.map(({ url }) => url);
     const save = (found: SavedTasks) => savedTasks.save(found, openUrls, Date.now());
+    const known = await savedTasks.load(Date.now());
+    // Before the sort too, so a new tab can join a group or session made since the last one.
+    await noteSortedTabs(applySavedTasks(tabs, known), modelNamesIn(known), Date.now());
+    // Cards say which names are private, so nothing is sent if they can't be read.
+    const cards = await taskCards.list();
     const saved = await savedTasks.load(Date.now());
     const ai = toUse && mayAsk ? keepingAwake<Ai>(createAi(settings)) : undefined;
     const unsent = unsentSites(settings, protectedSites);
@@ -60,12 +63,8 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
       onFound: save,
     });
     await save(result.found);
-    const names = [...saved.values(), ...result.found.values()];
-    await noteSortedTabs(
-      result.tabs,
-      names.filter((name) => typeof name === 'string'),
-      Date.now(),
-    );
+    const names = [...modelNamesIn(saved), ...modelNamesIn(result.found)];
+    await noteSortedTabs(result.tabs, names, Date.now());
     // Only the decision model reads this. Not awaited, so the groups show without waiting for it.
     if (ai && decision) {
       describeTaskCards(ai, unsent).catch((e: unknown) =>
@@ -74,6 +73,11 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
     }
     return result;
   });
+}
+
+/** Only names a model gave are saved for pages, or names from a card that says who gave them. */
+function modelNamesIn(tasks: SavedTasks): string[] {
+  return [...tasks.values()].filter((task) => typeof task === 'string');
 }
 
 /** Reads the open tabs with the tasks that are already known. Never asks a model. */

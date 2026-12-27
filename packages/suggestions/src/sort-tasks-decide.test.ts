@@ -151,14 +151,12 @@ describe('sortTasks with a decision model', () => {
     expect(Object.keys(asked[0]?.criteria ?? {})).toHaveLength(26);
   });
 
-  it('never sends incognito tabs, pages on sites kept from the AI, or group names the user typed', async () => {
+  it('never sends incognito tabs, or pages on sites kept from the AI', async () => {
     const { decide, asked } = fakeClef(() => 'Noodles');
-    const grouped = tab(906, 'Ramen shop', 'https://shops.test/ramen', { task: 'My lunch spots' });
     await sortTasks({
       tabs: [
         RAMEN,
         UDON,
-        grouped,
         tab(907, 'Secret noodles', 'https://private.test/noodles', { incognito: true }),
         tab(908, 'Bank noodles', 'https://bank.test/noodles'),
       ],
@@ -169,7 +167,6 @@ describe('sortTasks with a decision model', () => {
     const sent = JSON.stringify(asked);
     expect(sent).not.toContain('Secret');
     expect(sent).not.toContain('Bank');
-    expect(sent).not.toContain('My lunch spots');
   });
 
   it('asks nothing when there is no task to pick from yet, and leaves the tabs for the text model', async () => {

@@ -5,7 +5,7 @@ import type { SharedValue } from '../saved-values/saved-value';
 import { createSessionList } from '../sessions/session-list';
 import { createSavedTasks } from '../tab-groups/saved-tasks';
 import { createCardList } from './card-list';
-import { deleteCard, editCard, type CardStores } from './edit-card';
+import { deleteCard, deleteOldCards, editCard, type CardStores } from './edit-card';
 
 const NOW = Date.UTC(2026, 11, 27);
 const RAMEN = 'https://food.test/ramen';
@@ -88,5 +88,24 @@ describe('deleteCard', () => {
     expect((await stores.cards.list()).map(({ name }) => name)).toEqual(['Bike']);
     expect((await stores.savedTasks.load(NOW)).size).toBe(0);
     expect((await stores.sessions.list())[0]?.pages).toHaveLength(1);
+  });
+
+  it('notes the deleted card on its session, so none is made from it again', async () => {
+    const { stores } = await setUp();
+    await deleteCard('id-Noodles', stores);
+    expect((await stores.sessions.list())[0]?.cardId).toBe('id-Noodles');
+  });
+});
+
+describe('deleteOldCards', () => {
+  const later = NOW + 31 * 24 * 3_600_000;
+
+  it('forgets the pages of an old card too, so its name can never pass for a model’s', async () => {
+    const { stores } = await setUp();
+    // The page is still open, now in a group of another task.
+    await stores.savedTasks.save(new Map([[page, 'Noodles']]), [], later);
+    await deleteOldCards(stores, new Set(['id-Bike']), later);
+    expect((await stores.cards.list()).map(({ name }) => name)).toEqual(['Bike']);
+    expect((await stores.savedTasks.load(later)).size).toBe(0);
   });
 });

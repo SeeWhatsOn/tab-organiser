@@ -26,8 +26,8 @@ function session(state: Partial<Session> = {}): Session {
   };
 }
 
-function link(sessions: Session[], cards: TaskCard[] = []) {
-  return linkSessions(sessions, cards, () => 'new-card');
+function link(sessions: Session[], cards: TaskCard[] = [], modelNames: string[] = []) {
+  return linkSessions(sessions, cards, modelNames, () => 'new-card');
 }
 
 describe('linkSessions', () => {
@@ -52,6 +52,10 @@ describe('linkSessions', () => {
       },
     ]);
     expect(cardIds).toEqual(new Map([['s1', 'new-card']]));
+  });
+
+  it('knows a name that a model gave', () => {
+    expect(link([session()], [], ['Noodles']).cards[0]?.namedBy).toBe('model');
   });
 
   it('links a session again when its task got a new card after the old one was deleted', () => {
