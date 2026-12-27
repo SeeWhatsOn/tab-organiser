@@ -116,13 +116,16 @@ function hasUnsentSite(unsentSites: string[]): (card: TaskCard) => boolean {
   return ({ sites }) => sites.some((site) => isUnsent(`https://${site}`));
 }
 
-function describeCard({ name, covers, notThis, examples, sites }: TaskCard): string {
+/**
+ * Kept short, because Clef Flash is less sure the more it reads. Example titles took it from 0.8 to
+ * 0.5 for pages that did belong, so they are left out. Sites help only if `covers` is empty.
+ */
+function describeCard({ name, covers, notThis, sites }: TaskCard): string {
   const parts = [
-    covers && `Covers: ${covers}`,
+    covers
+      ? `Covers: ${covers}`
+      : sites.length > 0 && `Sites so far: ${sites.slice(-MAX_SITES_SHOWN).join(', ')}`,
     notThis && `Not: ${notThis}`,
-    examples.length > 0 &&
-      `Pages so far: ${examples.map((title) => JSON.stringify(title)).join(', ')}`,
-    sites.length > 0 && `Sites so far: ${sites.slice(-MAX_SITES_SHOWN).join(', ')}`,
   ].filter(Boolean);
   return [name, ...parts].join('. ');
 }

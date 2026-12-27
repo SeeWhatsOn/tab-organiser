@@ -287,7 +287,7 @@ Each task has a card, under **Tasks** on the full page. Clef Flash reads the car
 | **Name** | Your AI, or you. A new name also renames the open tab group and the session |
 | **Covers** | Your AI, in one short request, if Clef Flash is on. You can change it |
 | **Not this** | Only you |
-| **Examples** and **sites** | Filled in from the tabs: the last 5 titles, and every site |
+| **Examples** and **sites** | Filled in from the tabs: the last 5 titles, and every site. Clef never gets the examples, and gets the sites only while **Covers** is empty |
 | **Last used** | When one of its tabs was last seen open |
 
 - **Clef gets 25 cards at most:** open tasks first, then the most recently used.
@@ -398,7 +398,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-18 | Autopilot will be on by default for new users: group tabs by task, sleep them after 2 idle hours, then save and close a whole group unused for 2 days. Replaces Autopilot and sleeping as opt-in (2026-12-16). Parking single tabs that are old or over budget is the opt-in part. People who had the extension before get one offer (#59) | Tidying shouldn't need a decision each time. Grouping clears the clutter, sleeping frees the memory, and a saved session brings the work back |
 | 2026-12-18 | Tabs sleep one by one, but a group is saved and closed as a whole. You choose the time, from minutes to days, and time away counts (#59) | One busy tab shouldn't keep the others in memory, but half a task is no use. After a weekend you start clean, and the sessions are there to reopen |
 | 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Built, except first cards from a sample (#55) and rewording (#56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
-| 2026-12-18 | Don't group tabs because they share a site. The site is only a hint on the card | One site can cover any subject |
+| 2026-12-18 | Don't group tabs because they share a site. The site is only a hint, while a card doesn't say what it covers | One site can cover any subject |
 | 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Not built yet (#57, #58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
 | 2026-12-18 | Sort in the background too, not only when the full page loads. With a cloud model, only after a separate warning. Changes the 2026-12-17 row on the full page (#47) | Autopilot can't group tabs it hasn't sorted |
 | 2026-12-18 | Use one word, **task**, for what tabs are sorted into, in the app and the code. Accepting a task still makes a Chrome tab group | "Topic", "task" and "suggested group" meant the same thing. Older rows here still say topic. Values saved under the old name are still read |
@@ -411,7 +411,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-26 | While Nano stands in, Clef isn't asked either | Clef runs in Ollama too. If it can't answer, sorting stops, so the stand-in would be no use |
 | 2026-12-27 | Clef may read names the user typed. No other model may. Before, no model could | Clef only runs on this computer. Without this, renaming a card would hide it from Clef |
 | 2026-12-27 | What a card covers is asked for in its own request, only when Clef is on | It can't make grouping worse, and it also works for tasks that have no card yet. Without Clef, nothing reads it |
-| 2026-12-27 | Give Clef the whole card, with examples and sites. The 0.5 cut-off stays for now (#58) | Scored with `qwen3.5:9b` and Clef Flash on made-up tabs. New tabs in a sorted window: 100% with names alone and with cards. One tab at a time: 67% with both. Clef was less sure with cards: 19 picks above the cut-off, not 24, of about 60. Without examples and sites it was 24 again, but some cards have nothing else on them. Scores move by 10 to 20 points between runs, so this shows no harm, not a gain |
+| 2026-12-27 | Clef reads only a card's name, what it covers and "not this". It gets the sites only while "covers" is empty, and never the example titles. The 0.5 cut-off stays for now (#58) | Tested with the real Clef Flash on made-up tabs. With examples and sites it was about 0.5 sure of pages that did belong, and missed one. With the short card it was about 0.8 sure. Over the evals, 24 of about 60 picks were above the cut-off, the same as with names alone, and 19 with the whole card. New tabs in a sorted window score 100% each way. The other scores move too much between runs to show a gain |
 | 2026-12-27 | One damaged card stops sorting, until the user deletes the saved tasks | Cards say which names are private. Going on without one could send its name to a cloud model |
 | 2026-12-27 | Turn thinking off for local models in Ollama (`reasoning_effort: none`), but not on other servers | `qwen3.5:9b` took 9.8 s instead of 0.3 s for a tiny question, and never finished sorting 5 tabs. Other servers may refuse the setting |
 

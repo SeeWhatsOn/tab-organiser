@@ -202,9 +202,16 @@ describe('sortTasks with task cards', () => {
       decide,
     });
     expect(asked[0]?.criteria.t1).toBe(
-      'Noodles. Covers: Cooking noodles at home. Not: Restaurants. Pages so far: "Ramen recipe". Sites so far: food.test',
+      'Noodles. Covers: Cooking noodles at home. Not: Restaurants',
     );
     expect(found.get(key(KYOTO))).toBe('Noodles');
+  });
+
+  it('gives Clef the sites while a card does not say what it covers', async () => {
+    const noodles = card('Noodles', { sites: ['food.test'], examples: ['Ramen recipe'] });
+    const { decide, asked } = fakeClef(() => 'none');
+    await sortTasks({ tabs: [RAMEN, UDON, KYOTO], saved: SAVED, cards: [noodles], decide });
+    expect(asked[0]?.criteria.t1).toBe('Noodles. Sites so far: food.test');
   });
 
   it('matches a new tab with a saved task that has no open tabs', async () => {
