@@ -27,7 +27,8 @@ export function TaskSettings({ showError }: { showError: ShowError }) {
         about a page only once. They are deleted 30 days after the page was last open. Each task
         also has a card with its sites and some page titles, which you can see and edit under Tasks
         on the full page. A card is deleted 30 days after the task was last open, unless you edited
-        it or it has a session. Incognito tabs are never sorted or saved.
+        it, it has a session, or you gave an answer about it. Incognito tabs are never sorted or
+        saved.
       </p>
       <p>
         Deleting them also deletes every task card, and your answers about tasks. Your sessions

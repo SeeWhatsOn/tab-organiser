@@ -9,7 +9,7 @@ import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { sessionList } from '../sessions/chrome-sessions';
 import { savedTasks } from '../tab-groups/chrome-saved-tasks';
 import { dailyQuestion, taskAnswers } from '../task-answers/chrome-task-answers';
-import { createCardList } from './card-list';
+import { cardsWithAnswers, createCardList } from './card-list';
 import { deleteCard, deleteOldCards, editCard, type CardEdit, type CardStores } from './edit-card';
 import { linkSessions } from './link-sessions';
 
@@ -53,12 +53,8 @@ export async function noteSortedTabs({
   });
   if (!sessions) return;
   const inUse = sessions.flatMap(({ id, cardId }) => cardIds.get(id) ?? cardId ?? []);
-  // Without its card, a task the user corrected would be lost.
-  const answers = await taskAnswers.list();
-  const answered = (await taskCards.list()).filter(({ name }) =>
-    answers.some(({ task }) => isSameTask(task ?? '', name)),
-  );
-  await deleteOldCards(stores, new Set([...inUse, ...answered.map(({ id }) => id)]), now);
+  const answered = cardsWithAnswers(await taskCards.list(), await taskAnswers.list());
+  await deleteOldCards(stores, new Set([...inUse, ...answered]), now);
   if (cardIds.size === 0) return;
   await sessionList.change((all) =>
     all.map((session) => {

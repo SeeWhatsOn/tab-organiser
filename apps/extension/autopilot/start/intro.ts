@@ -58,6 +58,15 @@ export function createIntro(store: SharedValue<IntroState>): Intro {
   };
 }
 
+/** What still waits for the user's answer: the offer, or the notice while Autopilot is on. */
+export function introToShow(
+  { offer, notice }: IntroState,
+  isOn: boolean,
+): 'offer' | 'notice' | undefined {
+  if (offer === 'pending') return 'offer';
+  return notice === 'pending' && isOn ? 'notice' : undefined;
+}
+
 function parseIntro(stored: unknown): IntroState | undefined {
   if (stored === undefined) return {};
   if (typeof stored !== 'object' || stored === null) return undefined;

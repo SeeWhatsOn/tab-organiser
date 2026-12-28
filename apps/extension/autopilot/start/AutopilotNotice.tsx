@@ -7,7 +7,7 @@ import {
   autopilotStores,
   onAutopilotChange,
 } from '../chrome-autopilot-store';
-import type { IntroState } from './intro';
+import { introToShow, type IntroState } from './intro';
 import { acceptOffer } from './turn-on';
 
 /**
@@ -41,7 +41,8 @@ export function AutopilotNotice({
     saving.catch((e: unknown) => showError(`Could not save your answer: ${errorMessage(e)}`));
   }
 
-  if (intro.offer === 'pending') {
+  const toShow = introToShow(intro, isOn);
+  if (toShow === 'offer') {
     return (
       <section className="autopilot autopilot-notice" aria-labelledby="autopilot-offer-heading">
         <h2 id="autopilot-offer-heading">Let Autopilot tidy your tabs?</h2>
@@ -61,7 +62,7 @@ export function AutopilotNotice({
       </section>
     );
   }
-  if (intro.notice === 'pending' && isOn) {
+  if (toShow === 'notice') {
     return (
       <section className="autopilot autopilot-notice" aria-labelledby="autopilot-notice-heading">
         <h2 id="autopilot-notice-heading">Autopilot is on</h2>

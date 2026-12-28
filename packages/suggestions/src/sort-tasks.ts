@@ -1,19 +1,19 @@
 import type { Ai } from '@tab-organiser/ai/ai-function';
 import type { CompareTexts } from '@tab-organiser/ai/compare-texts';
 import type { Decide } from '@tab-organiser/ai/decide';
-import { askTwice, messageOf } from './ask-twice';
+import { askAboutTabs } from './ask-about-tabs';
+import { messageOf } from './ask-twice';
 import { decideTasks } from './decide-tasks';
 import type { GroupSuggestion } from './group-suggestions';
 import { isSameTask, keepGroupable } from './groupable-tabs';
 import { createSiteMatcher } from './protected-sites';
 import { pageKey } from './same-page';
-import { describeNewTasks, pickSample, SAMPLE_SIZE } from './start-from-sample';
+import { describeNewTasks, SAMPLE_SIZE, startFromSample } from './start-from-sample';
 import type { AiOutcome } from './suggest-tabs';
 import { groupByTask } from './tab-budget';
 import type { TabSnapshot } from './tab-snapshot';
 import { withAnswers, type TaskAnswer } from './task-answers';
 import { describeCard, keptFromTextModel, tasksToOffer, type TaskCard } from './task-cards';
-import { askForTasks } from './task-prompt';
 
 /** Keeps each request within what a small model can handle. */
 const TABS_PER_REQUEST = 40;
@@ -122,37 +122,31 @@ export async function sortTasks({
   const offered = openTasks.filter((name) => isFromModel(name) && !isKept(name));
   let covers: ReadonlyMap<string, string> = new Map();
   let outcome: AiOutcome = { state: 'off' };
+  async function addResults(part: SavedTasks): Promise<void> {
+    for (const [key, task] of part) {
+      found.set(key, task);
+      known.set(key, task);
+    }
+    await onFound?.(part);
+  }
   if (decide) {
     try {
       let choices = tasksToOffer(openTasks, cards, unsentSites, answers);
       const newPages = neverSent(sendable, known);
       // Nothing for the decision model to pick from yet, so the text model has to start.
       if (startWithSample && ai && choices.length === 0 && newPages.length > SAMPLE_SIZE) {
-        const sample = pickSample(newPages);
-        const part = new Map<string, string | NoTask>();
-        for (const [tab, task] of await askAbout(ai, sample, [], true)) {
-          part.set(pageKey(tab.url) ?? '', task ?? { timesSent: 1 });
-        }
-        for (const [key, task] of part) {
-          found.set(key, task);
-          known.set(key, task);
-        }
-        await onFound?.(part);
-        const sorted = applySavedTasks(sample, part);
-        covers = await describeNewTasks(ai, sorted);
+        const first = await startFromSample(ai, newPages);
+        await addResults(first.found);
+        covers = await describeNewTasks(ai, first.sorted);
         // Not added to `offered`: given these names, a model named hardly any tasks for the rest.
-        choices = [...groupByTask(sorted).keys()].map((name) => ({
+        choices = [...groupByTask(first.sorted).keys()].map((name) => ({
           name,
           description: describeCard({ name, covers: covers.get(name) ?? '' }),
         }));
       }
       const decided = await decideTasks(decide, neverSent(sendable, known), choices);
       const part = new Map([...decided].map(([tab, name]) => [pageKey(tab.url) ?? '', name]));
-      for (const [key, name] of part) {
-        found.set(key, name);
-        known.set(key, name);
-      }
-      if (part.size > 0) await onFound?.(part);
+      if (part.size > 0) await addResults(part);
       outcome = { state: 'done' };
     } catch (e: unknown) {
       outcome = { state: 'failed', message: messageOf(e) };
@@ -238,7 +232,7 @@ async function findTasks(
       // A page alone can't start a task, so it waits until there is something to compare it with.
       if (part.length === 1 && openTasks.size === 0) break;
       const partFound = new Map<string, string | NoTask>();
-      for (const [tab, task] of await askAbout(ai, part, [...openTasks])) {
+      for (const [tab, task] of await askAboutTabs(ai, part, [...openTasks])) {
         partFound.set(pageKey(tab.url) ?? '', task ?? { timesSent: timesSent(savedFor(tab)) + 1 });
         if (task !== undefined) openTasks.add(task);
       }
@@ -285,35 +279,4 @@ function findWithoutTask(tabs: TabSnapshot[], saved: SavedTasks): TabSnapshot[] 
 function tasksOf(tabs: TabSnapshot[], saved: SavedTasks): string[] {
   const tasks = tabs.map(({ url }) => saved.get(pageKey(url) ?? ''));
   return [...new Set(tasks.filter((task) => typeof task === 'string'))];
-}
-
-/** Asks about these tabs. A tab that fits no task gets `undefined`. */
-async function askAbout(
-  ai: Ai,
-  tabs: TabSnapshot[],
-  openTasks: string[],
-  isSample = false,
-): Promise<Map<TabSnapshot, string | undefined>> {
-  const question = askForTasks(tabs, openTasks, isSample);
-  const tasks = await askTwice(ai, question.prompt, question.read, {
-    replySchema: question.replySchema,
-  });
-  const sizes = new Map<string, number>();
-  for (const name of tasks.values())
-    sizes.set(sameName(name), (sizes.get(sameName(name)) ?? 0) + 1);
-
-  return new Map(
-    tabs.map((tab) => {
-      const name = tasks.get(tab);
-      if (name === undefined) return [tab, undefined];
-      const openTask = openTasks.find((each) => sameName(each) === sameName(name));
-      // A new task needs two tabs. With one, the model only repeated the title.
-      const isTask = openTask !== undefined || (sizes.get(sameName(name)) ?? 0) > 1;
-      return [tab, isTask ? (openTask ?? name) : undefined];
-    }),
-  );
-}
-
-function sameName(name: string): string {
-  return name.toLowerCase();
 }

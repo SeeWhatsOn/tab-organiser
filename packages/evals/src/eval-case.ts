@@ -93,11 +93,10 @@ export function runCase(
     case 'groups':
       return runGroupCase(evalCase, ai);
     case 'tasks':
-      return runTaskCase(evalCase, ai, decide);
     case 'first pile, all to the AI':
       return runTaskCase(evalCase, ai, decide);
     case 'first pile, from a sample':
-      return runTaskCase(evalCase, ai, decide, true);
+      return runTaskCase(evalCase, ai, decide, { startWithSample: true });
     case 'tasks, one tab at a time':
       return runArrivingCase(evalCase, ai, decide, withCards);
     case 'new tabs, tier 2 alone':
@@ -132,7 +131,7 @@ async function runTaskCase(
   { name, tabs, expect }: TaskCase | FirstPileCase,
   ai: Ai,
   decide?: Decide,
-  startWithSample = false,
+  { startWithSample = false } = {},
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
   const sort = { tabs, saved: new Map(), compareTexts, ai, decide, startWithSample };

@@ -1,4 +1,4 @@
-import type { TaskCard } from '@tab-organiser/suggestions';
+import { isSameTask, type TaskAnswer, type TaskCard } from '@tab-organiser/suggestions';
 import type { SharedValue } from '../saved-values/saved-value';
 
 const KEEP_UNUSED_MS = 30 * 24 * 60 * 60_000;
@@ -36,6 +36,16 @@ export function withoutOldCards(
     ({ id, isEdited, lastUsedAt }) =>
       isEdited || withSession.has(id) || now - lastUsedAt < KEEP_UNUSED_MS,
   );
+}
+
+/** The ids of cards the user gave an answer about. Without its card, a corrected task is lost. */
+export function cardsWithAnswers(
+  cards: readonly TaskCard[],
+  answers: readonly TaskAnswer[],
+): string[] {
+  return cards
+    .filter(({ name }) => answers.some(({ task }) => isSameTask(task ?? '', name)))
+    .map(({ id }) => id);
 }
 
 function readCards(stored: unknown): TaskCard[] {

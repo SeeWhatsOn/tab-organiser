@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeSavedValue } from '../../saved-values/fake-saved-value';
-import { createIntro } from './intro';
+import { createIntro, introToShow } from './intro';
 
 function setUp(stored?: unknown) {
   const store = { ...fakeSavedValue(stored), inTurn: <T>(change: () => Promise<T>) => change() };
@@ -56,4 +56,13 @@ describe('createIntro', () => {
       expect((await intro.load()).firstRun).toBe('pending');
     },
   );
+});
+
+describe('introToShow', () => {
+  it('shows the offer first, and the notice only while Autopilot is on', () => {
+    expect(introToShow({ offer: 'pending', notice: 'pending' }, true)).toBe('offer');
+    expect(introToShow({ offer: 'answered', notice: 'pending' }, true)).toBe('notice');
+    expect(introToShow({ offer: 'answered', notice: 'pending' }, false)).toBeUndefined();
+    expect(introToShow({ notice: 'seen' }, true)).toBeUndefined();
+  });
 });
