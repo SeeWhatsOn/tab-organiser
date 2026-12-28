@@ -1,6 +1,7 @@
 import type { EvalCase, GroupCase, NewTabsCase } from '../src/eval-case';
 import type { WaitingCase } from '../src/scenario-case';
 import { eveningBrowsing } from './evening-browsing';
+import { firstPiles } from './first-piles';
 import { messyWindow } from './messy-window';
 import { onePageAtATime } from './one-page-at-a-time';
 import { oneSiteManyTasks } from './one-site-many-tasks';
@@ -46,6 +47,12 @@ export const cases: EvalCase[] = [
   ...sortedWindows.map((each) => ({ ...each, kind: 'new tabs, tier 2 and AI' as const })),
   ...arrivingOneByOne.map((each) => ({ ...each, kind: 'tasks, one tab at a time' as const })),
 ];
+
+/** Scored only with a decision model, because without one both ways are the same. */
+export const firstPileCases: EvalCase[] = firstPiles.flatMap((each) => [
+  { ...each, kind: 'first pile, all to the AI' as const },
+  { ...each, kind: 'first pile, from a sample' as const },
+]);
 
 /** The situations in the README, for the parts that can already run. Scored apart from the rest. */
 export const scenarioCases: EvalCase[] = [

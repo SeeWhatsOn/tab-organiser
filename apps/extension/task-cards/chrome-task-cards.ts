@@ -38,13 +38,14 @@ const stores: CardStores = {
 export async function noteSortedTabs({
   tabs,
   modelNames,
+  covers,
   now,
-}: Pick<UpdateCardsInput, 'tabs' | 'now'> & { modelNames: string[] }): Promise<void> {
+}: Pick<UpdateCardsInput, 'tabs' | 'covers' | 'now'> & { modelNames: string[] }): Promise<void> {
   // If they are damaged, the cards still get the open tabs, but none is old enough to delete.
   const sessions = await sessionList.list().catch(() => undefined);
   let cardIds = new Map<string, string>();
   await taskCards.change((before) => {
-    const noted = updateCards({ cards: before, tabs, modelNames, now, newId });
+    const noted = updateCards({ cards: before, tabs, modelNames, covers, now, newId });
     if (!sessions) return noted;
     const linked = linkSessions(sessions, noted, modelNames, newId);
     cardIds = linked.cardIds;

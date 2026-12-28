@@ -18,13 +18,23 @@ export type TaskQuestion = {
 /**
  * Builds the request. `openTasks` are the tasks other open tabs already have. Tested on Gemini
  * Nano: one line per tab worked better than a table, above all for pages that share a site.
+ * With `isSample`, it says that more tabs follow, so the groups aren't too broad to file them in.
  */
-export function askForTasks(tabs: TabSnapshot[], openTasks: string[]): TaskQuestion {
+export function askForTasks(
+  tabs: TabSnapshot[],
+  openTasks: string[],
+  isSample = false,
+): TaskQuestion {
   const numbered = numberTabs(tabs);
   const names = openTasks.map((name) => JSON.stringify(name)).join(', ');
   return {
     prompt: [
       'Group related browser tabs. Judge by the subject of the page, not the site it is on. Give each group a short name and the numbers of its tabs. Leave out tabs that do not belong with another tab.',
+      ...(isSample
+        ? [
+            'These are only some of the tabs. The rest are added to your groups later, so make each group one specific task, not a broad subject.',
+          ]
+        : []),
       ...(names
         ? [
             `These groups already exist: ${names}. If a tab belongs in one, use exactly that name, even for a single tab.`,

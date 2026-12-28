@@ -53,6 +53,15 @@ describe('updateCards', () => {
     ]);
   });
 
+  it('writes what a new task covers on its card, but never over what is there', () => {
+    const covers = new Map([['Noodles', 'Cooking noodles']]);
+    const tabs = [tab(901, 'Ramen recipe', 'https://food.test/ramen', { task: 'Noodles' })];
+    const input = { tabs, modelNames: ['Noodles'], covers, now: NOW, newId: () => 'new' };
+    expect(updateCards({ ...input, cards: [] })[0]?.covers).toBe('Cooking noodles');
+    const saved = card('Noodles', { covers: 'Dinner' });
+    expect(updateCards({ ...input, cards: [saved] })[0]?.covers).toBe('Dinner');
+  });
+
   it('adds to the card a task already has, and keeps what was written on it', () => {
     const saved = card('Noodles', {
       covers: 'Cooking noodles',

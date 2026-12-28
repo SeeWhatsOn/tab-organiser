@@ -41,6 +41,8 @@ export type UpdateCardsInput = {
   /** The open tabs with their tasks. */
   tabs: TabSnapshot[];
   modelNames: Iterable<string>;
+  /** What new tasks cover, if a model has said so already. */
+  covers?: ReadonlyMap<string, string>;
   now: number;
   newId: () => string;
 };
@@ -49,7 +51,14 @@ export type UpdateCardsInput = {
  * Notes the open tabs on the card of their task, and makes a card for a task without one. What was
  * written on a card stays. Incognito tabs, and pages that aren't on the web, are left out.
  */
-export function updateCards({ cards, tabs, modelNames, now, newId }: UpdateCardsInput): TaskCard[] {
+export function updateCards({
+  cards,
+  tabs,
+  modelNames,
+  covers,
+  now,
+  newId,
+}: UpdateCardsInput): TaskCard[] {
   const byModel = [...modelNames];
   const updated = [...cards];
   const usable = tabs.filter(({ incognito, url }) => !incognito && pageKey(url) !== undefined);
@@ -59,7 +68,7 @@ export function updateCards({ cards, tabs, modelNames, now, newId }: UpdateCards
       id: newId(),
       name,
       namedBy: byModel.some((each) => isSameTask(each, name)) ? 'model' : 'user',
-      covers: '',
+      covers: covers?.get(name) ?? '',
       sites: [],
       examples: [],
       notThis: '',
@@ -129,7 +138,12 @@ function hasUnsentSite(unsentSites: string[]): (card: TaskCard) => boolean {
  * Kept short, because Clef Flash is less sure the more it reads. Example titles took it from 0.8 to
  * 0.5 for pages that did belong, so they are left out. Sites help only if `covers` is empty.
  */
-function describeCard({ name, covers, notThis, sites }: TaskCard): string {
+export function describeCard({
+  name,
+  covers,
+  notThis = '',
+  sites = [],
+}: Pick<TaskCard, 'name' | 'covers'> & Partial<TaskCard>): string {
   const parts = [
     covers
       ? `Covers: ${covers}`

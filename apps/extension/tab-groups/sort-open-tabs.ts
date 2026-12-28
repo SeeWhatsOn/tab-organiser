@@ -75,6 +75,7 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
     await noteSortedTabs({
       tabs: result.tabs,
       modelNames: [...modelNamesIn(saved), ...modelNamesIn(result.found)],
+      covers: result.covers,
       now: Date.now(),
     });
     // Only the decision model reads this. Not awaited, so the groups show without waiting for it.

@@ -7,11 +7,12 @@ import type { GroupSuggestion } from './group-suggestions';
 import { isSameTask, keepGroupable } from './groupable-tabs';
 import { createSiteMatcher } from './protected-sites';
 import { pageKey } from './same-page';
+import { describeNewTasks, pickSample, SAMPLE_SIZE } from './start-from-sample';
 import type { AiOutcome } from './suggest-tabs';
 import { groupByTask } from './tab-budget';
 import type { TabSnapshot } from './tab-snapshot';
 import { withAnswers, type TaskAnswer } from './task-answers';
-import { keptFromTextModel, tasksToOffer, type TaskCard } from './task-cards';
+import { describeCard, keptFromTextModel, tasksToOffer, type TaskCard } from './task-cards';
 import { askForTasks } from './task-prompt';
 
 /** Keeps each request within what a small model can handle. */
@@ -54,9 +55,14 @@ export type SortTasksInput = {
   ai?: Ai;
   /**
    * Puts each new page in a task it clearly fits, such as Clef Flash in Ollama. Pages it is unsure
-   * about go to `ai`. If it fails, nothing is sent to `ai` either.
+   * about go to `ai`. If it fails, nothing more is sent to `ai` either.
    */
   decide?: Decide;
+  /**
+   * With `decide` and no tasks yet, lets `ai` name the first tasks from a sample of the tabs, so
+   * `decide` can file the rest. Without it, `ai` sorts them all.
+   */
+  startWithSample?: boolean;
   /** Sites whose pages must not reach the model. They can still match an open task by words. */
   unsentSites?: string[];
   /** Given the results of each request before the next is sent. If it fails, sorting stops. */
@@ -71,6 +77,8 @@ export type TaskSort = {
   groups: GroupSuggestion[];
   /** New results to save. Holds what was found before a failure. */
   found: SavedTasks;
+  /** What each new task covers, for its card. Only for tasks named from a sample. */
+  covers: ReadonlyMap<string, string>;
   ai: AiOutcome;
 };
 
@@ -87,6 +95,7 @@ export async function sortTasks({
   compareTexts,
   ai,
   decide,
+  startWithSample = false,
   unsentSites = [],
   onFound,
 }: SortTasksInput): Promise<TaskSort> {
@@ -111,10 +120,32 @@ export async function sortTasks({
     named.includes(name) ||
     cards.some((card) => card.namedBy === 'model' && isSameTask(card.name, name));
   const offered = openTasks.filter((name) => isFromModel(name) && !isKept(name));
+  let covers: ReadonlyMap<string, string> = new Map();
   let outcome: AiOutcome = { state: 'off' };
   if (decide) {
     try {
-      const choices = tasksToOffer(openTasks, cards, unsentSites, answers);
+      let choices = tasksToOffer(openTasks, cards, unsentSites, answers);
+      const newPages = neverSent(sendable, known);
+      // Nothing for the decision model to pick from yet, so the text model has to start.
+      if (startWithSample && ai && choices.length === 0 && newPages.length > SAMPLE_SIZE) {
+        const sample = pickSample(newPages);
+        const part = new Map<string, string | NoTask>();
+        for (const [tab, task] of await askAbout(ai, sample, [], true)) {
+          part.set(pageKey(tab.url) ?? '', task ?? { timesSent: 1 });
+        }
+        for (const [key, task] of part) {
+          found.set(key, task);
+          known.set(key, task);
+        }
+        await onFound?.(part);
+        const sorted = applySavedTasks(sample, part);
+        covers = await describeNewTasks(ai, sorted);
+        // Not added to `offered`: given these names, a model named hardly any tasks for the rest.
+        choices = [...groupByTask(sorted).keys()].map((name) => ({
+          name,
+          description: describeCard({ name, covers: covers.get(name) ?? '' }),
+        }));
+      }
       const decided = await decideTasks(decide, neverSent(sendable, known), choices);
       const part = new Map([...decided].map(([tab, name]) => [pageKey(tab.url) ?? '', name]));
       for (const [key, name] of part) {
@@ -141,6 +172,7 @@ export async function sortTasks({
     tabs: applySavedTasks(allTabs, tasks),
     groups: keepGroupable(groups, tabs),
     found,
+    covers,
     ai: outcome,
   };
 }
@@ -260,8 +292,9 @@ async function askAbout(
   ai: Ai,
   tabs: TabSnapshot[],
   openTasks: string[],
+  isSample = false,
 ): Promise<Map<TabSnapshot, string | undefined>> {
-  const question = askForTasks(tabs, openTasks);
+  const question = askForTasks(tabs, openTasks, isSample);
   const tasks = await askTwice(ai, question.prompt, question.read, {
     replySchema: question.replySchema,
   });

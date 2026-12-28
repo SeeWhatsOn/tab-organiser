@@ -525,6 +525,8 @@ Evals send made-up tab lists to a real model, through the same calls the app use
 | `new tabs, tier 2 alone` | New tabs in a window that is already sorted, matched by words only |
 | `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
 | `tasks, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
+| `first pile, all to the AI` | A big window that was never sorted. The AI sorts every tab. Only with `--cases first-pile` |
+| `first pile, from a sample` | The same windows. The AI names tasks from 20 of the tabs, and the decision model files the rest |
 
 The **scenarios** are the situations in [When tabs pile up](#when-tabs-pile-up). They get their own averages, so adding one doesn't change the others. Some test features that aren't built yet. Those are listed as waiting, with their issue number, and aren't scored.
 
@@ -542,11 +544,12 @@ bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Ch
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
 bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash   # with Clef too
 bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash --cards full   # Clef reads full cards
+bun run eval --cases first-pile --decide clef-flash --orders 4   # compare two ways to do the first sort
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's. `--cards full` gives it task cards, as the app does. Without it, it gets only task names, so the two can be compared.
+`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's. `--orders 4` runs each case in 4 tab orders, the same ones every time, because the order alone can move a score by 30 points. `--cards full` gives it task cards, as the app does. Without it, it gets only task names, so the two can be compared.
 
 Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
