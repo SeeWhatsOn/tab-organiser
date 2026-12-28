@@ -29,7 +29,10 @@ export function TaskSettings({ showError }: { showError: ShowError }) {
         on the full page. A card is deleted 30 days after the task was last open, unless you edited
         it or it has a session. Incognito tabs are never sorted or saved.
       </p>
-      <p>Deleting them also deletes every task card. Your sessions stay.</p>
+      <p>
+        Deleting them also deletes every task card, and your answers about tasks. Your sessions
+        stay.
+      </p>
       <button onClick={clear}>Delete saved tasks</button>
       <p role="status">{status}</p>
     </section>

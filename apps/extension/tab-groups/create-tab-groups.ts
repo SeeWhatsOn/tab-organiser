@@ -4,6 +4,7 @@ import {
   type GroupSuggestion,
   type TabSnapshot,
 } from '@tab-organiser/suggestions';
+import { notePlannedMove } from '../task-answers/chrome-tab-places';
 
 /** How many tabs were grouped, and how many of those joined a group that was already open. */
 export type GroupedCounts = { grouped: number; joined: number };
@@ -26,6 +27,7 @@ export async function createTabGroups(
   for (const { name, tabIds, windowId } of keepGroupable([suggestion], openTabs, openGroups)) {
     const [first, ...rest] = tabIds;
     if (first === undefined) continue;
+    await notePlannedMove(tabIds, name);
     const openGroupId = await findGroup(name, windowId);
     if (openGroupId !== undefined) {
       await browser.tabs.group({ tabIds: [first, ...rest], groupId: openGroupId });

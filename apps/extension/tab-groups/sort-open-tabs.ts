@@ -2,6 +2,7 @@ import { compareTexts, createAi, createDecide, type Ai, type Decide } from '@tab
 import {
   applySavedTasks,
   sortTasks,
+  withAnswers,
   type SavedTasks,
   type TaskSort,
 } from '@tab-organiser/suggestions';
@@ -11,6 +12,7 @@ import { loadDecisionModel } from '../ai-provider/decision-choice';
 import { getProviderStatus } from '../ai-provider/provider-status';
 import { findReadyAi } from '../ai-provider/ready-ai';
 import { budgetSettings } from '../tab-budget/chrome-budget-settings';
+import { taskAnswers } from '../task-answers/chrome-task-answers';
 import { describeTaskCards, noteSortedTabs, taskCards } from '../task-cards/chrome-task-cards';
 import type { OpenTab } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
@@ -42,9 +44,15 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
     const decision = isBackup ? undefined : await loadDecisionModel();
     const openUrls = tabs.map(({ url }) => url);
     const save = (found: SavedTasks) => savedTasks.save(found, openUrls, Date.now());
+    const answers = await taskAnswers.list();
     const known = await savedTasks.load(Date.now());
     // Before the sort too, so a new tab can join a group or session made since the last one.
-    await noteSortedTabs(applySavedTasks(tabs, known), modelNamesIn(known), Date.now());
+    // Names only an answer has are left out, because the user may have typed them.
+    await noteSortedTabs({
+      tabs: applySavedTasks(tabs, withAnswers(known, answers)),
+      modelNames: modelNamesIn(known),
+      now: Date.now(),
+    });
     // Cards say which names are private, so nothing is sent if they can't be read.
     const cards = await taskCards.list();
     const saved = await savedTasks.load(Date.now());
@@ -54,6 +62,7 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
       tabs,
       saved,
       cards,
+      answers,
       compareTexts,
       ai,
       // If it fails, nothing is sorted, and its message says what to fix.
@@ -63,8 +72,11 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
       onFound: save,
     });
     await save(result.found);
-    const names = [...modelNamesIn(saved), ...modelNamesIn(result.found)];
-    await noteSortedTabs(result.tabs, names, Date.now());
+    await noteSortedTabs({
+      tabs: result.tabs,
+      modelNames: [...modelNamesIn(saved), ...modelNamesIn(result.found)],
+      now: Date.now(),
+    });
     // Only the decision model reads this. Not awaited, so the groups show without waiting for it.
     if (ai && decision) {
       describeTaskCards(ai, unsent).catch((e: unknown) =>
@@ -82,8 +94,12 @@ function modelNamesIn(tasks: SavedTasks): string[] {
 
 /** Reads the open tabs with the tasks that are already known. Never asks a model. */
 export async function readTabsWithTasks(): Promise<OpenTab[]> {
-  const [tabs, saved] = await Promise.all([readTabsWithGroupNames(), savedTasks.load(Date.now())]);
-  return applySavedTasks(tabs, saved);
+  const [tabs, saved, answers] = await Promise.all([
+    readTabsWithGroupNames(),
+    savedTasks.load(Date.now()),
+    taskAnswers.list(),
+  ]);
+  return applySavedTasks(tabs, withAnswers(saved, answers));
 }
 
 /** The user named these groups, so the name is the task of every tab in them. */

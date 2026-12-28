@@ -1,6 +1,7 @@
 import { isSameTask, type TaskCard } from '@tab-organiser/suggestions';
 import type { Session, SessionList } from '../sessions/session-list';
 import type { TaskMemory } from '../tab-groups/saved-tasks';
+import type { AnswerList } from '../task-answers/answer-list';
 import { withoutOldCards, type CardList } from './card-list';
 
 /** What the user can write on a card. */
@@ -10,6 +11,7 @@ export type CardEdit = Pick<TaskCard, 'name' | 'covers' | 'notThis'>;
 export type CardStores = {
   cards: CardList;
   savedTasks: Pick<TaskMemory, 'renameTask'>;
+  answers: Pick<AnswerList, 'renameTask'>;
   sessions: Pick<SessionList, 'change'>;
   /** Renames the open tab groups with this name. */
   renameGroups(name: string, newName: string): Promise<void>;
@@ -42,6 +44,7 @@ export async function editCard(id: string, edit: CardEdit, stores: CardStores): 
   });
   if (name === oldName) return;
   await stores.savedTasks.renameTask(oldName, name, Date.now());
+  await stores.answers.renameTask(oldName, name);
   await stores.sessions.change((sessions) =>
     sessions.map((session) => renameSession(session, id, oldName, name)),
   );
@@ -51,12 +54,13 @@ export async function editCard(id: string, edit: CardEdit, stores: CardStores): 
 /** Deletes a card and what is known about its pages, so they are sorted afresh. Sessions stay. */
 export async function deleteCard(
   id: string,
-  { cards, savedTasks, sessions }: CardStores,
+  { cards, savedTasks, answers, sessions }: CardStores,
 ): Promise<void> {
   const card = (await cards.list()).find((each) => each.id === id);
   if (!card) return;
   // Pages first, so no page is ever left with a name whose card says to keep it private.
   await savedTasks.renameTask(card.name, undefined, Date.now());
+  await answers.renameTask(card.name, undefined);
   // A session saved since the last sort has no card id yet, and would get a new card.
   await sessions.change((all) =>
     all.map((session) =>

@@ -24,6 +24,7 @@ import { toSnapshot } from '../../open-tabs/tab-details';
 import { useCloseSuggestions } from '../../tab-cleanup/use-close-suggestions';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
+import { QuestionPanel } from '../../task-answers/QuestionPanel';
 import { TaskCardsPanel } from '../../task-cards/TaskCardsPanel';
 import { useTaskCards } from '../../task-cards/use-task-cards';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
@@ -99,7 +100,7 @@ export function OverviewPage() {
     focusNotice();
   }
 
-  function recapDismissed(message: string) {
+  function noticeDone(message: string) {
     setNotice(message);
     focusNotice();
   }
@@ -138,7 +139,12 @@ export function OverviewPage() {
       </div>
 
       <AutopilotNotice onOpenSettings={openSettings} showError={setError} />
-      <WeeklyRecapPanel now={now} showError={setError} onDismissed={recapDismissed} />
+      <WeeklyRecapPanel now={now} showError={setError} onDismissed={noticeDone} />
+      <QuestionPanel
+        taskNames={(cards ?? []).map(({ name }) => name)}
+        showError={setError}
+        onAnswered={noticeDone}
+      />
 
       <nav className="overview-views" aria-label="Views">
         {(Object.keys(VIEWS) as View[]).map((each) => (
