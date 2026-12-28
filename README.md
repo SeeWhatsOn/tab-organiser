@@ -109,7 +109,7 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 
 The AI gets each tab's title, site and path. The rest of the address is never sent, because it can hold a login or share key.
 
-The decision model also reads your [task cards](#task-cards), including names you typed. The AI you chose above never gets a name you typed. If it isn't on this computer, it also never gets a card that has a page from a protected site.
+The decision model also reads your [task cards](#task-cards), including names you typed, and the title of the latest page you moved to each task. The AI you chose above never gets a name you typed. If it isn't on this computer, it also never gets a card that has a page from a protected site.
 
 Whichever you pick, tabs are sent each time the full page loads: when you open it, click **Check again**, or go back to it after changing your AI, budget or parked-tab settings. You aren't asked again. Opening the popup sends nothing.
 
@@ -263,11 +263,12 @@ Your tabs are sorted into tasks when you open the full page, and in the backgrou
 
 | Step | What happens | Sent to the AI |
 |---|---|---|
-| 1. Rules | A tab in a named tab group has that name as its task. A page sorted before keeps its task | No |
+| 1. Rules | A tab in a named tab group has that name as its task. A page [you gave an answer about](#is-this-right) has the task you said. A page sorted before keeps its task | No |
 | 2. Matching words | A tab that clearly shares words with the tabs of an open task joins it | No |
 | 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open or saved task joins it | Title, site, path and [task cards](#task-cards), to Ollama on this computer |
 | 4. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
+- **The first big sort:** with Clef Flash on, no tasks yet and more than 20 new pages, the AI starts instead. It names tasks from 20 of the pages, spread over your tabs, and says what each covers. Clef Flash files the rest, and what is left goes back to the AI together. If Clef Flash fails, the sort stops and says what to fix. Tasks named by then are kept.
 - **In the background:** this runs only while Autopilot is on. Only pages without a saved task are sent. It waits during a focus, and does nothing if the AI isn't ready or your protected sites can't be read. If it can't sort, the Autopilot panel says why. Turn it off with **Sort new tabs in the background** on the settings page.
 - **A page that has a task is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved task is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
 - **A page that fits no task is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
@@ -287,13 +288,30 @@ Each task has a card, under **Tasks** on the full page. Clef Flash reads the car
 | **Name** | Your AI, or you. A new name also renames the open tab group and the session |
 | **Covers** | Your AI, in one short request, if Clef Flash is on. You can change it |
 | **Not this** | Only you |
-| **Examples** and **sites** | Filled in from the tabs: the last 5 titles, and every site. Clef never gets the examples, and gets the sites only while **Covers** is empty |
+| **Examples** and **sites** | Filled in from the tabs: the last 5 titles, without pages you moved by hand, and every site. Clef never gets the examples, and gets the sites only while **Covers** is empty. It does get the title of the latest page you [moved to the task](#is-this-right) |
 | **Last used** | When one of its tabs was last seen open |
 
 - **Clef gets 25 cards at most:** open tasks first, then the most recently used.
 - **Deleting a card** closes nothing and keeps the session. Its open tabs are sorted again, so a tab group that is still open gets a new card.
-- **A card is deleted by itself** 30 days after its last use, unless you edited it or it has a session.
+- **A card is deleted by itself** 30 days after its last use, unless you edited it, it has a session, or you gave an answer about it.
 - **If a card can't be read,** nothing is sorted and nothing is saved over it. **Delete saved tasks** starts again.
+
+### Is this right?
+
+Now and then, the full page asks if the tabs of one task are right. Your answer always goes before a model's.
+
+| | How it works |
+|---|---|
+| **When it asks** | Once a day at most, counted from your last answer, one question at a time. Never during a focus, or while Autopilot's offer or notice is waiting |
+| **What it asks about** | An open task with two or more pages, where the AI sorted at least one you haven't checked |
+| **Your answer** | Say yes, choose where a wrong tab belongs, choose **None of these**, or skip. A wrong tab leaves its tab group, and joins the right one if that is open in its window |
+| **Moving a tab yourself** | Moving a tab from one named tab group to another counts as a correction too, even with questions off. Tabs that Tab Overdrive moves never count |
+| **After a correction** | No AI is asked about that page again, and none can move it back. Clef Flash is told the latest page you moved to a task, so similar tabs follow. Without Clef Flash, a new tab follows only if its words clearly match |
+
+- **Your answers stay on this computer.** Each is a page's title, address and task. The AI that names tasks is never told what you answered, not even one on this computer. It can still see the title of an open tab, as before.
+- **Up to 500 are kept.** The oldest "yes" answers go first, then the oldest corrections.
+- **Delete them** under **Your answers about tasks** on the settings page, where you can also turn the questions off. **Delete saved tasks** deletes them too.
+- **Not noticed:** taking a tab out of a group without putting it in another, moving it to a group that never gets a name, and moves made in incognito windows. A move by another extension looks the same as yours.
 
 ### Nudges
 
@@ -397,9 +415,9 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
 | 2026-12-18 | Autopilot will be on by default for new users: group tabs by task, sleep them after 2 idle hours, then save and close a whole group unused for 2 days. Replaces Autopilot and sleeping as opt-in (2026-12-16). Parking single tabs that are old or over budget is the opt-in part. People who had the extension before get one offer (#59) | Tidying shouldn't need a decision each time. Grouping clears the clutter, sleeping frees the memory, and a saved session brings the work back |
 | 2026-12-18 | Tabs sleep one by one, but a group is saved and closed as a whole. You choose the time, from minutes to days, and time away counts (#59) | One busy tab shouldn't keep the others in memory, but half a task is no use. After a weekend you start clean, and the sessions are there to reopen |
-| 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Built, except first cards from a sample (#55) and rewording (#56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
+| 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Built, except rewording (#56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
 | 2026-12-18 | Don't group tabs because they share a site. The site is only a hint, while a card doesn't say what it covers | One site can cover any subject |
-| 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Not built yet (#57, #58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
+| 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Asking is built (#57). Using them as tests is not (#58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
 | 2026-12-18 | Sort in the background too, not only when the full page loads. With a cloud model, only after a separate warning. Changes the 2026-12-17 row on the full page (#47) | Autopilot can't group tabs it hasn't sorted |
 | 2026-12-18 | Use one word, **task**, for what tabs are sorted into, in the app and the code. Accepting a task still makes a Chrome tab group | "Topic", "task" and "suggested group" meant the same thing. Older rows here still say topic. Values saved under the old name are still read |
 | 2026-12-26 | A run saves old groups first, then groups, parks, sleeps and collapses. It groups only tabs whose task is already known, without asking a model, so it still does when the AI isn't ready. #46 said to do nothing then | A group made in a run is never closed in that run, so you see it first. Runs stay quick, and background sorting finds the tasks |
@@ -407,13 +425,19 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-26 | One consent covers background sorting and summaries, for one AI. Changing the AI asks again | Both send titles and addresses when nobody is looking. A yes to one provider isn't a yes to another |
 | 2026-12-26 | Keep when each open page was last used on disk, and use it for tabs Chrome restores | Tested in Chrome 159: after a restart, restored tabs can look as if they were just used. Time away would never count |
 | 2026-12-26 | Show sessions in a plain list under **Saved** now, before their full screen (#40) | Autopilot closes groups into sessions, so you must be able to find them |
-| 2026-12-26 | Gemini Nano stays the default text model. Someone who sets up a local server uses that, with Nano as the stand-in while it isn't ready. Cloud is used only when picked. #55 will score Nano on task cards | Autopilot is on for new users, so it has to work without setup. The stand-in runs on this computer, so no tab goes anywhere new |
+| 2026-12-26 | Gemini Nano stays the default text model. Someone who sets up a local server uses that, with Nano as the stand-in while it isn't ready. Cloud is used only when picked. Nano scored lower than `qwen3.5:9b` on the first sort of a big window: 54% against 83% (see 2026-12-28) | Autopilot is on for new users, so it has to work without setup. The stand-in runs on this computer, so no tab goes anywhere new |
 | 2026-12-26 | While Nano stands in, Clef isn't asked either | Clef runs in Ollama too. If it can't answer, sorting stops, so the stand-in would be no use |
 | 2026-12-27 | Clef may read names the user typed. No other model may. Before, no model could | Clef only runs on this computer. Without this, renaming a card would hide it from Clef |
 | 2026-12-27 | What a card covers is asked for in its own request, only when Clef is on | It can't make grouping worse, and it also works for tasks that have no card yet. Without Clef, nothing reads it |
 | 2026-12-27 | Clef reads only a card's name, what it covers and "not this". It gets the sites only while "covers" is empty, and never the example titles. The 0.5 cut-off stays for now (#58) | Tested with the real Clef Flash on made-up tabs. With examples and sites it was about 0.5 sure of pages that did belong, and missed one. With the short card it was about 0.8 sure. Over the evals, 24 of about 60 picks were above the cut-off, the same as with names alone, and 19 with the whole card. New tabs in a sorted window score 100% each way. The other scores move too much between runs to show a gain |
 | 2026-12-27 | One damaged card stops sorting, until the user deletes the saved tasks | Cards say which names are private. Going on without one could send its name to a cloud model |
 | 2026-12-27 | Turn thinking off for local models in Ollama (`reasoning_effort: none`), but not on other servers | `qwen3.5:9b` took 9.8 s instead of 0.3 s for a tiny question, and never finished sorting 5 tabs. Other servers may refuse the setting |
+| 2026-12-28 | With Clef on, start the first big sort from a sample of 20 tabs (#55) | Scored on 4 made-up windows of 25 to 54 tabs, in the 3 tab orders not used to write the prompt, so 12 runs each way. Gemini Nano went from 46% to 54%, and `qwen3.5:9b` from 79% to 83%. It takes about twice as long: 16 s against 8 s with Nano, 19 s against 11 s with qwen. Not every window gained: with qwen the 54 home tabs fell from 75% to 74%. The 43 work tabs fell from 76% to 72% with qwen, and from 54% to 47% with Nano, where one of the 3 sample runs failed and counts as 0% |
+| 2026-12-28 | Don't tell the text model the names from the sample when it gets the leftovers | Given them, `qwen3.5:9b` named almost no new tasks, and scored 62% against 85% for sorting everything. Without them it scored 80%, and 94% once the prompt also said that the sample is only part of the tabs. All on one tab order |
+| 2026-12-28 | Keep the user's answers in their own list, not with the saved tasks | A name in the saved tasks counts as one a model gave, so it could be sent to a cloud model. Kept apart, answers can go before everything else, and be deleted alone |
+| 2026-12-28 | Tell Clef one page the user moved to a task, as "Also pages such as …". The text model gets no answers | Tested with the real Clef Flash on made-up tabs. The next similar tab went to the right task 5 of 5 times, against 4 of 5 without. A second page on one card took it from 0.89 to 0.52 sure of another page that did belong. Answers must stay on this computer, and the text model may not |
+| 2026-12-28 | Notice moves by comparing each tab's group with where it was 2 seconds after the last change, and note our own moves before making them | Chrome's events don't say who moved a tab, and a drag can pass through other groups. Noting it first means a stopped service worker can't turn our move into the user's |
+| 2026-12-28 | Ask on the full page only, not with a notification | Answering needs a list of tabs. A nudge every day would be a distraction, and could name pages on a lock screen |
 
 ## Development
 
@@ -491,7 +515,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, tasks, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved tasks, and when to sort in the background), `apps/extension/task-cards` (the saved cards, editing one, and linking sessions), `apps/extension/autopilot` (the timer, pausing, what a run groups, saves, parks or puts to sleep, the first run, the offer, summaries, its settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider, and consent for background use). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, tasks, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved tasks, and when to sort in the background), `apps/extension/task-cards` (the saved cards, editing one, and linking sessions), `apps/extension/task-answers` (the saved answers, tabs moved by hand, and when to ask), `apps/extension/autopilot` (the timer, pausing, what a run groups, saves, parks or puts to sleep, the first run, the offer, summaries, its settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider, and consent for background use). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -504,6 +528,8 @@ Evals send made-up tab lists to a real model, through the same calls the app use
 | `new tabs, tier 2 alone` | New tabs in a window that is already sorted, matched by words only |
 | `new tabs, tier 2 and AI` | The same, with the AI for tabs that match nothing clearly |
 | `tasks, one tab at a time` | The same tabs opened one by one, sorting after each. Scores the groups at the end |
+| `first pile, all to the AI` | A big window that was never sorted. The AI sorts every tab. Only with `--cases first-pile` |
+| `first pile, from a sample` | The same windows. The AI names tasks from 20 of the tabs, and the decision model files the rest |
 
 The **scenarios** are the situations in [When tabs pile up](#when-tabs-pile-up). They get their own averages, so adding one doesn't change the others. Some test features that aren't built yet. Those are listed as waiting, with their issue number, and aren't scored.
 
@@ -521,11 +547,12 @@ bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Ch
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
 bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash   # with Clef too
 bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash --cards full   # Clef reads full cards
+bun run eval --cases first-pile --decide clef-flash --orders 4   # compare two ways to do the first sort
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's. `--cards full` gives it task cards, as the app does. Without it, it gets only task names, so the two can be compared.
+`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's. `--orders 4` runs each case in 4 tab orders, the same ones every time, because the order alone can move a score by 30 points. `--cards full` gives it task cards, as the app does. Without it, it gets only task names, so the two can be compared.
 
 Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
@@ -599,6 +626,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/focus-mode/` | Focus mode: choosing a tab group, saving everything else as a session, and bringing it back, with its popup panel |
 | `apps/extension/tab-groups/` | Asking the AI for all its suggestions, sorting tabs into tasks (also in the background), the saved tasks, and the suggested tasks with accept and reject |
 | `apps/extension/task-cards/` | A card for each task: saving, editing and deleting them, linking them to sessions, and the list on the full page |
+| `apps/extension/task-answers/` | What you said about where tabs belong: the daily question, noticing tabs you move between groups, and the saved answers with their setting |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, undo, and following tabs whose id changes |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
@@ -618,7 +646,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 |---|---|---|
 | `tabs` | Read tab titles, URLs and last-accessed time. Putting tabs to sleep needs no permission of its own | Now |
 | `tabGroups` | Create Chrome tab groups | Now |
-| `storage` | Keep the read-later list, your sessions, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and task budget and protected sites, the tasks of pages you had open, when the over-budget nudge may show again, the addresses of open tabs and when each was last used, Autopilot's state, steps and activity log, your consent to use an AI in the background, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, which tabs Autopilot grouped, and pages you dismissed an "already open" nudge for | Now |
+| `storage` | Keep the read-later list, your sessions, your decision model choice, your parked tabs and their settings, your AI provider choice and its API key, your tab age setting, your tab and task budget and protected sites, the tasks of pages you had open, your answers about tasks and when you were last asked, when the over-budget nudge may show again, the addresses of open tabs and when each was last used, Autopilot's state, steps and activity log, your consent to use an AI in the background, your sleep settings, and the weekly recap's numbers. Until you quit Chrome, also the last closed tabs, the ids of tabs being parked, when you left each tab, which tabs Autopilot grouped, which tab group each tab was in, and pages you dismissed an "already open" nudge for | Now |
 | `bookmarks` | Save the list to a "Read later" folder, and copy saved and parked tabs there if you turn that on | Now |
 | `notifications` | Show nudges, and say what Autopilot's first run did | Now |
 | `alarms` | Run Autopilot on a timer, sort new tabs, end a pause on time, and open snoozed tabs | Now |

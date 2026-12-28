@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import type { GroupSuggestion, TabSnapshot } from '@tab-organiser/suggestions';
 import { errorMessage } from '../messages/error-message';
 import type { ShowError } from '../messages/show-error';
+import { keepAgreed } from '../task-answers/apply-moves';
+import { taskAnswers } from '../task-answers/chrome-task-answers';
 import { createTabGroups, type GroupedCounts } from './create-tab-groups';
 import type { AiSuggestions } from './use-ai-suggestions';
 import './tab-groups.css';
@@ -53,8 +55,10 @@ export function TabGroupsPanel({
     showError();
     setResult(undefined);
     setIsCreating(true);
-    readTabs()
-      .then((openTabs) => createTabGroups(group, openTabs))
+    Promise.all([readTabs(), taskAnswers.list()])
+      .then(([openTabs, answers]) =>
+        createTabGroups(keepAgreed(group, openTabs, answers), openTabs),
+      )
       .then((counts) => {
         setResult(describeResult(group.name, counts, shown));
         remove(group);

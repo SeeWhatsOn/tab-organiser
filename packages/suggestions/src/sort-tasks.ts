@@ -1,17 +1,19 @@
 import type { Ai } from '@tab-organiser/ai/ai-function';
 import type { CompareTexts } from '@tab-organiser/ai/compare-texts';
 import type { Decide } from '@tab-organiser/ai/decide';
-import { askTwice, messageOf } from './ask-twice';
+import { askAboutTabs } from './ask-about-tabs';
+import { messageOf } from './ask-twice';
 import { decideTasks } from './decide-tasks';
 import type { GroupSuggestion } from './group-suggestions';
-import { keepGroupable } from './groupable-tabs';
+import { isSameTask, keepGroupable } from './groupable-tabs';
 import { createSiteMatcher } from './protected-sites';
 import { pageKey } from './same-page';
+import { describeNewTasks, SAMPLE_SIZE, startFromSample } from './start-from-sample';
 import type { AiOutcome } from './suggest-tabs';
 import { groupByTask } from './tab-budget';
 import type { TabSnapshot } from './tab-snapshot';
-import { keptFromTextModel, tasksToOffer, type TaskCard } from './task-cards';
-import { askForTasks } from './task-prompt';
+import { withAnswers, type TaskAnswer } from './task-answers';
+import { describeCard, keptFromTextModel, tasksToOffer, type TaskCard } from './task-cards';
 
 /** Keeps each request within what a small model can handle. */
 const TABS_PER_REQUEST = 40;
@@ -31,8 +33,11 @@ const MAX_TIMES_SENT = 5;
 /** Why tabs are in one task. Words and models both judge by titles and addresses only. */
 const TASK_REASON = 'Their titles and addresses suggest the same task.';
 
-/** A page that fitted no task, and how many times the model was asked about it. */
-export type NoTask = { timesSent: number };
+/**
+ * A page that fitted no task, and how many times the model was asked about it. `isAnswer` means the
+ * user said so, so nothing may give it a task.
+ */
+export type NoTask = { timesSent: number; isAnswer?: true };
 
 /** The task found for each page before, or that none fitted. */
 export type SavedTasks = ReadonlyMap<string, string | NoTask>;
@@ -43,14 +48,21 @@ export type SortTasksInput = {
   saved: SavedTasks;
   /** The saved tasks, open or not. Only `decide` reads them. */
   cards?: readonly TaskCard[];
+  /** What the user said about pages. Goes before everything else, and never to `ai`. */
+  answers?: readonly TaskAnswer[];
   /** Finds clear matches with open tasks, so fewer tabs go to the model. */
   compareTexts?: CompareTexts;
   ai?: Ai;
   /**
    * Puts each new page in a task it clearly fits, such as Clef Flash in Ollama. Pages it is unsure
-   * about go to `ai`. If it fails, nothing is sent to `ai` either.
+   * about go to `ai`. If it fails, nothing more is sent to `ai` either.
    */
   decide?: Decide;
+  /**
+   * With `decide` and no tasks yet, lets `ai` name the first tasks from a sample of the tabs, so
+   * `decide` can file the rest. Without it, `ai` sorts them all.
+   */
+  startWithSample?: boolean;
   /** Sites whose pages must not reach the model. They can still match an open task by words. */
   unsentSites?: string[];
   /** Given the results of each request before the next is sent. If it fails, sorting stops. */
@@ -65,6 +77,8 @@ export type TaskSort = {
   groups: GroupSuggestion[];
   /** New results to save. Holds what was found before a failure. */
   found: SavedTasks;
+  /** What each new task covers, for its card. Only for tasks named from a sample. */
+  covers: ReadonlyMap<string, string>;
   ai: AiOutcome;
 };
 
@@ -75,41 +89,64 @@ export type TaskSort = {
  */
 export async function sortTasks({
   tabs: allTabs,
-  saved,
+  saved: savedBefore,
   cards = [],
+  answers = [],
   compareTexts,
   ai,
   decide,
+  startWithSample = false,
   unsentSites = [],
   onFound,
 }: SortTasksInput): Promise<TaskSort> {
   const tabs = allTabs.filter(({ incognito }) => !incognito);
+  const saved = withAnswers(savedBefore, answers);
   const matches = compareTexts
     ? await matchOpenTasks(compareTexts, tabs, saved)
     : new Map<string, string>();
   // The user can close a group they named, so a match with one is worked out again each time.
-  const named = modelTasks(tabs, saved);
+  const named = tasksOf(tabs, savedBefore);
   const isUnsent = createSiteMatcher(unsentSites);
   const sendable = tabs.filter(({ url }) => !isUnsent(url));
   const found = new Map<string, string | NoTask>(
     [...matches].filter(([, name]) => named.includes(name)),
   );
+  // Matches are only for pages without a task, so they never replace an answer.
   const known = new Map<string, string | NoTask>([...saved, ...matches]);
   // The text model gets only names a model gave, of pages that may be sent. Never the user's own.
   const isKept = keptFromTextModel(cards, unsentSites);
-  const openTasks = modelTasks(sendable, saved);
-  const offered = openTasks.filter((name) => !isKept(name));
+  const openTasks = tasksOf(sendable, saved);
+  const isFromModel = (name: string) =>
+    named.includes(name) ||
+    cards.some((card) => card.namedBy === 'model' && isSameTask(card.name, name));
+  const offered = openTasks.filter((name) => isFromModel(name) && !isKept(name));
+  let covers: ReadonlyMap<string, string> = new Map();
   let outcome: AiOutcome = { state: 'off' };
+  async function addResults(part: SavedTasks): Promise<void> {
+    for (const [key, task] of part) {
+      found.set(key, task);
+      known.set(key, task);
+    }
+    await onFound?.(part);
+  }
   if (decide) {
     try {
-      const choices = tasksToOffer(openTasks, cards, unsentSites);
+      let choices = tasksToOffer(openTasks, cards, unsentSites, answers);
+      const newPages = neverSent(sendable, known);
+      // Nothing for the decision model to pick from yet, so the text model has to start.
+      if (startWithSample && ai && choices.length === 0 && newPages.length > SAMPLE_SIZE) {
+        const first = await startFromSample(ai, newPages);
+        await addResults(first.found);
+        covers = await describeNewTasks(ai, first.sorted);
+        // Not added to `offered`: given these names, a model named hardly any tasks for the rest.
+        choices = [...groupByTask(first.sorted).keys()].map((name) => ({
+          name,
+          description: describeCard({ name, covers: covers.get(name) ?? '' }),
+        }));
+      }
       const decided = await decideTasks(decide, neverSent(sendable, known), choices);
       const part = new Map([...decided].map(([tab, name]) => [pageKey(tab.url) ?? '', name]));
-      for (const [key, name] of part) {
-        found.set(key, name);
-        known.set(key, name);
-      }
-      if (part.size > 0) await onFound?.(part);
+      if (part.size > 0) await addResults(part);
       outcome = { state: 'done' };
     } catch (e: unknown) {
       outcome = { state: 'failed', message: messageOf(e) };
@@ -129,6 +166,7 @@ export async function sortTasks({
     tabs: applySavedTasks(allTabs, tasks),
     groups: keepGroupable(groups, tabs),
     found,
+    covers,
     ai: outcome,
   };
 }
@@ -194,7 +232,7 @@ async function findTasks(
       // A page alone can't start a task, so it waits until there is something to compare it with.
       if (part.length === 1 && openTasks.size === 0) break;
       const partFound = new Map<string, string | NoTask>();
-      for (const [tab, task] of await askAbout(ai, part, [...openTasks])) {
+      for (const [tab, task] of await askAboutTabs(ai, part, [...openTasks])) {
         partFound.set(pageKey(tab.url) ?? '', task ?? { timesSent: timesSent(savedFor(tab)) + 1 });
         if (task !== undefined) openTasks.add(task);
       }
@@ -230,44 +268,15 @@ function findWithoutTask(tabs: TabSnapshot[], saved: SavedTasks): TabSnapshot[] 
   for (const tab of tabs) {
     const key = pageKey(tab.url);
     if (key === undefined || tab.task || tab.pinned || byPage.has(key)) continue;
-    if (typeof saved.get(key) === 'string') continue;
+    const known = saved.get(key);
+    if (typeof known === 'string' || known?.isAnswer) continue;
     byPage.set(key, tab);
   }
   return [...byPage.values()];
 }
 
-/** The tasks of open tabs that a model named. */
-function modelTasks(tabs: TabSnapshot[], saved: SavedTasks): string[] {
+/** The saved tasks of open tabs. */
+function tasksOf(tabs: TabSnapshot[], saved: SavedTasks): string[] {
   const tasks = tabs.map(({ url }) => saved.get(pageKey(url) ?? ''));
   return [...new Set(tasks.filter((task) => typeof task === 'string'))];
-}
-
-/** Asks about these tabs. A tab that fits no task gets `undefined`. */
-async function askAbout(
-  ai: Ai,
-  tabs: TabSnapshot[],
-  openTasks: string[],
-): Promise<Map<TabSnapshot, string | undefined>> {
-  const question = askForTasks(tabs, openTasks);
-  const tasks = await askTwice(ai, question.prompt, question.read, {
-    replySchema: question.replySchema,
-  });
-  const sizes = new Map<string, number>();
-  for (const name of tasks.values())
-    sizes.set(sameName(name), (sizes.get(sameName(name)) ?? 0) + 1);
-
-  return new Map(
-    tabs.map((tab) => {
-      const name = tasks.get(tab);
-      if (name === undefined) return [tab, undefined];
-      const openTask = openTasks.find((each) => sameName(each) === sameName(name));
-      // A new task needs two tabs. With one, the model only repeated the title.
-      const isTask = openTask !== undefined || (sizes.get(sameName(name)) ?? 0) > 1;
-      return [tab, isTask ? (openTask ?? name) : undefined];
-    }),
-  );
-}
-
-function sameName(name: string): string {
-  return name.toLowerCase();
 }

@@ -1,17 +1,20 @@
 import type { Ai, Decide } from '@tab-organiser/ai';
-import { cases, scenarioCases, waitingCases } from '../cases';
+import { cases, firstPileCases, scenarioCases, waitingCases } from '../cases';
 import {
   chooseCards,
   chooseCases,
   chooseDecide,
   chooseModel,
+  chooseOrders,
   cloudNotice,
   connectDecide,
   modelName,
   withChosenModel,
+  type CaseChoice,
 } from './connect-model';
 import { runCase, type CaseResult, type EvalCase } from './eval-case';
 import { checkWaitingCase } from './scenario-case';
+import { inOrders } from './tab-orders';
 
 /** A finished case. One the model gave no usable answer to scores 0. */
 type Outcome = {
@@ -22,7 +25,7 @@ type Outcome = {
   failed: boolean;
 };
 
-const { settings, choice, decideChoice, withCards } = await readCommand().catch(
+const { settings, choice, decideChoice, withCards, orders } = await readCommand().catch(
   (error: unknown) => {
     console.error(errorMessage(error));
     process.exit(1);
@@ -33,12 +36,8 @@ const TASK_KINDS = new Set<EvalCase['kind']>([
   'tasks, one tab at a time',
   'new tabs, tier 2 and AI',
 ]);
-const otherCases =
-  choice === 'all'
-    ? cases
-    : choice === 'tasks'
-      ? cases.filter(({ kind }) => TASK_KINDS.has(kind))
-      : [];
+const otherCases = inOrders(casesFor(choice), orders);
+const chosenScenarios = choice === 'first-pile' ? [] : inOrders(scenarioCases, orders);
 const decideLabel = decideChoice
   ? ` + ${decideChoice.model}${withCards ? ' with cards' : ''}${decideChoice.cutOff === undefined ? '' : ` at ${decideChoice.cutOff}`}`
   : '';
@@ -48,14 +47,14 @@ let decisions: string[] = [];
 const decide: Decide | undefined =
   decideChoice && connectDecide(decideChoice, (line) => decisions.push(line));
 
-const notice = cloudNotice(settings, otherCases.length + scenarioCases.length);
+const notice = cloudNotice(settings, otherCases.length + chosenScenarios.length);
 if (notice) console.log(notice);
 
 const outcomes: Outcome[] = [];
 const scenarios: Outcome[] = [];
 await withChosenModel(settings, async (ai) => {
   for (const evalCase of otherCases) outcomes.push(await scoreCase(evalCase, ai));
-  for (const evalCase of scenarioCases) scenarios.push(await scoreCase(evalCase, ai));
+  for (const evalCase of chosenScenarios) scenarios.push(await scoreCase(evalCase, ai));
 });
 // Each kind asks for something else, so one average over all of them would mean little.
 for (const kind of new Set(otherCases.map((each) => each.kind))) {
@@ -66,7 +65,7 @@ for (const kind of new Set(otherCases.map((each) => each.kind))) {
 }
 
 // Apart from the rest, so adding a scenario doesn't move the averages used until now.
-for (const kind of new Set(scenarioCases.map((each) => each.kind))) {
+for (const kind of new Set(chosenScenarios.map((each) => each.kind))) {
   printTotal(
     `scenarios: ${kind}`,
     scenarios.filter((outcome) => outcome.kind === kind),
@@ -80,6 +79,19 @@ for (const { kind, name, waitingFor } of waitingCases) {
 // Misses are the result we came for. Only a case that couldn't be scored fails the run.
 if ([...outcomes, ...scenarios].some(({ failed }) => failed)) process.exitCode = 1;
 
+function casesFor(chosen: CaseChoice): EvalCase[] {
+  switch (chosen) {
+    case 'all':
+      return cases;
+    case 'tasks':
+      return cases.filter(({ kind }) => TASK_KINDS.has(kind));
+    case 'first-pile':
+      return firstPileCases;
+    case 'scenarios':
+      return [];
+  }
+}
+
 async function readCommand() {
   const args = Bun.argv.slice(2);
   for (const waiting of waitingCases) checkWaitingCase(waiting);
@@ -88,6 +100,7 @@ async function readCommand() {
     settings: await chooseModel(args),
     decideChoice: await chooseDecide(args),
     withCards: chooseCards(args),
+    orders: chooseOrders(args),
   };
 }
 
@@ -117,10 +130,8 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
   const score = result?.score ?? 0;
 
   console.log(`${label} | ${percent(score)} | ${seconds.toFixed(1)}s`);
-  if (evalCase.kind === 'tasks, one tab at a time') console.log(`Requests: ${replies.length}`);
-  else if (replies.length > 1) {
-    console.log('The first reply could not be read, so it was asked again.');
-  }
+  // More than one can also mean that a reply couldn't be read and was asked for again.
+  if (replies.length > 1) console.log(`Requests: ${replies.length}`);
   for (const line of decisions) console.log(`  DECIDED ${line}`);
   if (result) {
     console.log(`Checks passed: ${result.checks}`);

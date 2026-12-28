@@ -2,6 +2,7 @@ import { findNormalWindow } from '../open-tabs/normal-window';
 import { chromeParkingApi, countParkedTabs, countReopenedPages } from '../park-list/park-open-tabs';
 import { parkList } from '../park-list/chrome-park-list';
 import { chromeSavedValue, chromeSharedValue } from '../saved-values/chrome-saved-value';
+import { makePlannedMove } from '../task-answers/chrome-tab-places';
 import { moveParkedTabs } from './move-parked-tabs';
 import { reopenSession, reopenTogether, type ReopenApi, type ReopenCounts } from './reopen-session';
 import { saveSession, type SaveOptions, type SaveResult } from './save-session';
@@ -111,11 +112,13 @@ const chromeReopenApi: ReopenApi = {
     return tab.id;
   },
   async group(tabIds, windowId, { title, color }) {
-    const groupId = await browser.tabs.group({
-      tabIds: tabIds as [number, ...number[]],
-      // Without this, Chrome moves the tabs to the current window.
-      createProperties: { windowId },
-    });
+    const groupId = await makePlannedMove(tabIds, title, () =>
+      browser.tabs.group({
+        tabIds: tabIds as [number, ...number[]],
+        // Without this, Chrome moves the tabs to the current window.
+        createProperties: { windowId },
+      }),
+    );
     await browser.tabGroups.update(groupId, {
       title,
       color: color as Browser.tabGroups.Color,

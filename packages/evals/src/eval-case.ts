@@ -39,8 +39,13 @@ export type NewTabsCase = Omit<GroupCase, 'kind'> & {
 /** Opens the tabs of a group case one by one, and sorts after each, as when pages pile up. */
 export type ArrivingCase = Omit<GroupCase, 'kind'> & { kind: 'tasks, one tab at a time' };
 
+/** Sorts a window that was never sorted, in the two ways that can start with a decision model. */
+export type FirstPileCase = Omit<GroupCase, 'kind'> & {
+  kind: 'first pile, all to the AI' | 'first pile, from a sample';
+};
+
 /** Every kind of case. Add a kind here and in `runCase`. */
-export type EvalCase = GroupCase | TaskCase | NewTabsCase | ArrivingCase;
+export type EvalCase = GroupCase | TaskCase | NewTabsCase | ArrivingCase | FirstPileCase;
 
 /** What a kind of case reports back, whatever it tests. */
 export type CaseResult = {
@@ -88,7 +93,10 @@ export function runCase(
     case 'groups':
       return runGroupCase(evalCase, ai);
     case 'tasks':
+    case 'first pile, all to the AI':
       return runTaskCase(evalCase, ai, decide);
+    case 'first pile, from a sample':
+      return runTaskCase(evalCase, ai, decide, { startWithSample: true });
     case 'tasks, one tab at a time':
       return runArrivingCase(evalCase, ai, decide, withCards);
     case 'new tabs, tier 2 alone':
@@ -120,12 +128,13 @@ async function runGroupCase({ name, tabs, expect }: GroupCase, ai: Ai): Promise<
 
 // The prompt numbers the tabs itself, so their ids never reach the model.
 async function runTaskCase(
-  { name, tabs, expect }: TaskCase,
+  { name, tabs, expect }: TaskCase | FirstPileCase,
   ai: Ai,
   decide?: Decide,
+  { startWithSample = false } = {},
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
-  const sort = { tabs, saved: new Map(), compareTexts, ai, decide };
+  const sort = { tabs, saved: new Map(), compareTexts, ai, decide, startWithSample };
   const { groups, ai: outcome } = await sortTasks(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
   return scoreResult(groups, expect, tabs);

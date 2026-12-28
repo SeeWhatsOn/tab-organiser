@@ -53,6 +53,46 @@ describe('updateCards', () => {
     ]);
   });
 
+  it('keeps pages the user moved to a task out of its examples, as the text model reads those', () => {
+    const tabs = [
+      tab(911, 'Ramen recipe', 'https://food.test/ramen', { task: 'Noodles' }),
+      tab(912, 'My diary', 'https://diary.test/me', { task: 'Noodles' }),
+      tab(913, 'Udon', 'https://food.test/udon', { task: 'Noodles' }),
+    ];
+    const answers = [
+      { url: 'https://diary.test/me', title: 'My diary', task: 'Noodles', notTask: 'Work' },
+      { url: 'https://food.test/udon', title: 'Udon', task: 'Noodles' },
+    ];
+    const input = { cards: [], tabs, modelNames: ['Noodles'], now: NOW, newId: () => 'new' };
+    const [made] = updateCards({ ...input, answers });
+    expect(made?.examples).toEqual(['Ramen recipe', 'Udon']);
+    expect(made?.sites).toContain('diary.test');
+  });
+
+  it('takes a page the user moved off the card of its old task, open or not', () => {
+    const answers = [
+      { url: 'https://diary.test/me', title: ' My diary', task: 'Home', notTask: 'Noodles' },
+      { url: 'https://diary.test/b', title: 'Old diary', task: null, notTask: 'Trip' },
+    ];
+    const cards = [
+      card('Noodles', { examples: ['My diary', 'Udon'] }),
+      card('Trip', { examples: ['Old diary', 'Kyoto'] }),
+    ];
+    const tabs = [tab(921, 'Ramen recipe', 'https://food.test/ramen', { task: 'Noodles' })];
+    const input = { cards, tabs, modelNames: [], now: NOW, newId: () => 'new' };
+    const examples = updateCards({ ...input, answers }).map((each) => each.examples);
+    expect(examples).toEqual([['Ramen recipe', 'Udon'], ['Kyoto']]);
+  });
+
+  it('writes what a new task covers on its card, but never over what is there', () => {
+    const covers = new Map([['Noodles', 'Cooking noodles']]);
+    const tabs = [tab(901, 'Ramen recipe', 'https://food.test/ramen', { task: 'Noodles' })];
+    const input = { tabs, modelNames: ['Noodles'], covers, now: NOW, newId: () => 'new' };
+    expect(updateCards({ ...input, cards: [] })[0]?.covers).toBe('Cooking noodles');
+    const saved = card('Noodles', { covers: 'Dinner' });
+    expect(updateCards({ ...input, cards: [saved] })[0]?.covers).toBe('Dinner');
+  });
+
   it('adds to the card a task already has, and keeps what was written on it', () => {
     const saved = card('Noodles', {
       covers: 'Cooking noodles',

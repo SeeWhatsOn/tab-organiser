@@ -21,6 +21,8 @@ export { describeCards } from './describe-cards';
 export type { CardAnswer, DescribeCardsInput } from './describe-cards';
 export { updateCards } from './task-cards';
 export type { TaskCard, UpdateCardsInput } from './task-cards';
+export { withAnswers } from './task-answers';
+export type { TaskAnswer } from './task-answers';
 export { pageKey } from './same-page';
 export { summarizeTabs } from './summarize-tabs';
 export type { SummarizeTabsInput, TabsSummary } from './summarize-tabs';

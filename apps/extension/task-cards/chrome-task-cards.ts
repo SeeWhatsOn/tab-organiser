@@ -3,12 +3,13 @@ import {
   describeCards,
   isSameTask,
   updateCards,
-  type TabSnapshot,
+  type UpdateCardsInput,
 } from '@tab-organiser/suggestions';
 import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { sessionList } from '../sessions/chrome-sessions';
 import { savedTasks } from '../tab-groups/chrome-saved-tasks';
-import { createCardList } from './card-list';
+import { dailyQuestion, taskAnswers } from '../task-answers/chrome-task-answers';
+import { cardsWithAnswers, createCardList } from './card-list';
 import { deleteCard, deleteOldCards, editCard, type CardEdit, type CardStores } from './edit-card';
 import { linkSessions } from './link-sessions';
 
@@ -21,6 +22,7 @@ export const taskCards = createCardList(chromeSharedValue('local', CARDS_KEY));
 const stores: CardStores = {
   cards: taskCards,
   savedTasks,
+  answers: taskAnswers,
   sessions: sessionList,
   async renameGroups(name, newName) {
     for (const { id, title } of await browser.tabGroups.query({})) {
@@ -33,16 +35,18 @@ const stores: CardStores = {
  * Notes sorted tabs on the cards of their tasks, and gives saved sessions the same cards.
  * `modelNames` are the task names that came from a model. Call it while holding the sort's lock.
  */
-export async function noteSortedTabs(
-  tabs: TabSnapshot[],
-  modelNames: string[],
-  now: number,
-): Promise<void> {
+export async function noteSortedTabs({
+  tabs,
+  modelNames,
+  covers,
+  now,
+}: Pick<UpdateCardsInput, 'tabs' | 'covers' | 'now'> & { modelNames: string[] }): Promise<void> {
   // If they are damaged, the cards still get the open tabs, but none is old enough to delete.
   const sessions = await sessionList.list().catch(() => undefined);
+  const answers = await taskAnswers.list();
   let cardIds = new Map<string, string>();
   await taskCards.change((before) => {
-    const noted = updateCards({ cards: before, tabs, modelNames, now, newId });
+    const noted = updateCards({ cards: before, tabs, modelNames, covers, answers, now, newId });
     if (!sessions) return noted;
     const linked = linkSessions(sessions, noted, modelNames, newId);
     cardIds = linked.cardIds;
@@ -50,7 +54,8 @@ export async function noteSortedTabs(
   });
   if (!sessions) return;
   const inUse = sessions.flatMap(({ id, cardId }) => cardIds.get(id) ?? cardId ?? []);
-  await deleteOldCards(stores, new Set(inUse), now);
+  const answered = cardsWithAnswers(await taskCards.list(), answers);
+  await deleteOldCards(stores, new Set([...inUse, ...answered]), now);
   if (cardIds.size === 0) return;
   await sessionList.change((all) =>
     all.map((session) => {
@@ -91,6 +96,8 @@ export function deleteAllTasks(): Promise<void> {
   return betweenSorts(async () => {
     // Pages first, so no page is ever left with a name whose card says to keep it private.
     await savedTasks.clear();
+    await taskAnswers.clear();
+    await dailyQuestion.forgetTasks();
     await taskCards.clear();
   });
 }

@@ -92,17 +92,30 @@ export function connectDecide(
 
 /**
  * Which cases to run. Everything if nothing is given. `tasks` runs only the cases that sort tabs
- * into tasks with a model, which is all a decision model changes.
+ * into tasks with a model, which is all a decision model changes. `first-pile` compares two ways to
+ * start with one.
  */
-export type CaseChoice = 'all' | 'tasks' | 'scenarios';
+export type CaseChoice = 'all' | 'tasks' | 'scenarios' | 'first-pile';
 
 /** Reads which cases to run from the command line. */
 export function chooseCases(args: string[]): CaseChoice {
-  const { cases } = readOptions(args);
-  if (cases !== 'all' && cases !== 'tasks' && cases !== 'scenarios') {
-    throw new Error('Unknown cases. Use --cases all, --cases tasks or --cases scenarios.');
+  const { cases, decide } = readOptions(args);
+  if (cases !== 'all' && cases !== 'tasks' && cases !== 'scenarios' && cases !== 'first-pile') {
+    throw new Error('Unknown cases. Use --cases all, tasks, scenarios or first-pile.');
+  }
+  if (cases === 'first-pile' && !decide) {
+    throw new Error('--cases first-pile only works with --decide.');
   }
   return cases;
+}
+
+/** How many tab orders to run each case in. One if nothing is given. */
+export function chooseOrders(args: string[]): number {
+  const orders = Number(readOptions(args).orders);
+  if (!Number.isInteger(orders) || orders < 1 || orders > 10) {
+    throw new Error('--orders takes a whole number from 1 to 10.');
+  }
+  return orders;
 }
 
 /** Whether the decision model reads full task cards, or only the names of open tasks. */
@@ -150,11 +163,12 @@ function readOptions(args: string[]) {
         decide: { type: 'string' },
         'cut-off': { type: 'string' },
         cards: { type: 'string', default: 'names' },
+        orders: { type: 'string', default: '1' },
       },
     }).values;
   } catch {
     throw new Error(
-      'Only --provider, --model, --url, --cases, --decide, --cut-off and --cards work here, each with a value. API keys go in environment variables.',
+      'Only --provider, --model, --url, --cases, --decide, --cut-off, --cards and --orders work here, each with a value. API keys go in environment variables.',
     );
   }
 }

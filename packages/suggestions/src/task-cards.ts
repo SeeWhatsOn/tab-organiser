@@ -3,6 +3,7 @@ import { createSiteMatcher } from './protected-sites';
 import { pageKey } from './same-page';
 import { groupByTask } from './tab-budget';
 import type { TabSnapshot } from './tab-snapshot';
+import type { TaskAnswer } from './task-answers';
 
 /** What is known about one task. The decision model reads it to place new tabs. */
 export type TaskCard = {
@@ -40,17 +41,37 @@ export type UpdateCardsInput = {
   /** The open tabs with their tasks. */
   tabs: TabSnapshot[];
   modelNames: Iterable<string>;
+  /** What new tasks cover, if a model has said so already. */
+  covers?: ReadonlyMap<string, string>;
+  /** What the user said about pages. */
+  answers?: readonly TaskAnswer[];
   now: number;
   newId: () => string;
 };
 
 /**
  * Notes the open tabs on the card of their task, and makes a card for a task without one. What was
- * written on a card stays. Incognito tabs, and pages that aren't on the web, are left out.
+ * written on a card stays. Incognito tabs, and pages that aren't on the web, are left out. Pages the
+ * user moved to a task are never its examples, because the text model reads those.
  */
-export function updateCards({ cards, tabs, modelNames, now, newId }: UpdateCardsInput): TaskCard[] {
+export function updateCards({
+  cards,
+  tabs,
+  modelNames,
+  covers,
+  answers = [],
+  now,
+  newId,
+}: UpdateCardsInput): TaskCard[] {
   const byModel = [...modelNames];
-  const updated = [...cards];
+  const moved = answers.filter(({ notTask }) => notTask !== undefined);
+  const movedPages = new Set(moved.map(({ url }) => pageKey(url)));
+  const movedTitles = new Set(moved.map(({ title }) => shorten(title)));
+  // Off the card of the old task too, where a sort put it before the user moved it.
+  const updated = cards.map((card) => ({
+    ...card,
+    examples: card.examples.filter((title) => !movedTitles.has(title)),
+  }));
   const usable = tabs.filter(({ incognito, url }) => !incognito && pageKey(url) !== undefined);
   for (const [name, taskTabs] of groupByTask(usable)) {
     const index = updated.findIndex((card) => isSameTask(card.name, name));
@@ -58,13 +79,15 @@ export function updateCards({ cards, tabs, modelNames, now, newId }: UpdateCards
       id: newId(),
       name,
       namedBy: byModel.some((each) => isSameTask(each, name)) ? 'model' : 'user',
-      covers: '',
+      covers: covers?.get(name) ?? '',
       sites: [],
       examples: [],
       notThis: '',
       lastUsedAt: now,
     };
-    const titles = taskTabs.map(({ title }) => title.trim().slice(0, MAX_EXAMPLE_LENGTH));
+    const titles = taskTabs
+      .filter(({ url }) => !movedPages.has(pageKey(url)))
+      .map(({ title }) => shorten(title));
     updated[index === -1 ? updated.length : index] = {
       ...card,
       sites: [...new Set([...card.sites, ...taskTabs.map(siteOf)])],
@@ -78,14 +101,16 @@ export function updateCards({ cards, tabs, modelNames, now, newId }: UpdateCards
 /**
  * The tasks to offer the decision model: the open ones, then the most recently used. Those with a
  * site in `unsentSites` are left out. Names the user gave are in, as this model runs on this
- * computer.
+ * computer. `answers` has the latest last.
  */
 export function tasksToOffer(
   openTasks: readonly string[],
   cards: readonly TaskCard[],
   unsentSites: string[],
+  answers: readonly TaskAnswer[] = [],
 ): OfferedTask[] {
   const isUnsent = hasUnsentSite(unsentSites);
+  const isUnsentPage = createSiteMatcher(unsentSites);
   const cardOf = (name: string) => cards.find((card) => isSameTask(card.name, name));
   const open = openTasks.filter((name) => {
     const card = cardOf(name);
@@ -97,7 +122,13 @@ export function tasksToOffer(
     .map(({ name }) => name);
   return [...open, ...others].map((name) => {
     const card = cardOf(name);
-    return { name, description: card ? describeCard(card) : name };
+    const movedHere = answers.findLast(
+      ({ task, notTask, url }) => notTask && isSameTask(task ?? '', name) && !isUnsentPage(url),
+    );
+    const description = card ? describeCard(card) : name;
+    // One only: with two, Clef Flash got less sure of the other pages in the task.
+    const hint = movedHere && `. Also pages such as "${shorten(movedHere.title)}"`;
+    return { name, description: `${description}${hint ?? ''}` };
   });
 }
 
@@ -120,7 +151,12 @@ function hasUnsentSite(unsentSites: string[]): (card: TaskCard) => boolean {
  * Kept short, because Clef Flash is less sure the more it reads. Example titles took it from 0.8 to
  * 0.5 for pages that did belong, so they are left out. Sites help only if `covers` is empty.
  */
-function describeCard({ name, covers, notThis, sites }: TaskCard): string {
+export function describeCard({
+  name,
+  covers,
+  notThis = '',
+  sites = [],
+}: Pick<TaskCard, 'name' | 'covers'> & Partial<TaskCard>): string {
   const parts = [
     covers
       ? `Covers: ${covers}`
@@ -128,6 +164,10 @@ function describeCard({ name, covers, notThis, sites }: TaskCard): string {
     notThis && `Not: ${notThis}`,
   ].filter(Boolean);
   return [name, ...parts].join('. ');
+}
+
+function shorten(title: string): string {
+  return title.trim().slice(0, MAX_EXAMPLE_LENGTH);
 }
 
 function siteOf({ url }: TabSnapshot): string {

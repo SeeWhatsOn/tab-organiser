@@ -4,6 +4,7 @@ import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import type { SharedValue } from '../saved-values/saved-value';
 import { createSessionList } from '../sessions/session-list';
 import { createSavedTasks } from '../tab-groups/saved-tasks';
+import { createAnswerList } from '../task-answers/answer-list';
 import { createCardList } from './card-list';
 import { deleteCard, deleteOldCards, editCard, type CardStores } from './edit-card';
 
@@ -33,6 +34,7 @@ async function setUp() {
   const stores = {
     cards: createCardList(fakeStore([card('Noodles'), card('Bike')])),
     savedTasks: createSavedTasks(fakeStore([{ page, task: 'Noodles', lastSeenAt: NOW }])),
+    answers: createAnswerList(fakeStore([{ url: RAMEN, title: 'Ramen', task: 'Noodles' }])),
     sessions: createSessionList(fakeStore(), () => 's1'),
     renameGroups: async (from: string, to: string) => void renamedGroups.push([from, to]),
   } satisfies CardStores;
@@ -62,6 +64,7 @@ describe('editCard', () => {
     await editCard('id-Noodles', { ...edit, name: ' My soups ' }, stores);
     expect((await stores.cards.list())[0]).toMatchObject({ name: 'My soups', namedBy: 'user' });
     expect([...(await stores.savedTasks.load(NOW)).values()]).toEqual(['My soups']);
+    expect(await stores.answers.list()).toEqual([{ url: RAMEN, title: 'Ramen', task: 'My soups' }]);
     expect((await stores.sessions.list())[0]).toMatchObject({
       name: 'My soups',
       task: 'My soups',
@@ -87,6 +90,7 @@ describe('deleteCard', () => {
     await deleteCard('id-Noodles', stores);
     expect((await stores.cards.list()).map(({ name }) => name)).toEqual(['Bike']);
     expect((await stores.savedTasks.load(NOW)).size).toBe(0);
+    expect(await stores.answers.list()).toEqual([]);
     expect((await stores.sessions.list())[0]?.pages).toHaveLength(1);
   });
 
