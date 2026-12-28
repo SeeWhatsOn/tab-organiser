@@ -105,6 +105,16 @@ export function chooseCases(args: string[]): CaseChoice {
   return cases;
 }
 
+/** Whether the decision model reads full task cards, or only the names of open tasks. */
+export function chooseCards(args: string[]): boolean {
+  const { cards, decide } = readOptions(args);
+  if (cards !== 'names' && cards !== 'full') {
+    throw new Error('Unknown cards. Use --cards names or --cards full.');
+  }
+  if (cards === 'full' && !decide) throw new Error('--cards full only works with --decide.');
+  return cards === 'full';
+}
+
 /** The model's name for the results. */
 export function modelName(settings: ModelSettings): string {
   return settings.provider === 'chrome-nano' ? 'Gemini Nano' : settings.model;
@@ -139,11 +149,12 @@ function readOptions(args: string[]) {
         cases: { type: 'string', default: 'all' },
         decide: { type: 'string' },
         'cut-off': { type: 'string' },
+        cards: { type: 'string', default: 'names' },
       },
     }).values;
   } catch {
     throw new Error(
-      'Only --provider, --model, --url, --cases, --decide and --cut-off work here, each with a value. API keys go in environment variables.',
+      'Only --provider, --model, --url, --cases, --decide, --cut-off and --cards work here, each with a value. API keys go in environment variables.',
     );
   }
 }

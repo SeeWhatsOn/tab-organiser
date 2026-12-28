@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChoiceAnswer, Decide, Question } from '@tab-organiser/ai/decide';
-import { pageKey, sortTasks, type SavedTasks, type TabSnapshot } from './index';
+import { pageKey, sortTasks, type SavedTasks, type TabSnapshot, type TaskCard } from './index';
 
 const RAMEN = tab(901, 'Ramen recipe', 'https://food.test/ramen?token=secret#steps');
 const UDON = tab(902, 'Udon broth', 'https://noodles.test/udon');
@@ -24,6 +24,20 @@ function tab(
   state: Partial<TabSnapshot> = {},
 ): TabSnapshot {
   return { id, title, url, pinned: false, audible: false, windowId: 1, isGrouped: false, ...state };
+}
+
+function card(name: string, state: Partial<TaskCard> = {}): TaskCard {
+  return {
+    id: `id-${name}`,
+    name,
+    namedBy: 'model',
+    covers: '',
+    sites: [],
+    examples: [],
+    notThis: '',
+    lastUsedAt: 1,
+    ...state,
+  };
 }
 
 type Asked = { state: string; criteria: Readonly<Record<string, string>> };
@@ -137,14 +151,12 @@ describe('sortTasks with a decision model', () => {
     expect(Object.keys(asked[0]?.criteria ?? {})).toHaveLength(26);
   });
 
-  it('never sends incognito tabs, pages on sites kept from the AI, or group names the user typed', async () => {
+  it('never sends incognito tabs, or pages on sites kept from the AI', async () => {
     const { decide, asked } = fakeClef(() => 'Noodles');
-    const grouped = tab(906, 'Ramen shop', 'https://shops.test/ramen', { task: 'My lunch spots' });
     await sortTasks({
       tabs: [
         RAMEN,
         UDON,
-        grouped,
         tab(907, 'Secret noodles', 'https://private.test/noodles', { incognito: true }),
         tab(908, 'Bank noodles', 'https://bank.test/noodles'),
       ],
@@ -155,7 +167,6 @@ describe('sortTasks with a decision model', () => {
     const sent = JSON.stringify(asked);
     expect(sent).not.toContain('Secret');
     expect(sent).not.toContain('Bank');
-    expect(sent).not.toContain('My lunch spots');
   });
 
   it('asks nothing when there is no task to pick from yet, and leaves the tabs for the text model', async () => {
@@ -172,5 +183,116 @@ describe('sortTasks with a decision model', () => {
     });
     expect(asked).toEqual([]);
     expect(prompts).toHaveLength(1);
+  });
+});
+
+describe('sortTasks with task cards', () => {
+  it('tells Clef what a task covers, and saves only its name', async () => {
+    const noodles = card('Noodles', {
+      covers: 'Cooking noodles at home',
+      sites: ['food.test'],
+      examples: ['Ramen recipe'],
+      notThis: 'Restaurants',
+    });
+    const { decide, asked } = fakeClef(({ criteria }) => criteria.t1 ?? '');
+    const { found } = await sortTasks({
+      tabs: [RAMEN, UDON, KYOTO],
+      saved: SAVED,
+      cards: [noodles],
+      decide,
+    });
+    expect(asked[0]?.criteria.t1).toBe(
+      'Noodles. Covers: Cooking noodles at home. Not: Restaurants',
+    );
+    expect(found.get(key(KYOTO))).toBe('Noodles');
+  });
+
+  it('gives Clef the sites while a card does not say what it covers', async () => {
+    const noodles = card('Noodles', { sites: ['food.test'], examples: ['Ramen recipe'] });
+    const { decide, asked } = fakeClef(() => 'none');
+    await sortTasks({ tabs: [RAMEN, UDON, KYOTO], saved: SAVED, cards: [noodles], decide });
+    expect(asked[0]?.criteria.t1).toBe('Noodles. Sites so far: food.test');
+  });
+
+  it('matches a new tab with a saved task that has no open tabs', async () => {
+    const { decide } = fakeClef(() => 'Japan trip');
+    const { found } = await sortTasks({
+      tabs: [KYOTO],
+      saved: new Map(),
+      cards: [card('Japan trip')],
+      decide,
+      ai: noTextModel,
+    });
+    expect(found.get(key(KYOTO))).toBe('Japan trip');
+  });
+
+  it('offers open tasks first, then the most recently used, 25 at most', async () => {
+    const cards = Array.from({ length: 30 }, (_, index) =>
+      card(`Task ${index}`, { lastUsedAt: index }),
+    );
+    const { decide, asked } = fakeClef(() => 'none');
+    await sortTasks({ tabs: [RAMEN, UDON, KYOTO], saved: SAVED, cards, decide });
+    const offered = Object.values(asked[0]?.criteria ?? {});
+    expect(offered).toHaveLength(26);
+    expect(offered.slice(0, 3)).toEqual(['Noodles', 'Task 29', 'Task 28']);
+  });
+
+  it('never offers a card with a site kept from the AI, or its name, to any model', async () => {
+    const { decide, asked } = fakeClef(() => 'none');
+    const prompts: string[] = [];
+    await sortTasks({
+      tabs: [RAMEN, UDON, KYOTO, BIKE],
+      saved: SAVED,
+      cards: [card('noodles', { sites: ['food.test', 'my.bank.test'] }), card('Trips')],
+      decide,
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return '{"groups":[]}';
+      },
+      unsentSites: ['bank.test'],
+    });
+    expect(prompts).toHaveLength(1);
+    expect(JSON.stringify([asked, prompts])).not.toMatch(/noodles/i);
+  });
+
+  it('offers the decision model a name the user gave, because it runs on this computer', async () => {
+    const { decide } = fakeClef(() => 'My trip');
+    const { found } = await sortTasks({
+      tabs: [KYOTO],
+      saved: new Map(),
+      cards: [card('My trip', { namedBy: 'user' })],
+      decide,
+    });
+    expect(found.get(key(KYOTO))).toBe('My trip');
+  });
+
+  it('never sends the text model a name the user gave, even once a page is saved under it', async () => {
+    const prompts: string[] = [];
+    await sortTasks({
+      tabs: [RAMEN, UDON, KYOTO, BIKE],
+      saved: SAVED,
+      cards: [card('Noodles', { namedBy: 'user' })],
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return '{"groups":[]}';
+      },
+    });
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).not.toContain('Noodles');
+  });
+
+  it('gives the text model only open tasks, not every saved one', async () => {
+    const prompts: string[] = [];
+    await sortTasks({
+      tabs: [RAMEN, UDON, KYOTO, BIKE],
+      saved: SAVED,
+      cards: [card('Old job hunt')],
+      ai: async (prompt) => {
+        prompts.push(prompt);
+        return '{"groups":[]}';
+      },
+    });
+    expect(prompts[0]).toContain('Noodles');
+    expect(prompts[0]).not.toContain('Old job hunt');
   });
 });

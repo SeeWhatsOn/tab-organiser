@@ -4,6 +4,7 @@ import {
   modelServerAddress,
   parseServerAddress,
   staysOnThisComputer,
+  isOllama,
 } from './server-address';
 
 function staysHere(baseUrl: string, model = 'qwen3.5:9b') {
@@ -100,5 +101,16 @@ describe('modelServerAddress', () => {
     [{ provider: 'anthropic' as const, apiKey: '', model: 'a' }, 'https://api.anthropic.com/v1'],
   ])('is the only address %j needs', (settings, expected) => {
     expect(modelServerAddress(settings)).toBe(expected);
+  });
+});
+
+describe('isOllama', () => {
+  it.each([
+    ['http://localhost:11434/v1', true],
+    ['http://192.168.1.5:11434/v1', true],
+    ['http://localhost:1234/v1', false],
+    ['not an address', false],
+  ])('knows Ollama by its port: %s', (address, expected) => {
+    expect(isOllama(address)).toBe(expected);
   });
 });

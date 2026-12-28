@@ -1,10 +1,14 @@
 import {
+  applySavedTasks,
+  describeCards,
   pageKey,
   sortTasks,
   suggestTabs,
+  updateCards,
   type GroupSuggestion,
   type SavedTasks,
   type TabSnapshot,
+  type TaskCard,
 } from '@tab-organiser/suggestions';
 import { scoreGroups, type GroupExpectation } from '@tab-organiser/suggestions/evals';
 import { compareTexts } from '@tab-organiser/ai/compare-texts';
@@ -72,20 +76,25 @@ export function tab(
 
 /**
  * Runs one case against a model. With `decide`, tasks are sorted as the app does with a decision
- * model too. Throws if a model gives no usable answer.
+ * model too, and `withCards` lets that model read task cards. Throws if a model gives no usable answer.
  */
-export function runCase(evalCase: EvalCase, ai: Ai, decide?: Decide): Promise<CaseResult> {
+export function runCase(
+  evalCase: EvalCase,
+  ai: Ai,
+  decide?: Decide,
+  withCards = false,
+): Promise<CaseResult> {
   switch (evalCase.kind) {
     case 'groups':
       return runGroupCase(evalCase, ai);
     case 'tasks':
       return runTaskCase(evalCase, ai, decide);
     case 'tasks, one tab at a time':
-      return runArrivingCase(evalCase, ai, decide);
+      return runArrivingCase(evalCase, ai, decide, withCards);
     case 'new tabs, tier 2 alone':
       return runNewTabsCase(evalCase);
     case 'new tabs, tier 2 and AI':
-      return runNewTabsCase(evalCase, ai, decide);
+      return runNewTabsCase(evalCase, ai, decide, withCards);
   }
 }
 
@@ -127,16 +136,19 @@ async function runArrivingCase(
   { name, tabs, expect }: ArrivingCase,
   ai: Ai,
   decide?: Decide,
+  withCards = false,
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
   let saved: SavedTasks = new Map();
+  let cards: TaskCard[] = [];
   let groups: GroupSuggestion[] = [];
   for (const [index] of tabs.entries()) {
     const open = tabs.slice(0, index + 1);
-    const sorted = await sortTasks({ tabs: open, saved, compareTexts, ai, decide });
+    const sorted = await sortTasks({ tabs: open, saved, cards, compareTexts, ai, decide });
     if (sorted.ai.state === 'failed') throw new Error(sorted.ai.message);
     saved = new Map([...saved, ...sorted.found]);
     groups = sorted.groups;
+    if (withCards) cards = await makeCards(ai, sorted.tabs, saved, cards);
   }
   return scoreResult(groups, expect, tabs);
 }
@@ -146,6 +158,7 @@ async function runNewTabsCase(
   { name, tabs, expect, taskNames }: NewTabsCase,
   ai?: Ai,
   decide?: Decide,
+  withCards = false,
 ): Promise<CaseResult> {
   checkCase(name, tabs, expect);
   const { together = [], ungrouped = [] } = expect;
@@ -158,7 +171,8 @@ async function runNewTabsCase(
     }
   }
   const open = tabs.filter(({ id, url }) => expected.has(id) || saved.has(pageKey(url) ?? ''));
-  const sort = { tabs: open, saved, compareTexts, ai, decide };
+  const cards = withCards && ai ? await makeCards(ai, applySavedTasks(open, saved), saved) : [];
+  const sort = { tabs: open, saved, cards, compareTexts, ai, decide };
   const { tabs: sorted, ai: outcome } = await sortTasks(sort);
   if (outcome.state === 'failed') throw new Error(outcome.message);
 
@@ -173,6 +187,25 @@ async function runNewTabsCase(
       ({ id, title }) => `"${title}" should be in ${expected.get(id) ?? 'no open task'}`,
     ),
   };
+}
+
+/** Makes the cards as the app does, so they hold nothing the app wouldn't know. */
+async function makeCards(
+  ai: Ai,
+  tabs: TabSnapshot[],
+  saved: SavedTasks,
+  before: TaskCard[] = [],
+): Promise<TaskCard[]> {
+  const modelNames = [...saved.values()].filter((task) => typeof task === 'string');
+  const cards = updateCards({
+    cards: before,
+    tabs,
+    modelNames,
+    now: NOW,
+    newId: () => crypto.randomUUID(),
+  });
+  const answers = new Map((await describeCards({ cards, ai })).map((each) => [each.id, each]));
+  return cards.map((card) => ({ ...card, ...answers.get(card.id) }));
 }
 
 function scoreResult(

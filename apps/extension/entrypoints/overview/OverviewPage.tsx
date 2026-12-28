@@ -24,6 +24,8 @@ import { toSnapshot } from '../../open-tabs/tab-details';
 import { useCloseSuggestions } from '../../tab-cleanup/use-close-suggestions';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
+import { TaskCardsPanel } from '../../task-cards/TaskCardsPanel';
+import { useTaskCards } from '../../task-cards/use-task-cards';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
 import { WeeklyRecapPanel } from '../../weekly-recap/WeeklyRecapPanel';
 import { AllTabsView } from './AllTabsView';
@@ -32,10 +34,16 @@ import { useReloadOnNewSettings } from './use-reload-on-new-settings';
 import './overview.css';
 
 /** The views by their name in the address, so loading the page again keeps the same one. */
-const VIEWS = { tidy: 'Tidy up', tabs: 'All tabs', saved: 'Saved', autopilot: 'Autopilot' };
+const VIEWS = {
+  tidy: 'Tidy up',
+  tabs: 'All tabs',
+  tasks: 'Tasks',
+  saved: 'Saved',
+  autopilot: 'Autopilot',
+};
 type View = keyof typeof VIEWS;
 
-/** The full page, one view at a time: suggestions, all tabs, saved pages and Autopilot. */
+/** The full page, one view at a time: suggestions, all tabs, tasks, saved pages and Autopilot. */
 export function OverviewPage() {
   const [view, setView] = useState<View>(viewInAddress);
   const [error, setError] = useState<string>();
@@ -67,9 +75,14 @@ export function OverviewPage() {
     .filter((tabId) => tabs.some((tab) => tab.id === tabId && canPark(tab, protectedSites)));
 
   const sessions = useSessions(setError);
+  const cards = useTaskCards(setError);
   const savedCount =
     (sessions?.length ?? 0) + (parking.parkedTabs?.length ?? 0) + (readLater.items?.length ?? 0);
-  const counts: Partial<Record<View, number>> = { tabs: tabs.length, saved: savedCount };
+  const counts: Partial<Record<View, number>> = {
+    tabs: tabs.length,
+    tasks: cards?.length,
+    saved: savedCount,
+  };
 
   // The clicked button is about to disappear, so give keyboard focus a place to go.
   function focusNotice() {
@@ -184,6 +197,10 @@ export function OverviewPage() {
           onSnooze={snooze}
           showError={setError}
         />
+      </div>
+
+      <div hidden={view !== 'tasks'}>
+        <TaskCardsPanel cards={cards} now={now} showError={setError} showNotice={setNotice} />
       </div>
 
       <div hidden={view !== 'saved'}>

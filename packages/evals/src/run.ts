@@ -1,6 +1,7 @@
 import type { Ai, Decide } from '@tab-organiser/ai';
 import { cases, scenarioCases, waitingCases } from '../cases';
 import {
+  chooseCards,
   chooseCases,
   chooseDecide,
   chooseModel,
@@ -21,10 +22,12 @@ type Outcome = {
   failed: boolean;
 };
 
-const { settings, choice, decideChoice } = await readCommand().catch((error: unknown) => {
-  console.error(errorMessage(error));
-  process.exit(1);
-});
+const { settings, choice, decideChoice, withCards } = await readCommand().catch(
+  (error: unknown) => {
+    console.error(errorMessage(error));
+    process.exit(1);
+  },
+);
 const TASK_KINDS = new Set<EvalCase['kind']>([
   'tasks',
   'tasks, one tab at a time',
@@ -37,7 +40,7 @@ const otherCases =
       ? cases.filter(({ kind }) => TASK_KINDS.has(kind))
       : [];
 const decideLabel = decideChoice
-  ? ` + ${decideChoice.model}${decideChoice.cutOff === undefined ? '' : ` at ${decideChoice.cutOff}`}`
+  ? ` + ${decideChoice.model}${withCards ? ' with cards' : ''}${decideChoice.cutOff === undefined ? '' : ` at ${decideChoice.cutOff}`}`
   : '';
 const label = `${settings.provider} / ${modelName(settings)}${decideLabel}`;
 /** What the decision model answered in the case being run. */
@@ -84,6 +87,7 @@ async function readCommand() {
     choice: chooseCases(args),
     settings: await chooseModel(args),
     decideChoice: await chooseDecide(args),
+    withCards: chooseCards(args),
   };
 }
 
@@ -104,6 +108,7 @@ async function scoreCase(evalCase: EvalCase, ai: Ai): Promise<Outcome> {
         return reply;
       },
       decide,
+      withCards,
     );
   } catch (error: unknown) {
     problem = errorMessage(error);

@@ -109,6 +109,8 @@ Grouping, merging and read-later hints use Chrome's built-in AI (Gemini Nano, vi
 
 The AI gets each tab's title, site and path. The rest of the address is never sent, because it can hold a login or share key.
 
+The decision model also reads your [task cards](#task-cards), including names you typed. The AI you chose above never gets a name you typed. If it isn't on this computer, it also never gets a card that has a page from a protected site.
+
 Whichever you pick, tabs are sent each time the full page loads: when you open it, click **Check again**, or go back to it after changing your AI, budget or parked-tab settings. You aren't asked again. Opening the popup sends nothing.
 
 While Autopilot is on, new tabs are also sent for [sorting](#tasks) without you opening the page, and the pages of a group it saves are sent for a summary. If your AI isn't on this computer, neither happens until you accept a second warning, under **Sort new tabs in the background** in Settings. Changing your AI asks again.
@@ -263,18 +265,35 @@ Your tabs are sorted into tasks when you open the full page, and in the backgrou
 |---|---|---|
 | 1. Rules | A tab in a named tab group has that name as its task. A page sorted before keeps its task | No |
 | 2. Matching words | A tab that clearly shares words with the tabs of an open task joins it | No |
-| 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open task joins it | Title, site and path, to Ollama on this computer |
+| 3. Clef Flash, if you [turn it on](#sort-tabs-with-clef-flash) | A new page that clearly fits an open or saved task joins it | Title, site, path and [task cards](#task-cards), to Ollama on this computer |
 | 4. AI | The rest are sorted and named in one request, or one for every 40 tabs | Title, site and path |
 
 - **In the background:** this runs only while Autopilot is on. Only pages without a saved task are sent. It waits during a focus, and does nothing if the AI isn't ready or your protected sites can't be read. If it can't sort, the Autopilot panel says why. Turn it off with **Sort new tabs in the background** on the settings page.
 - **A page that has a task is never sent for sorting again.** It is sent again only if a request failed or its reply couldn't be read, or once its saved task is gone. Merge and read-later suggestions are separate requests, and still run each time the full page loads.
 - **A page that fits no task is sent up to five times in all,** so it can join related pages that you open later. It only goes along with a page that is new, in the space left in that request. A page with nothing to compare it with isn't sent.
 - **The same page** means the same site, path and params that pick the content. A new title, tracking or a place on the page doesn't count as a new page.
-- **Saved on this computer:** the page's address and its task, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved tasks** on the settings page removes them all.
+- **Saved on this computer:** the page's address and its task, for up to 2,000 pages. Each is deleted 30 days after the page was last open. **Delete saved tasks** on the settings page removes them all, and every task card.
 - **Changing your AI provider** keeps saved tasks, so pages that have one aren't sent again to the new one.
 - **Protected sites:** if your AI isn't on this computer, pages on them are never sent. They can still join a task by matching words, which happens on this computer.
-- **Never sent or saved:** incognito tabs, pinned tabs, pages that aren't `http` or `https`, and the names you give your tab groups.
+- **Never sent or saved:** incognito tabs, pinned tabs, and pages that aren't `http` or `https`. The names you give your tab groups are saved on task cards, and only Clef Flash ever gets them.
 - **A limit:** after five tries, a page that fits no task only joins one that its words clearly match. Delete your saved tasks to sort everything again.
+
+### Task cards
+
+Each task has a card, under **Tasks** on the full page. Clef Flash reads the cards to decide where a new tab belongs. A task and its saved session share one card.
+
+| On the card | Who writes it |
+|---|---|
+| **Name** | Your AI, or you. A new name also renames the open tab group and the session |
+| **Covers** | Your AI, in one short request, if Clef Flash is on. You can change it |
+| **Not this** | Only you |
+| **Examples** and **sites** | Filled in from the tabs: the last 5 titles, and every site. Clef never gets the examples, and gets the sites only while **Covers** is empty |
+| **Last used** | When one of its tabs was last seen open |
+
+- **Clef gets 25 cards at most:** open tasks first, then the most recently used.
+- **Deleting a card** closes nothing and keeps the session. Its open tabs are sorted again, so a tab group that is still open gets a new card.
+- **A card is deleted by itself** 30 days after its last use, unless you edited it or it has a session.
+- **If a card can't be read,** nothing is sorted and nothing is saved over it. **Delete saved tasks** starts again.
 
 ### Nudges
 
@@ -378,18 +397,23 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-17 | Prompts show each tab's site and path, never its params or fragment | They can hold reset tokens and share keys. Topic sorting already did this, but the read-later prompt sent whole addresses. Its quality with short addresses isn't tested on Gemini Nano yet |
 | 2026-12-18 | Autopilot will be on by default for new users: group tabs by task, sleep them after 2 idle hours, then save and close a whole group unused for 2 days. Replaces Autopilot and sleeping as opt-in (2026-12-16). Parking single tabs that are old or over budget is the opt-in part. People who had the extension before get one offer (#59) | Tidying shouldn't need a decision each time. Grouping clears the clutter, sleeping frees the memory, and a saved session brings the work back |
 | 2026-12-18 | Tabs sleep one by one, but a group is saved and closed as a whole. You choose the time, from minutes to days, and time away counts (#59) | One busy tab shouldn't keep the others in memory, but half a task is no use. After a weekend you start clean, and the sessions are there to reopen |
-| 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Not built yet (#54 to #56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
-| 2026-12-18 | Don't group tabs because they share a site. The site is only a hint on the card. Not built yet (#54) | One site can cover any subject |
+| 2026-12-18 | Keep a card for each task, saying what it covers. The text model writes the cards and Clef reads them. An open task and a saved session share one card. Built, except first cards from a sample (#55) and rewording (#56) | Nobody has to write rules, and Clef gets better without training. It can only choose from tasks that exist, so the text model has to start |
+| 2026-12-18 | Don't group tabs because they share a site. The site is only a hint, while a card doesn't say what it covers | One site can cover any subject |
 | 2026-12-18 | Ask now and then if a session is right, and use the answers as tests when a card or model changes. They stay on this computer. Not built yet (#57, #58) | Made-up evals can't show if real tabs are sorted well. The answers hold real page titles |
 | 2026-12-18 | Sort in the background too, not only when the full page loads. With a cloud model, only after a separate warning. Changes the 2026-12-17 row on the full page (#47) | Autopilot can't group tabs it hasn't sorted |
 | 2026-12-18 | Use one word, **task**, for what tabs are sorted into, in the app and the code. Accepting a task still makes a Chrome tab group | "Topic", "task" and "suggested group" meant the same thing. Older rows here still say topic. Values saved under the old name are still read |
 | 2026-12-26 | A run saves old groups first, then groups, parks, sleeps and collapses. It groups only tabs whose task is already known, without asking a model, so it still does when the AI isn't ready. #46 said to do nothing then | A group made in a run is never closed in that run, so you see it first. Runs stay quick, and background sorting finds the tasks |
-| 2026-12-26 | A session keeps the name of its task, so saving that task again adds to it. A stand-in until task cards (#54) | Needed for "no second copy". Cards will link an open task and its session properly |
+| 2026-12-26 | A session keeps the name of its task, so saving that task again adds to it. It also keeps the id of its task card | Needed for "no second copy". The id stays when a card is deleted, so the card isn't made again from the session |
 | 2026-12-26 | One consent covers background sorting and summaries, for one AI. Changing the AI asks again | Both send titles and addresses when nobody is looking. A yes to one provider isn't a yes to another |
 | 2026-12-26 | Keep when each open page was last used on disk, and use it for tabs Chrome restores | Tested in Chrome 159: after a restart, restored tabs can look as if they were just used. Time away would never count |
 | 2026-12-26 | Show sessions in a plain list under **Saved** now, before their full screen (#40) | Autopilot closes groups into sessions, so you must be able to find them |
 | 2026-12-26 | Gemini Nano stays the default text model. Someone who sets up a local server uses that, with Nano as the stand-in while it isn't ready. Cloud is used only when picked. #55 will score Nano on task cards | Autopilot is on for new users, so it has to work without setup. The stand-in runs on this computer, so no tab goes anywhere new |
 | 2026-12-26 | While Nano stands in, Clef isn't asked either | Clef runs in Ollama too. If it can't answer, sorting stops, so the stand-in would be no use |
+| 2026-12-27 | Clef may read names the user typed. No other model may. Before, no model could | Clef only runs on this computer. Without this, renaming a card would hide it from Clef |
+| 2026-12-27 | What a card covers is asked for in its own request, only when Clef is on | It can't make grouping worse, and it also works for tasks that have no card yet. Without Clef, nothing reads it |
+| 2026-12-27 | Clef reads only a card's name, what it covers and "not this". It gets the sites only while "covers" is empty, and never the example titles. The 0.5 cut-off stays for now (#58) | Tested with the real Clef Flash on made-up tabs. With examples and sites it was about 0.5 sure of pages that did belong, and missed one. With the short card it was about 0.8 sure. Over the evals, 24 of about 60 picks were above the cut-off, the same as with names alone, and 19 with the whole card. New tabs in a sorted window score 100% each way. The other scores move too much between runs to show a gain |
+| 2026-12-27 | One damaged card stops sorting, until the user deletes the saved tasks | Cards say which names are private. Going on without one could send its name to a cloud model |
+| 2026-12-27 | Turn thinking off for local models in Ollama (`reasoning_effort: none`), but not on other servers | `qwen3.5:9b` took 9.8 s instead of 0.3 s for a tiny question, and never finished sorting 5 tabs. Other servers may refuse the setting |
 
 ## Development
 
@@ -446,7 +470,7 @@ Clef Flash is a decision model: it can't write text, but it quickly picks the ta
 1. Run `ollama pull clef-flash`, and allow the extension with `OLLAMA_ORIGINS` as above.
 2. In **Settings**, under **Sorting tabs into tasks**, click **Connect to Ollama**, choose `clef-flash` and click **Turn on**. It asks one small question first, and says what to fix if that fails.
 
-Each new page is offered the open tasks a model named, up to 25, plus "none of these". A page it is sure about joins that task straight away. Pages it is unsure about, or that start a new task, go to the AI above. If Ollama or the model isn't there, nothing is sorted, and the full page says what to fix.
+Each new page is offered up to 25 [task cards](#task-cards), open tasks first, plus "none of these". A page it is sure about joins that task straight away. Pages it is unsure about, or that start a new task, go to the AI above. If Ollama or the model isn't there, nothing is sorted, and the full page says what to fix.
 
 ### Use a cloud model
 
@@ -467,7 +491,7 @@ bun run format    # oxfmt, formats the code
 bun run eval      # score a real model on made-up tab lists (see below)
 ```
 
-Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, tasks, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved tasks, and when to sort in the background), `apps/extension/autopilot` (the timer, pausing, what a run groups, saves, parks or puts to sleep, the first run, the offer, summaries, its settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider, and consent for background use). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
+Tests cover pure logic in `packages/suggestions` (for example the tab rules, tab age, close suggestions, tasks, and groups, merges and read-later hints from a fake model), `packages/ai` (saved settings, server addresses, local server status, cloud status, prompts and errors, and the decision model's requests, answers and errors), `apps/extension/read-later` (the saved list, exports, bookmarks and the bookmark copy setting), `apps/extension/park-list` (the parked list, parking, restoring, expiry and snoozing), `apps/extension/sessions` (the saved sessions, search, saving and reopening one, and the move from the parked list), `apps/extension/focus-mode` (what a focus sets aside, and ending it), `apps/extension/tab-cleanup` (the saved tab age setting, the last close and undo), `apps/extension/tab-budget` (the saved budget and protected sites, the badge, and when nudges show, and leaving out the extension's own pages), `apps/extension/tab-groups` (the saved tasks, and when to sort in the background), `apps/extension/task-cards` (the saved cards, editing one, and linking sessions), `apps/extension/autopilot` (the timer, pausing, what a run groups, saves, parks or puts to sleep, the first run, the offer, summaries, its settings, the log and undo), `apps/extension/weekly-recap` (the weekly counts, when a recap shows, and its wording) and `apps/extension/ai-provider` (the saved provider, and consent for background use). They use a fake model, server, store, tabs API and bookmarks API. Only `bun run eval` calls a real model. The popup and the full page are checked by hand in a real browser.
 
 ### Score the AI with evals
 
@@ -496,11 +520,12 @@ bun run eval --cases scenarios                              # only the scenarios
 bun run eval --provider local-server --model qwen3.5:9b     # Ollama, without Chrome
 bun run eval --provider local-server --model <name> --url http://localhost:1234/v1   # LM Studio
 bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash   # with Clef too
+bun run eval --provider local-server --model qwen3.5:9b --cases tasks --decide clef-flash --cards full   # Clef reads full cards
 bun run eval --provider openai --model gpt-6-luna           # needs OPENAI_API_KEY
 bun run eval --provider anthropic --model claude-haiku-5-5  # needs ANTHROPIC_API_KEY
 ```
 
-`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's.
+`--cases tasks` runs only the cases that sort tabs into tasks, which is all a decision model changes. `--decide` sorts with a decision model in Ollama as well, and lists each of its answers with how sure it was. Add `--cut-off 0.7` to try another level of sureness than the app's. `--cards full` gives it task cards, as the app does. Without it, it gets only task names, so the two can be compared.
 
 Leave out `--model` to see the choices. For a cloud provider, those are only the models the app offers. The first Nano run downloads the model into `packages/evals/.chrome-profile` and can take several minutes. Later runs reuse that copy.
 
@@ -573,6 +598,7 @@ Firefox builds exist as `build:firefox`, `dev:firefox` and `zip:firefox`. They a
 | `apps/extension/sessions/` | Sessions: the saved list, search, saving open tabs as one, reopening it, the list on the full page, and the one-time move from the parked list |
 | `apps/extension/focus-mode/` | Focus mode: choosing a tab group, saving everything else as a session, and bringing it back, with its popup panel |
 | `apps/extension/tab-groups/` | Asking the AI for all its suggestions, sorting tabs into tasks (also in the background), the saved tasks, and the suggested tasks with accept and reject |
+| `apps/extension/task-cards/` | A card for each task: saving, editing and deleting them, linking them to sessions, and the list on the full page |
 | `apps/extension/tab-cleanup/` | Closing tabs: the tab age setting, closing all suggested tabs after a confirm step, merging near-duplicates, undo, and following tabs whose id changes |
 | `apps/extension/tab-budget/` | Tab budget, protected sites, the icon badge and nudges, with their settings form |
 | `apps/extension/ai-status/` | Setup message shown when the AI model isn't ready |
