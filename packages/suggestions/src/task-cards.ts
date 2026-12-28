@@ -64,10 +64,14 @@ export function updateCards({
   newId,
 }: UpdateCardsInput): TaskCard[] {
   const byModel = [...modelNames];
-  const updated = [...cards];
-  const movedPages = new Set(
-    answers.filter(({ notTask }) => notTask !== undefined).map(({ url }) => pageKey(url)),
-  );
+  const moved = answers.filter(({ notTask }) => notTask !== undefined);
+  const movedPages = new Set(moved.map(({ url }) => pageKey(url)));
+  const movedTitles = new Set(moved.map(({ title }) => shorten(title)));
+  // Off the card of the old task too, where a sort put it before the user moved it.
+  const updated = cards.map((card) => ({
+    ...card,
+    examples: card.examples.filter((title) => !movedTitles.has(title)),
+  }));
   const usable = tabs.filter(({ incognito, url }) => !incognito && pageKey(url) !== undefined);
   for (const [name, taskTabs] of groupByTask(usable)) {
     const index = updated.findIndex((card) => isSameTask(card.name, name));

@@ -69,6 +69,21 @@ describe('updateCards', () => {
     expect(made?.sites).toContain('diary.test');
   });
 
+  it('takes a page the user moved off the card of its old task, open or not', () => {
+    const answers = [
+      { url: 'https://diary.test/me', title: ' My diary', task: 'Home', notTask: 'Noodles' },
+      { url: 'https://diary.test/b', title: 'Old diary', task: null, notTask: 'Trip' },
+    ];
+    const cards = [
+      card('Noodles', { examples: ['My diary', 'Udon'] }),
+      card('Trip', { examples: ['Old diary', 'Kyoto'] }),
+    ];
+    const tabs = [tab(921, 'Ramen recipe', 'https://food.test/ramen', { task: 'Noodles' })];
+    const input = { cards, tabs, modelNames: [], now: NOW, newId: () => 'new' };
+    const examples = updateCards({ ...input, answers }).map((each) => each.examples);
+    expect(examples).toEqual([['Ramen recipe', 'Udon'], ['Kyoto']]);
+  });
+
   it('writes what a new task covers on its card, but never over what is there', () => {
     const covers = new Map([['Noodles', 'Cooking noodles']]);
     const tabs = [tab(901, 'Ramen recipe', 'https://food.test/ramen', { task: 'Noodles' })];
