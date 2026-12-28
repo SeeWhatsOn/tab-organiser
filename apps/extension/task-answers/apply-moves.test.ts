@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTabsToMove, toAnswers } from './apply-moves';
+import { findTabsToMove, keepAgreed, toAnswers } from './apply-moves';
 
 const KYOTO = { id: 1, url: 'https://trip.test/kyoto', title: 'Kyoto' };
 const OSAKA = { id: 2, url: 'https://trip.test/osaka', title: 'Osaka' };
@@ -12,11 +12,33 @@ const MOVES = new Map([
 
 describe('toAnswers', () => {
   it('corrects the pages that were moved, and says yes to the rest', () => {
-    expect(toAnswers(QUESTION, MOVES)).toEqual([
+    expect(toAnswers(QUESTION, MOVES, [])).toEqual([
       { url: KYOTO.url, title: 'Kyoto', task: 'Trip' },
       { url: OSAKA.url, title: 'Osaka', task: null, notTask: 'Trip' },
       { url: CAKE.url, title: 'Cake', task: 'Baking', notTask: 'Trip' },
     ]);
+  });
+
+  it('says nothing about a page the user has moved away since the question was shown', () => {
+    const openTabs = [
+      { ...KYOTO, task: 'Baking' },
+      { ...OSAKA, task: 'trip' },
+    ];
+    const answers = toAnswers(QUESTION, new Map(), openTabs);
+    expect(answers.map(({ title }) => title)).toEqual(['Osaka', 'Cake']);
+  });
+});
+
+describe('keepAgreed', () => {
+  it('takes tabs out of an old suggestion that goes against an answer', () => {
+    const group = { name: 'Trip', tabIds: [1, 2, 3, 4], reason: '' };
+    const answers = [
+      { url: KYOTO.url, title: 'Kyoto', task: 'trip' },
+      { url: OSAKA.url, title: 'Osaka', task: null, notTask: 'Trip' },
+      { url: CAKE.url, title: 'Cake', task: 'Baking', notTask: 'Trip' },
+    ];
+    const other = { id: 4, url: 'https://trip.test/nara', title: 'Nara' };
+    expect(keepAgreed(group, [KYOTO, OSAKA, CAKE, other], answers).tabIds).toEqual([1, 4]);
   });
 });
 

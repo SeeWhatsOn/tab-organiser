@@ -15,7 +15,7 @@ describe('createDailyQuestion', () => {
   it('asks about one task a day at most', async () => {
     const question = createDailyQuestion(fakeStore());
     expect(await question.next(['Noodles', 'Trip'], NOW)).toBe('Noodles');
-    await question.close();
+    await question.close(NOW);
     expect(await question.next(['Trip'], NOW + 23 * HOUR)).toBeUndefined();
     expect(await question.next(['Trip'], NOW + 24 * HOUR)).toBe('Trip');
   });
@@ -25,6 +25,14 @@ describe('createDailyQuestion', () => {
     await question.next(['Noodles'], NOW);
     expect(await question.next(['Trip', 'Noodles'], NOW + HOUR)).toBe('Noodles');
     expect(await question.next(['Trip', 'Noodles'], NOW + 30 * HOUR)).toBe('Noodles');
+  });
+
+  it('waits a day after the answer too, if the question was open for long', async () => {
+    const question = createDailyQuestion(fakeStore());
+    await question.next(['Noodles'], NOW);
+    await question.close(NOW + 25 * HOUR);
+    expect(await question.next(['Trip'], NOW + 26 * HOUR)).toBeUndefined();
+    expect(await question.next(['Trip'], NOW + 49 * HOUR)).toBe('Trip');
   });
 
   it('drops a question about a task that is no longer open, and still waits a day', async () => {
@@ -37,9 +45,9 @@ describe('createDailyQuestion', () => {
   it('asks about a task it has not asked about before first', async () => {
     const question = createDailyQuestion(fakeStore());
     await question.next(['Noodles', 'Trip'], NOW);
-    await question.close();
+    await question.close(NOW);
     expect(await question.next(['Noodles', 'Trip'], NOW + 25 * HOUR)).toBe('Trip');
-    await question.close();
+    await question.close(NOW + 25 * HOUR);
     expect(await question.next(['Noodles', 'Trip'], NOW + 50 * HOUR)).toBe('Noodles');
   });
 
@@ -77,7 +85,7 @@ describe('createDailyQuestion', () => {
   it('is not silenced for good by a clock that was wrong', async () => {
     const question = createDailyQuestion(fakeStore());
     await question.next(['Noodles'], NOW + 1000 * 24 * HOUR);
-    await question.close();
+    await question.close(NOW + 1000 * 24 * HOUR);
     expect(await question.next(['Trip'], NOW)).toBe('Trip');
   });
 });

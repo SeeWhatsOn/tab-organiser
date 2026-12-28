@@ -67,6 +67,7 @@ export async function sortOpenTabs({ inBackground = false } = {}): Promise<TaskS
       ai,
       // If it fails, nothing is sorted, and its message says what to fix.
       decide: decision && keepingAwake<Decide>(createDecide(decision, location.origin)),
+      startWithSample: true,
       unsentSites: unsent,
       // Straight away, because closing the popup stops the sort half way.
       onFound: save,

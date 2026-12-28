@@ -27,6 +27,14 @@ export function QuestionPanel(props: Props) {
 /** The choice for a page that fits no task. A task's name is never empty. */
 const NO_TASK = '';
 
+const NOT_MOVED =
+  'Your answer is saved, but Chrome did not move every tab. Drag the rest to where they belong.';
+
+function describeAnswer(moved: number): string {
+  if (moved === 0) return 'Thanks. Those tabs stay in that task.';
+  return `Thanks. Moved ${tabCount(moved)}, and no AI will move ${moved === 1 ? 'it' : 'them'} back.`;
+}
+
 function Question({
   question,
   taskNames,
@@ -45,11 +53,11 @@ function Question({
     setMoves(next);
   }
 
-  function run(answer: Promise<void>, done: string) {
+  function run(answer: Promise<string>) {
     setIsBusy(true);
     showError();
     answer
-      .then(() => onAnswered(done))
+      .then(onAnswered)
       .catch((e: unknown) => showError(`Could not save your answer: ${errorMessage(e)}`))
       .finally(() => setIsBusy(false));
   }
@@ -87,10 +95,9 @@ function Question({
           disabled={isBusy}
           onClick={() =>
             run(
-              answerQuestion(question, moves),
-              moves.size === 0
-                ? 'Thanks. Those tabs stay in that task.'
-                : `Thanks. Moved ${tabCount(moves.size)}, and no AI will move ${moves.size === 1 ? 'it' : 'them'} back.`,
+              answerQuestion(question, moves).then((isMoved) =>
+                isMoved ? describeAnswer(moves.size) : NOT_MOVED,
+              ),
             )
           }
         >
@@ -101,7 +108,11 @@ function Question({
         <button
           disabled={isBusy}
           onClick={() =>
-            run(dailyQuestion.close(), 'Skipped. The next question is tomorrow at the earliest.')
+            run(
+              dailyQuestion
+                .close(Date.now())
+                .then(() => 'Skipped. The next question is tomorrow at the earliest.'),
+            )
           }
         >
           Skip
@@ -109,7 +120,11 @@ function Question({
         <button
           disabled={isBusy}
           onClick={() =>
-            run(dailyQuestion.turn(false), 'Questions are off. You can turn them on in Settings.')
+            run(
+              dailyQuestion
+                .turn(false)
+                .then(() => 'Questions are off. You can turn them on in Settings.'),
+            )
           }
         >
           Don’t ask again

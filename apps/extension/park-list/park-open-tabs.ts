@@ -1,7 +1,8 @@
-import { pageKey } from '@tab-organiser/suggestions';
+import { pageKey, withAnswers } from '@tab-organiser/suggestions';
 import { bookmarkCopy } from '../read-later/chrome-bookmark-copy';
 import { chromeTabCloser } from '../tab-cleanup/close-and-reopen-tabs';
 import { savedTasks } from '../tab-groups/chrome-saved-tasks';
+import { taskAnswers } from '../task-answers/chrome-task-answers';
 import { tabsInView } from '../open-tabs/open-tab';
 import { readOpenTabs } from '../open-tabs/read-open-tabs';
 import { closingTabs, countQuietly, weeklyRecap } from '../weekly-recap/chrome-weekly-recap';
@@ -131,7 +132,8 @@ function idsOf(tabs: Browser.tabs.Tab[]): number[] {
 async function readLiveTab(tab: Browser.tabs.Tab): Promise<LiveTabDetails> {
   const { url = '', pendingUrl, pinned, audible = false, active, incognito } = tab;
   const title = tab.title || pendingUrl || url;
-  const savedTask = (await savedTasks.load(Date.now())).get(pageKey(url) ?? '');
+  const [saved, answers] = await Promise.all([savedTasks.load(Date.now()), taskAnswers.list()]);
+  const savedTask = withAnswers(saved, answers).get(pageKey(url) ?? '');
   const group = await readGroup(tab.groupId);
   const task = group?.title || (typeof savedTask === 'string' ? savedTask : undefined);
   // Only one half of a split view is active, so the other tabs are needed to know.

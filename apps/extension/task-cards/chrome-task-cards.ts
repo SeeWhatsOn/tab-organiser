@@ -43,9 +43,10 @@ export async function noteSortedTabs({
 }: Pick<UpdateCardsInput, 'tabs' | 'covers' | 'now'> & { modelNames: string[] }): Promise<void> {
   // If they are damaged, the cards still get the open tabs, but none is old enough to delete.
   const sessions = await sessionList.list().catch(() => undefined);
+  const answers = await taskAnswers.list();
   let cardIds = new Map<string, string>();
   await taskCards.change((before) => {
-    const noted = updateCards({ cards: before, tabs, modelNames, covers, now, newId });
+    const noted = updateCards({ cards: before, tabs, modelNames, covers, answers, now, newId });
     if (!sessions) return noted;
     const linked = linkSessions(sessions, noted, modelNames, newId);
     cardIds = linked.cardIds;
@@ -53,7 +54,7 @@ export async function noteSortedTabs({
   });
   if (!sessions) return;
   const inUse = sessions.flatMap(({ id, cardId }) => cardIds.get(id) ?? cardId ?? []);
-  const answered = cardsWithAnswers(await taskCards.list(), await taskAnswers.list());
+  const answered = cardsWithAnswers(await taskCards.list(), answers);
   await deleteOldCards(stores, new Set([...inUse, ...answered]), now);
   if (cardIds.size === 0) return;
   await sessionList.change((all) =>

@@ -1,6 +1,7 @@
+import { pageKey } from '@tab-organiser/suggestions';
 import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { taskAnswers } from './chrome-task-answers';
-import { findMovedTabs, type GroupedTab, type TabPlaces } from './moved-tabs';
+import { findMovedTabs, type GroupedTab, type TabPlace, type TabPlaces } from './moved-tabs';
 
 /** Which group each tab was last seen in. Cleared when Chrome closes, as tab ids are too. */
 const places = chromeSharedValue('session', 'tabPlaces');
@@ -10,8 +11,12 @@ export async function saveMovedTabs(): Promise<void> {
   await places.inTurn(async () => {
     const { moved, after } = findMovedTabs(await readPlaces(), await readGroupedTabs());
     if (moved.length > 0) {
+      const answered = new Set((await taskAnswers.list()).map(({ url }) => pageKey(url)));
       await taskAnswers.add(
-        moved.map(({ tab: { url, title }, from, to }) => ({ url, title, task: to, notTask: from })),
+        moved
+          // The user can delete an answer, and a new name for the group must not bring it back.
+          .filter(({ tab, isNewName }) => !isNewName || answered.has(pageKey(tab.url)))
+          .map(({ tab: { url, title }, from, to }) => ({ url, title, task: to, notTask: from })),
       );
     }
     await places.set(after);
@@ -19,14 +24,39 @@ export async function saveMovedTabs(): Promise<void> {
 }
 
 /**
- * Call before this extension puts tabs in a group, so the move never counts as the user's answer.
- * Before and not after, because Chrome can stop the service worker in between.
+ * Puts tabs in a group through `move`, so that it never counts as the user's answer. Noted before
+ * and not after, because Chrome can stop the service worker in between.
  */
-export async function notePlannedMove(tabIds: readonly number[], group: string): Promise<void> {
-  await places.inTurn(async () => {
+export async function makePlannedMove<T>(
+  tabIds: readonly number[],
+  group: string,
+  move: () => Promise<T>,
+): Promise<T> {
+  const before = await changePlaces(tabIds, (place) => ({ url: '', ...place, task: group }));
+  try {
+    return await move();
+  } catch (e: unknown) {
+    // Still where they were, for example because the user is dragging one of them.
+    await changePlaces(tabIds, (_place, id) => before[id]);
+    throw e;
+  }
+}
+
+/** Changes where these tabs were, and returns all places from before that. */
+async function changePlaces(
+  tabIds: readonly number[],
+  edit: (place: TabPlace | undefined, id: number) => TabPlace | undefined,
+): Promise<TabPlaces> {
+  return await places.inTurn(async () => {
     const before = await readPlaces();
-    const planned = tabIds.map((id) => [id, { url: '', ...before[id], task: group }]);
-    await places.set({ ...before, ...Object.fromEntries(planned) });
+    const after = { ...before };
+    for (const id of tabIds) {
+      const place = edit(before[id], id);
+      if (place) after[id] = place;
+      else delete after[id];
+    }
+    await places.set(after);
+    return before;
   });
 }
 

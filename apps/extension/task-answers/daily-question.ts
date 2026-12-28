@@ -24,8 +24,8 @@ export type DailyQuestion = {
    * it was asked, so only call this when it will be shown.
    */
   next(tasks: readonly string[], now: number): Promise<string | undefined>;
-  /** Call once the question is answered or skipped. */
-  close(): Promise<void>;
+  /** Call once the question is answered or skipped. The next one is a day later at the earliest. */
+  close(now: number): Promise<void>;
   isOn(): Promise<boolean>;
   turn(isOn: boolean): Promise<void>;
   /** Deletes the names of tasks it asked about. The question that is open is closed. */
@@ -34,7 +34,7 @@ export type DailyQuestion = {
 
 type QuestionState = {
   isOn: boolean;
-  /** When the last question was first shown. */
+  /** When the last question was first shown, or answered. */
   askedAt?: number;
   /** The task of a question that has no answer yet. */
   open?: string;
@@ -71,7 +71,7 @@ export function createDailyQuestion(store: SharedValue): DailyQuestion {
         await store.set({ isOn: true, askedAt: now, open: task, asked });
         return task;
       }),
-    close: () => change(withoutOpen),
+    close: (now) => change((state) => ({ ...withoutOpen(state), askedAt: now })),
     isOn: async () => (await load()).isOn,
     turn: (isOn) => change((state) => ({ ...state, isOn })),
     forgetTasks: () => change((state) => ({ ...withoutOpen(state), asked: [] })),

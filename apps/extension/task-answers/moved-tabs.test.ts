@@ -62,6 +62,50 @@ describe('findMovedTabs', () => {
     expect(movesThrough(...states)).toEqual([[], [], ['1: Noodles to Trip']]);
   });
 
+  it('finds a move into a new group once the group gets its name', () => {
+    const states = [[tab(1, NOODLES)], [tab(1, { groupId: 3 })], [tab(1, { ...TRIP, groupId: 3 })]];
+    expect(movesThrough(...states)).toEqual([[], [], ['1: Noodles to Trip']]);
+  });
+
+  it('follows the name while it is still being typed', () => {
+    const typed = ['Tr', 'Trip', 'Trip'].map((groupTitle) => [tab(1, { groupId: 3, groupTitle })]);
+    expect(movesThrough([tab(1, NOODLES)], ...typed)).toEqual([
+      [],
+      ['1: Noodles to Tr'],
+      ['1: Noodles to Trip'],
+      [],
+    ]);
+  });
+
+  it('tells a new name for the group from the move itself, so a deleted answer stays deleted', () => {
+    const states = [
+      NOODLES,
+      { groupId: 3 },
+      { groupId: 3, groupTitle: 'Tr' },
+      { ...TRIP, groupId: 3 },
+    ];
+    let places: TabPlaces = {};
+    const found = states.map((group) => {
+      const { moved, after } = findMovedTabs(places, [tab(1, group)]);
+      places = after;
+      return moved.map(({ isNewName }) => isNewName);
+    });
+    expect(found).toEqual([[], [], [false], [true]]);
+  });
+
+  it('ignores a group whose name is cleared and typed again', () => {
+    const states = [[tab(1, NOODLES)], [tab(1, { groupId: 1 })], [tab(1, { ...TRIP, groupId: 1 })]];
+    expect(movesThrough(...states)).toEqual([[], [], []]);
+  });
+
+  it('ignores a planned move, and a new name for that group later', () => {
+    const planned = { 1: { groupId: 1, task: 'Trip', url: 'https://food.test/a' } };
+    const unnamed = findMovedTabs(planned, [tab(1, { groupId: 2 })]);
+    const named = findMovedTabs(unnamed.after, [tab(1, TRIP)]);
+    const renamed = findMovedTabs(named.after, [tab(1, { ...TRIP, groupTitle: 'Holiday' })]);
+    expect([unnamed, named, renamed].flatMap(({ moved }) => moved)).toEqual([]);
+  });
+
   it('forgets tabs that have closed', () => {
     const { after } = findMovedTabs({ 1: { groupId: 1, task: 'Noodles', url: 'x' } }, []);
     expect(after).toEqual({});

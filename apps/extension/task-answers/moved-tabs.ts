@@ -11,14 +11,20 @@ export type GroupedTab = {
   groupTitle?: string;
 };
 
-/** Where a tab was when last looked at. `task` is the last named group it was in. */
-export type TabPlace = { groupId?: number; task?: string; url: string };
+/**
+ * Where a tab was when last looked at. `task` is the last named group it was in. `movedFrom` is the
+ * task it left for the group it is in now. It is kept because the user may still be naming that group.
+ */
+export type TabPlace = { groupId?: number; task?: string; movedFrom?: string; url: string };
 
 /** Where each tab was, by its id. */
 export type TabPlaces = Record<number, TabPlace>;
 
-/** A tab that went from one named group to another. */
-export type MovedTab = { tab: GroupedTab; from: string; to: string };
+/**
+ * A tab that went from one named group to another. `isNewName` means it was found before, and its
+ * group has another name since.
+ */
+export type MovedTab = { tab: GroupedTab; from: string; to: string; isNewName: boolean };
 
 /**
  * Compares the tabs with where they were. Only a move between two named groups counts, because
@@ -36,12 +42,26 @@ export function findMovedTabs(
     // A tab left outside a group for a while may show something else by now.
     const isNewPage = groupId === undefined && place?.groupId === undefined && place?.url !== url;
     const task = groupTitle ?? (isNewPage ? undefined : place?.task);
-    after[id] = { url, ...(groupId !== undefined && { groupId }), ...(task && { task }) };
-    if (!place?.task || !groupTitle || place.groupId === groupId) continue;
-    if (place.groupId === undefined && place.url !== url) continue;
-    if (!isSameTask(place.task, groupTitle)) {
-      moved.push({ tab, from: place.task, to: groupTitle });
+    const from = leftTask(place, tab);
+    after[id] = {
+      url,
+      ...(groupId !== undefined && { groupId }),
+      ...(task && { task }),
+      // Back in its old task, a new name for the group is only a new name.
+      ...(from && !isSameTask(from, groupTitle) && { movedFrom: from }),
+    };
+    if (from && groupTitle && !isSameTask(place?.task, groupTitle)) {
+      const isNewName = place?.groupId === groupId && !isSameTask(place?.task, from);
+      moved.push({ tab, from, to: groupTitle, isNewName });
     }
   }
   return { moved, after };
+}
+
+/** The task the tab left for the group it is in now, if it did. */
+function leftTask(place: TabPlace | undefined, { groupId, url }: GroupedTab): string | undefined {
+  if (groupId === undefined || place === undefined) return undefined;
+  if (place.groupId === groupId) return place.url === url ? place.movedFrom : undefined;
+  // Another page by now, if it changed while the tab was in no group.
+  return place.groupId === undefined && place.url !== url ? undefined : place.task;
 }

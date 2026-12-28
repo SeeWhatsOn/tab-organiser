@@ -1,6 +1,7 @@
 import { autopilotIntro, autopilotState } from '../autopilot/chrome-autopilot-store';
 import { introToShow } from '../autopilot/start/intro';
 import { isFocusing } from '../focus-mode/focus-tabs';
+import { errorMessage } from '../messages/error-message';
 import { savedTasks } from '../tab-groups/chrome-saved-tasks';
 import { createTabGroups } from '../tab-groups/create-tab-groups';
 import { readTabsWithTasks } from '../tab-groups/sort-open-tabs';
@@ -33,19 +34,25 @@ export async function loadQuestion(): Promise<TaskToCheck | undefined> {
 
 /**
  * Saves where the user said each page belongs, then takes tabs out of the wrong tab group, and into
- * the right one if it is open in their window.
+ * the right one if it is open in their window. Returns false if Chrome refused to move one. The
+ * answers are saved by then.
  */
-export async function answerQuestion(question: TaskToCheck, moves: Moves): Promise<void> {
-  // First, so an answer is kept even if Chrome won't move a tab.
-  await taskAnswers.add(toAnswers(question, moves));
-  await dailyQuestion.close();
+export async function answerQuestion(question: TaskToCheck, moves: Moves): Promise<boolean> {
   const openTabs = await readTabsWithTasks();
-  for (const { to, tabIds } of findTabsToMove(openTabs, question.task, moves)) {
-    await browser.tabs.ungroup(tabIds as [number, ...number[]]);
-    if (to === null) continue;
-    await createTabGroups(
-      { name: to, tabIds, reason: '' },
-      openTabs.map((tab) => (tabIds.includes(tab.id) ? { ...tab, isGrouped: false } : tab)),
-    );
+  await taskAnswers.add(toAnswers(question, moves, openTabs));
+  await dailyQuestion.close(Date.now());
+  try {
+    for (const { to, tabIds } of findTabsToMove(openTabs, question.task, moves)) {
+      await browser.tabs.ungroup(tabIds as [number, ...number[]]);
+      if (to === null) continue;
+      await createTabGroups(
+        { name: to, tabIds, reason: '' },
+        openTabs.map((tab) => (tabIds.includes(tab.id) ? { ...tab, isGrouped: false } : tab)),
+      );
+    }
+    return true;
+  } catch (e: unknown) {
+    console.error(`Moving tabs after an answer: ${errorMessage(e)}`);
+    return false;
   }
 }

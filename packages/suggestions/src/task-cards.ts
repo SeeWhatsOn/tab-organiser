@@ -43,24 +43,31 @@ export type UpdateCardsInput = {
   modelNames: Iterable<string>;
   /** What new tasks cover, if a model has said so already. */
   covers?: ReadonlyMap<string, string>;
+  /** What the user said about pages. */
+  answers?: readonly TaskAnswer[];
   now: number;
   newId: () => string;
 };
 
 /**
  * Notes the open tabs on the card of their task, and makes a card for a task without one. What was
- * written on a card stays. Incognito tabs, and pages that aren't on the web, are left out.
+ * written on a card stays. Incognito tabs, and pages that aren't on the web, are left out. Pages the
+ * user moved to a task are never its examples, because the text model reads those.
  */
 export function updateCards({
   cards,
   tabs,
   modelNames,
   covers,
+  answers = [],
   now,
   newId,
 }: UpdateCardsInput): TaskCard[] {
   const byModel = [...modelNames];
   const updated = [...cards];
+  const movedPages = new Set(
+    answers.filter(({ notTask }) => notTask !== undefined).map(({ url }) => pageKey(url)),
+  );
   const usable = tabs.filter(({ incognito, url }) => !incognito && pageKey(url) !== undefined);
   for (const [name, taskTabs] of groupByTask(usable)) {
     const index = updated.findIndex((card) => isSameTask(card.name, name));
@@ -74,7 +81,9 @@ export function updateCards({
       notThis: '',
       lastUsedAt: now,
     };
-    const titles = taskTabs.map(({ title }) => shorten(title));
+    const titles = taskTabs
+      .filter(({ url }) => !movedPages.has(pageKey(url)))
+      .map(({ title }) => shorten(title));
     updated[index === -1 ? updated.length : index] = {
       ...card,
       sites: [...new Set([...card.sites, ...taskTabs.map(siteOf)])],
