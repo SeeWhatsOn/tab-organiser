@@ -10,6 +10,7 @@ import { canPark } from '../../park-list/ParkControls';
 import { ParkListPanel } from '../../park-list/ParkListPanel';
 import { useParkList } from '../../park-list/use-park-list';
 import { errorMessage } from '../../messages/error-message';
+import { tabCount } from '../../messages/tab-count';
 import { ReadLaterHints } from '../../read-later/ReadLaterHints';
 import { ReadLaterPanel } from '../../read-later/ReadLaterPanel';
 import { useReadLater } from '../../read-later/use-read-later';
@@ -25,12 +26,15 @@ import { useCloseSuggestions } from '../../tab-cleanup/use-close-suggestions';
 import { useTabCleanup } from '../../tab-cleanup/use-tab-cleanup';
 import { TabGroupsPanel } from '../../tab-groups/TabGroupsPanel';
 import { QuestionPanel } from '../../task-answers/QuestionPanel';
+import { listTaskTabs } from '../../task-cards/list-task-tabs';
 import { TaskCardsPanel } from '../../task-cards/TaskCardsPanel';
+import { useTabsWithTasks } from '../../task-cards/use-tabs-with-tasks';
 import { useTaskCards } from '../../task-cards/use-task-cards';
 import { useAiSuggestions } from '../../tab-groups/use-ai-suggestions';
 import { WeeklyRecapPanel } from '../../weekly-recap/WeeklyRecapPanel';
 import { AllTabsView } from './AllTabsView';
 import { CloseSuggestionsSection } from './CloseSuggestionsSection';
+import { countSavedPages } from './count-saved-pages';
 import { useReloadOnNewSettings } from './use-reload-on-new-settings';
 import './overview.css';
 
@@ -77,8 +81,13 @@ export function OverviewPage() {
 
   const sessions = useSessions(setError);
   const cards = useTaskCards(setError);
-  const savedCount =
-    (sessions?.length ?? 0) + (parking.parkedTabs?.length ?? 0) + (readLater.items?.length ?? 0);
+  const { parkedTabs } = parking;
+  const savedCount = countSavedPages(sessions, parkedTabs, readLater.items);
+  const openTabs = useTabsWithTasks(tabs, setError);
+  const tabLists =
+    cards && openTabs && sessions && parkedTabs && readLater.items
+      ? listTaskTabs({ cards, openTabs, sessions, parkedTabs, readLater: readLater.items })
+      : undefined;
   const counts: Partial<Record<View, number>> = {
     tabs: tabs.length,
     tasks: cards?.length,
@@ -126,6 +135,7 @@ export function OverviewPage() {
               {describeTabCount(checkTabs({ tabs: snapshots, now, budget: settingsToEdit }).tabs)}
             </p>
           )}
+          {savedCount !== undefined && <p>{tabCount(savedCount)} saved in total</p>}
         </div>
         <button onClick={() => location.reload()}>Check again</button>
         <button onClick={openSettings}>Settings</button>
@@ -206,7 +216,13 @@ export function OverviewPage() {
       </div>
 
       <div hidden={view !== 'tasks'}>
-        <TaskCardsPanel cards={cards} now={now} showError={setError} showNotice={setNotice} />
+        <TaskCardsPanel
+          cards={cards}
+          tabLists={tabLists}
+          now={now}
+          showError={setError}
+          showNotice={setNotice}
+        />
       </div>
 
       <div hidden={view !== 'saved'}>

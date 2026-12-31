@@ -5,16 +5,21 @@ import { formatWhen } from '../messages/format-when';
 import type { ShowError } from '../messages/show-error';
 import { deleteTaskCard, editTaskCard } from './chrome-task-cards';
 import type { CardEdit } from './edit-card';
+import type { TaskTabLists } from './list-task-tabs';
+import { TaskTabList } from './TaskTabList';
 import './task-cards.css';
 
-/** Every task card, to see, edit and delete. */
+/** Every task card with its tabs, to see, edit and delete. */
 export function TaskCardsPanel({
   cards,
+  tabLists,
   now,
   showError,
   showNotice,
 }: {
   cards: TaskCard[] | undefined;
+  /** Undefined until everything open and saved is read. */
+  tabLists: TaskTabLists | undefined;
   now: number;
   showError: ShowError;
   showNotice(message: string): void;
@@ -64,6 +69,7 @@ export function TaskCardsPanel({
             ) : (
               <>
                 <CardDetails card={card} now={now} />
+                {tabLists && <TaskTabList tabs={tabLists.byCard.get(card.id) ?? []} />}
                 <div className="task-card-actions">
                   <button
                     aria-label={`Edit ${card.name}`}
@@ -91,6 +97,12 @@ export function TaskCardsPanel({
           </li>
         ))}
       </ul>
+      {tabLists && tabLists.withoutTask.length > 0 && (
+        <>
+          <h3>Not in a task</h3>
+          <TaskTabList tabs={tabLists.withoutTask} />
+        </>
+      )}
     </section>
   );
 }
@@ -171,7 +183,7 @@ function CardForm({
           onChange={({ target }) => setEdit({ ...edit, notThis: target.value })}
         />
       </label>
-      <p>A new name also renames its open tab group and its saved session.</p>
+      <p>A new name also renames its open tab group, saved session and parked tabs.</p>
       <div className="task-card-actions">
         <button type="submit" disabled={isBusy}>
           Save

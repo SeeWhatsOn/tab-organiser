@@ -38,3 +38,39 @@
   display: flex;
   gap: 0.5rem;
 }
+
+.task-tabs {
+  margin-bottom: 0.5rem;
+}
+
+.task-tabs ul {
+  list-style: none;
+  padding: 0;
+}
+
+.task-tabs li {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.task-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-tab-state {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  padding: 0 0.5rem;
+}
+
+.task-tab-state.is-live {
+  background-color: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
