@@ -4,6 +4,7 @@ import type { ShowError } from '../messages/show-error';
 import { tabCount } from '../messages/tab-count';
 import { formatWhen } from '../messages/format-when';
 import { expireAfterDays, onParkListChange, parkList } from './chrome-park-list';
+import type { ParkExpiry } from './expire-after-days';
 import type { ParkedTab } from './park-list';
 import { parkOpenTabs, readParkedTabs, restoreParkedTabs } from './park-open-tabs';
 import type { ParkResult } from './park-tabs';
@@ -14,7 +15,7 @@ export type Parking = {
   /** Undefined until the list has been read. */
   parkedTabs: ParkedTab[] | undefined;
   /** How many days parked tabs are kept. Undefined until read, and if that fails. */
-  days: number | undefined;
+  days: ParkExpiry | undefined;
   isBusy: boolean;
   park(tabIds: number[]): void;
   /** Parks one tab until a time, when it opens again by itself. */
@@ -33,7 +34,7 @@ export function useParkList(
   showNotice: (message: string) => void,
 ): Parking {
   const [parkedTabs, setParkedTabs] = useState<ParkedTab[]>();
-  const [days, setDays] = useState<number>();
+  const [days, setDays] = useState<ParkExpiry>();
   const [isBusy, setIsBusy] = useState(false);
 
   const reload = useCallback(() => {
@@ -47,7 +48,7 @@ export function useParkList(
     deleteExpired()
       .then(({ keptDays, deleted }) => {
         setDays(keptDays);
-        if (deleted > 0) {
+        if (keptDays !== 'never' && deleted > 0) {
           showNotice(`Deleted ${tabCount(deleted)} parked more than ${dayCount(keptDays)} ago.`);
         }
       })
@@ -103,8 +104,9 @@ export function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
-async function deleteExpired(): Promise<{ keptDays: number; deleted: number }> {
+async function deleteExpired(): Promise<{ keptDays: ParkExpiry; deleted: number }> {
   const keptDays = await expireAfterDays.load();
+  if (keptDays === 'never') return { keptDays, deleted: 0 };
   const deleted = await parkList.removeExpired(Date.now(), keptDays);
   return { keptDays, deleted: deleted.length };
 }
