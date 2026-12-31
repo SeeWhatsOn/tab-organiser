@@ -87,8 +87,9 @@ The popup is for quick actions. Click **Open Tab Overdrive** in it for everythin
 |---|---|
 | Your tab count and budget | **Tidy up:** tabs to close, groups, merges and read-later hints |
 | **Park all suggested** | **All tabs:** every open tab from A to Z, to save, park or snooze |
-| Start or end a focus | **Saved:** sessions, parked tabs and the Read later list |
-| Pause Autopilot | **Autopilot:** what each run did, undo, and putting idle tabs to sleep |
+| Start or end a focus | **Tasks:** a card for each task, with its live and saved tabs |
+| Pause Autopilot | **Saved:** sessions, parked tabs and the Read later list |
+| | **Autopilot:** what each run did, undo, and putting idle tabs to sleep |
 
 The page opens once: the button goes back to it if it's already open. Its tab list stays up to date while you look at it. The AI looks at your tabs once each time the page loads, so click **Check again** to ask again.
 
@@ -153,15 +154,17 @@ If the AI gives no clear answer, the tabs stay apart. The tab kept is a protecte
 
 ### Parked and saved tabs
 
+The top of the full page shows how many tabs are saved in total. It counts every page in your sessions, parked tabs and Read later list, and a page saved in two places counts once. If one of those lists can't be read, no total shows.
+
 | | Parked tabs | Read later list |
 |---|---|---|
 | Added with | **Park**, for one tab, the ticked tabs or a tab group | **Save for later** |
 | The open tab | Closes | Stays open |
-| Kept for | 30 days, or a time you pick. Starred tabs, snoozed tabs and tabs set aside for a focus don't expire | Until you remove it |
+| Kept for | Until you restore or remove it, unless you pick a time in Settings | Until you remove it |
 | Opening it again | **Restore** opens it in the background and takes it off the list. Never in an incognito window | **Reopen** opens it and leaves it on the list |
 
 - **Tasks:** parked tabs are grouped by task, then by day. The task is the name of the tab group the tab was in, or else the [task the AI found](#tasks). **Restore all** opens a whole task.
-- **Expiry:** each parked tab shows the date it will be deleted. It goes the first time you open the popup or the full page after that, and you are told how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
+- **Expiry:** off by default, so a parked link is never lost. If you pick a time under **Delete parked tabs** on the settings page, each parked tab shows the date it will be deleted. Starred tabs, snoozed tabs and tabs set aside for a focus stay. A tab goes the first time you open the popup or the full page after that, and you are told how many went. Parking a page again starts the time again. If you pick a shorter time that would delete tabs, the settings page asks first. If the saved time is damaged, nothing is deleted until you pick one again.
 - **What can't be parked:** protected tabs, incognito tabs, and pages that aren't `http` or `https`.
 - **Damaged list:** if the saved list can't be read, nothing is saved over it, and the full page says so. A single entry that can't be read is kept as it is.
 - **Undo:** restore a parked tab to undo a park. **Undo close** only brings back tabs you closed without parking.
@@ -285,12 +288,13 @@ Each task has a card, under **Tasks** on the full page. Clef Flash reads the car
 
 | On the card | Who writes it |
 |---|---|
-| **Name** | Your AI, or you. A new name also renames the open tab group and the session |
+| **Name** | Your AI, or you. A new name also renames the open tab group, the session and its parked tabs |
 | **Covers** | Your AI, in one short request, if Clef Flash is on. You can change it |
 | **Not this** | Only you |
 | **Examples** and **sites** | Filled in from the tabs: the last 5 titles, without pages you moved by hand, and every site. Clef never gets the examples, and gets the sites only while **Covers** is empty. It does get the title of the latest page you [moved to the task](#is-this-right) |
 | **Last used** | When one of its tabs was last seen open |
 
+- **Its tabs** are listed under the card, each marked **Live** (open now), **Saved**, or both. Open and saved tabs that are on no card are under **Not in a task**, so nothing is left out.
 - **Clef gets 25 cards at most:** open tasks first, then the most recently used.
 - **Deleting a card** closes nothing and keeps the session. Its open tabs are sorted again, so a tab group that is still open gets a new card.
 - **A card is deleted by itself** 30 days after its last use, unless you edited it, it has a session, or you gave an answer about it.
@@ -438,6 +442,7 @@ Early development. Plans and progress are in the [GitHub issues](https://github.
 | 2026-12-28 | Tell Clef one page the user moved to a task, as "Also pages such as …". The text model gets no answers | Tested with the real Clef Flash on made-up tabs. The next similar tab went to the right task 5 of 5 times, against 4 of 5 without. A second page on one card took it from 0.89 to 0.52 sure of another page that did belong. Answers must stay on this computer, and the text model may not |
 | 2026-12-28 | Notice moves by comparing each tab's group with where it was 2 seconds after the last change, and note our own moves before making them | Chrome's events don't say who moved a tab, and a drag can pass through other groups. Noting it first means a stopped service worker can't turn our move into the user's |
 | 2026-12-28 | Ask on the full page only, not with a notification | Answering needs a list of tabs. A nudge every day would be a distraction, and could name pages on a lock screen |
+| 2026-12-28 | Parked tabs never expire unless the user picks a time. This replaces the 30 days, and "loose parked tabs still can" from 2026-12-17 | The user's choice: a closed tab should always leave a link to go back to. The list grows, but it is grouped by task and can be searched. A time someone already picked is kept |
 
 ## Development
 
