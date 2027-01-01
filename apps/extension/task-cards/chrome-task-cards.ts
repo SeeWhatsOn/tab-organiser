@@ -5,6 +5,7 @@ import {
   updateCards,
   type UpdateCardsInput,
 } from '@tab-organiser/suggestions';
+import { parkList } from '../park-list/chrome-park-list';
 import { chromeSharedValue } from '../saved-values/chrome-saved-value';
 import { sessionList } from '../sessions/chrome-sessions';
 import { savedTasks } from '../tab-groups/chrome-saved-tasks';
@@ -24,6 +25,7 @@ const stores: CardStores = {
   savedTasks,
   answers: taskAnswers,
   sessions: sessionList,
+  parkedTabs: parkList,
   async renameGroups(name, newName) {
     for (const { id, title } of await browser.tabGroups.query({})) {
       if (isSameTask(title, name)) await browser.tabGroups.update(id, { title: newName });

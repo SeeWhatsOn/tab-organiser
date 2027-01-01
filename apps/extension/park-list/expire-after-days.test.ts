@@ -19,8 +19,14 @@ describe('createExpireAfterDays', () => {
     expect(await createExpireAfterDays(store).load()).toBe(90);
   });
 
-  it('is 30 days when nothing is saved', async () => {
-    expect(await createExpireAfterDays(fakeStore()).load()).toBe(30);
+  it('is never when nothing is saved, so no link is lost', async () => {
+    expect(await createExpireAfterDays(fakeStore()).load()).toBe('never');
+  });
+
+  it('can go back to never', async () => {
+    const store = fakeStore(30);
+    await createExpireAfterDays(store).save('never');
+    expect(await createExpireAfterDays(store).load()).toBe('never');
   });
 
   it('keeps a changed time after a restart', async () => {

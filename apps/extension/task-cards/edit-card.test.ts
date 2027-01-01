@@ -1,5 +1,6 @@
 import type { TaskCard } from '@tab-organiser/suggestions';
 import { describe, expect, it } from 'vitest';
+import { createParkList } from '../park-list/park-list';
 import { fakeSavedValue } from '../saved-values/fake-saved-value';
 import type { SharedValue } from '../saved-values/saved-value';
 import { createSessionList } from '../sessions/session-list';
@@ -36,6 +37,9 @@ async function setUp() {
     savedTasks: createSavedTasks(fakeStore([{ page, task: 'Noodles', lastSeenAt: NOW }])),
     answers: createAnswerList(fakeStore([{ url: RAMEN, title: 'Ramen', task: 'Noodles' }])),
     sessions: createSessionList(fakeStore(), () => 's1'),
+    parkedTabs: createParkList(
+      fakeStore([{ url: RAMEN, title: 'Ramen', parkedAt: NOW, task: 'Noodles' }]),
+    ),
     renameGroups: async (from: string, to: string) => void renamedGroups.push([from, to]),
   } satisfies CardStores;
   await stores.sessions.saveTask(
@@ -72,6 +76,7 @@ describe('editCard', () => {
       pages: [{ group: { title: 'My soups' } }],
     });
     expect(renamedGroups).toEqual([['Noodles', 'My soups']]);
+    expect((await stores.parkedTabs.list([]))[0]?.task).toBe('My soups');
   });
 
   it('refuses an empty name, or the name of another card', async () => {

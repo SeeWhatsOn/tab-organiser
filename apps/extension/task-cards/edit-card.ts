@@ -1,4 +1,5 @@
 import { isSameTask, type TaskCard } from '@tab-organiser/suggestions';
+import type { ParkList } from '../park-list/park-list';
 import type { Session, SessionList } from '../sessions/session-list';
 import type { TaskMemory } from '../tab-groups/saved-tasks';
 import type { AnswerList } from '../task-answers/answer-list';
@@ -13,6 +14,7 @@ export type CardStores = {
   savedTasks: Pick<TaskMemory, 'renameTask'>;
   answers: Pick<AnswerList, 'renameTask'>;
   sessions: Pick<SessionList, 'change'>;
+  parkedTabs: Pick<ParkList, 'change'>;
   /** Renames the open tab groups with this name. */
   renameGroups(name: string, newName: string): Promise<void>;
 };
@@ -49,6 +51,9 @@ export async function editCard(id: string, edit: CardEdit, stores: CardStores): 
     sessions.map((session) => renameSession(session, id, oldName, name)),
   );
   await stores.renameGroups(oldName, name);
+  await stores.parkedTabs.change((tabs) =>
+    tabs.map((tab) => (isSameTask(tab.task, oldName) ? { ...tab, task: name } : tab)),
+  );
 }
 
 /** Deletes a card and what is known about its pages, so they are sorted afresh. Sessions stay. */

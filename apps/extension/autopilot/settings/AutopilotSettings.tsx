@@ -124,8 +124,8 @@ export function AutopilotSettings({ showError }: { showError: ShowError }) {
             )}
             {toConfirm.toPark && (
               <li>
-                Parking saves a tab to your parked list, then closes it. Parked tabs are deleted
-                after the time set below, unless you star them.
+                Parking saves a tab to your parked list, then closes it. Parked tabs are kept unless
+                you pick a time to delete them below.
               </li>
             )}
             {toConfirm.toSleep && (

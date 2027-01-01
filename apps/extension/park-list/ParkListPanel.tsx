@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { formatWhen } from '../messages/format-when';
+import type { ParkExpiry } from './expire-after-days';
 import { groupParkedTabs, startOfDay, type ParkedTask } from './group-parked-tabs';
 import { expiresAt, type ParkedTab } from './park-list';
 import { dayCount, type Parking } from './use-park-list';
@@ -30,8 +31,9 @@ export function ParkListPanel({ parking, now }: { parking: Parking; now: number 
       </h2>
       {days !== undefined && (
         <p className="park-note">
-          Parked tabs are deleted after {dayCount(days)}, unless you star them. Snoozed tabs are
-          kept. Change this in Settings.
+          {days === 'never'
+            ? 'Parked tabs are kept until you restore or remove them.'
+            : `Parked tabs are deleted after ${dayCount(days)}, unless you star them. Snoozed tabs are kept. Change this in Settings.`}
         </p>
       )}
       {parkedTabs.length > 0 && (
@@ -80,7 +82,9 @@ export function ParkListPanel({ parking, now }: { parking: Parking; now: number 
                         aria-label={`Star: ${tab.title}`}
                         aria-pressed={tab.starred ?? false}
                         aria-disabled={isBusy}
-                        title={tab.starred ? 'Remove star' : 'Star to keep'}
+                        title={
+                          tab.starred ? 'Remove star' : days === 'never' ? 'Star' : 'Star to keep'
+                        }
                         onClick={() => parking.setStarred(tab.url, !tab.starred)}
                       >
                         {tab.starred ? '★' : '☆'}
@@ -116,14 +120,18 @@ function nameOf({ task, focus, isSnoozed }: ParkedTask, now: number): string {
   return isSnoozed ? 'Snoozed' : (task ?? 'No task');
 }
 
-function describeEnd(tab: ParkedTab, days: number | undefined, now: number): string | undefined {
+function describeEnd(
+  tab: ParkedTab,
+  days: ParkExpiry | undefined,
+  now: number,
+): string | undefined {
   if (tab.snoozedUntil !== undefined) {
     return tab.snoozedUntil > now
       ? `Opens again ${formatWhen(tab.snoozedUntil, now)}`
       : 'Opens again in a moment';
   }
   if (tab.focus) return 'Kept until you end the focus';
-  if (days === undefined) return undefined;
+  if (days === undefined || days === 'never') return undefined;
   const end = expiresAt(tab, days);
   return end === undefined ? 'Starred, so never deleted' : `Will be deleted on ${formatDate(end)}`;
 }
